@@ -27,3 +27,12 @@ Thumbs.db
 
 # Claude Code — configuración local de la máquina, no del proyecto
 .claude/settings.local.json
+
+# Cloudflare — configuración de UNA cuenta, no del proyecto.
+# wrangler.toml lleva el database_id, que es de la cuenta donde se monta;
+# commitearlo haría que la entrega al cliente arrastre la cuenta del demo.
+wrangler.toml
+.wrangler/
+
+# Salida del script de migración: trae los productos y un id por fila.
+migracion.sql
