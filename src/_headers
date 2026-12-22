@@ -11,8 +11,21 @@
 # donde sigue estando después de cerrar sesión.
 #
 # Mismo criterio que el tablero de Insegna, que lo hace desde su
-# _middleware. Acá va por archivo porque /admin.html es estático: lo
-# sirve Pages sin pasar por ninguna Function.
+# _middleware. Acá va por archivo porque el panel es estático: lo sirve
+# Pages sin pasar por ninguna Function.
+#
+# LA RUTA ES /admin, SIN .html. Pages sirve src/admin.html en /admin y
+# redirige /admin.html para allá. La primera versión de este archivo
+# apuntaba a /admin.html, así que las cabeceras caían sobre el redirect
+# y la página real se servía sin ninguna: con max-age=0 en vez de
+# no-store y sin el noindex. Se descubrió corriéndolo con wrangler; en
+# el código se veía perfecto.
+/admin
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: same-origin
+
+# Por las dudas, también sobre el redirect.
 /admin.html
   Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow

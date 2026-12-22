@@ -68,7 +68,7 @@ nada de eso ahí sin inventar un backend aparte.
 | Quién publica | el workflow de Actions | Pages, conectado al repo |
 | El portón de los tests | `npm test` en el workflow | `npm test` como build command |
 | La API | no existe | `functions/` |
-| El panel | no existe | `/admin.html`, cortado por Access |
+| El panel | no existe | `/admin`, cortado por Access |
 
 **El portón tiene que viajar con la mudanza.** Pages, por defecto, buildea y publica aunque
 los tests fallen. Poniendo `npm test` como build command se reproduce el comportamiento

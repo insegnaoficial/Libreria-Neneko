@@ -271,6 +271,12 @@ img.mini{ display:block; }
 }
 .aviso[data-tipo="error"]{ color:var(--closed); border-color:var(--closed); }
 .aviso[data-tipo="ok"]{ color:var(--ok); border-color:var(--ok); }
+/* Se ve distinto a propósito: una pantalla de desarrollo no puede
+   parecerse a la real, o alguien va a confundirlas. */
+.aviso[data-tipo="dev"]{
+  color:var(--surface-inv); border-color:var(--border-strong);
+  background:var(--surface-2);
+}
 .aviso ul{ margin:var(--s2) 0 0; padding-left:var(--s5); }
 
 /* --- Ficha (hoja que sube) --- */
@@ -465,6 +471,11 @@ img.mini{ display:block; }
       <p id="encabezado-sub">Lo que se ve en la página de inicio</p>
     </div>
 
+    <div class="aviso" data-tipo="dev" id="aviso-dev" role="status" hidden>
+      <strong>Modo de prueba.</strong> Estás entrando sin contraseña porque esto corre en
+      tu computadora. En la página publicada hace falta el código por mail.
+    </div>
+
     <div id="aviso-global"></div>
 
     <button class="accion-principal" id="btn-nuevo">
@@ -610,6 +621,7 @@ img.mini{ display:block; }
     editando: null,
     busqueda: '',
     filtro: 'todos',   // todos | publicados | ocultos
+    dev: false,        // entró por la puerta de desarrollo, sin Access
     cargando: true,
   };
 
@@ -672,8 +684,9 @@ img.mini{ display:block; }
     estado.cargando = true;
     dibujar();
     try {
-      const { productos } = await api('/api/productos?todo=1');
+      const { productos, dev } = await api('/api/productos?todo=1');
       estado.productos = productos || [];
+      estado.dev = !!dev;
       avisar(null);
     } catch (e) {
       estado.productos = [];
@@ -734,6 +747,7 @@ img.mini{ display:block; }
     document.querySelector('.segmentos').hidden = !!estado.categoria;
     $('#filtros').hidden = estado.cargando;
     if (!estado.cargando) dibujarFiltros();
+    $('#aviso-dev').hidden = !estado.dev;
 
     // El buscador aparece recién cuando hay suficientes productos como
     // para que valga la pena. Con siete en pantalla no sirve de nada y

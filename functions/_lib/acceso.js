@@ -61,6 +61,36 @@ function tokenDelPedido(request) {
 }
 
 /**
+ * Puerta de desarrollo: deja usar el panel sin Access, en tu máquina.
+ *
+ * Existe porque Access no se puede levantar localmente: sin esto, el
+ * panel no se puede probar hasta que la cuenta de Cloudflare esté
+ * montada, y los errores se descubren en producción.
+ *
+ * Es un salteo de autenticación, así que pide TRES cosas a la vez y
+ * cualquiera que falte lo deja cerrado:
+ *
+ *   1. La variable DEV_SIN_ACCESS vale exactamente "1". Hay que
+ *      pedirlo a propósito; no se activa por descuido.
+ *   2. El pedido NO pasó por la red de Cloudflare. En producción
+ *      siempre llega la cabecera cf-ray; `wrangler pages dev` no la
+ *      pone. Este es el candado que no depende de la configuración.
+ *   3. El dominio es local.
+ *
+ * El segundo y el tercero no se pueden cumplir en un sitio publicado,
+ * así que aunque alguien cargara la variable en producción por error,
+ * el panel seguiría pidiendo Access. La variable sola no abre nada.
+ */
+export function esLocalSinAccess(request, env) {
+  if (env?.DEV_SIN_ACCESS !== '1') return false;
+  if (request.headers.get('cf-ray')) return false;
+  let host;
+  try { host = new URL(request.url).hostname; } catch { return false; }
+  host = host.replace(/^\[|\]$/g, '');
+  return host === 'localhost' || host === '127.0.0.1' || host === '::1';
+}
+
+/**
  * ¿Este pedido viene de alguien que pasó por Access?
  *
  * Devuelve { ok:true, email } o { ok:false, motivo }. Nunca tira: un
@@ -72,6 +102,13 @@ function tokenDelPedido(request) {
  * red a las claves del equipo.
  */
 export async function verificarAcceso(request, env, { traerJwks = traerJwksPorRed } = {}) {
+  // Antes que nada, porque en desarrollo no hay configuración de Access
+  // que verificar. Los tres candados de arriba son lo que lo hace
+  // seguro, no el lugar donde está escrito.
+  if (esLocalSinAccess(request, env)) {
+    return { ok: true, email: 'desarrollo@local', dev: true };
+  }
+
   // --- Falla cerrada ---
   // Si falta la configuración, NO se deja pasar. Es la decisión más
   // importante del archivo: la alternativa cómoda sería "si no hay

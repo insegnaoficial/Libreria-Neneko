@@ -18,7 +18,7 @@ Cloudflare Pages ── sirve el sitio (src/)
             GET    /img/:clave         público
       └── D1 ── los productos y las fotos
 
-Cloudflare Access ── corta /admin.html antes de que se sirva
+Cloudflare Access ── corta /admin antes de que se sirva
 ```
 
 Una sola base para todo. Las fotos también viven ahí: ver [Costos](#costos) para entender
@@ -151,12 +151,16 @@ El nombre `DB` tiene que ser exactamente ése: es el que el código usa (`env.DB
 
 ## 4. Cloudflare Access para el panel
 
-Esto es lo que decide quién entra a `/admin.html`.
+Esto es lo que decide quién entra al panel.
 
 En **Zero Trust → Access → Applications → Add an application → Self-hosted**:
 
 - **Nombre:** Panel Neneko
-- **Dominio:** el de tu sitio, con path `/admin.html`
+- **Dominio:** el de tu sitio, con path `/admin`
+
+> **Es `/admin`, sin `.html`.** Pages publica `src/admin.html` en `/admin`. Si protegés
+> `/admin.html`, Access corta una ruta que solo redirige y **la página real queda abierta a
+> cualquiera que sepa la dirección**. Verificado corriendo el proyecto con `wrangler`.
 
 Agregá una política:
 
@@ -182,7 +186,7 @@ que manda el código por mail. Viene activado.
 Access filtra por ruta, no por método. Si protegés `/api/*` entero, también bloqueás el
 `GET` público y **el sitio deja de mostrar productos a los visitantes**.
 
-Protegé solo `/admin.html`. La API se defiende sola: el Worker verifica el token de Access
+Protegé solo `/admin`. La API se defiende sola: el Worker verifica el token de Access
 en el código, y eso ya está probado. Los pedidos del panel viajan con la cookie
 `CF_Authorization`, que el Worker lee y valida.
 
@@ -232,7 +236,7 @@ paso 5 no están llegando y cualquiera puede escribir el catálogo.
 
 Después, en el navegador:
 
-3. Entrá a `https://TU-SITIO.pages.dev/admin.html`. Tiene que pedirte identificarte con
+3. Entrá a `https://TU-SITIO.pages.dev/admin`. Tiene que pedirte identificarte con
    Access. Si entra directo, la política del paso 4 no está aplicando.
 4. Probá desde una ventana privada con otro mail: tiene que rechazarte.
 
@@ -255,7 +259,7 @@ Una vez que los cuatro puntos del paso 6 dan bien:
 
 ## Después, para la dueña
 
-El panel vive en `https://TU-SITIO.pages.dev/admin.html`. Conviene que lo guarde en la
+El panel vive en `https://TU-SITIO.pages.dev/admin`. Conviene que lo guarde en la
 pantalla de inicio del teléfono.
 
 La primera vez le va a pedir el mail y le va a llegar un código. Access recuerda la sesión un

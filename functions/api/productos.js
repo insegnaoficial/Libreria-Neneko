@@ -27,7 +27,10 @@ export async function onRequestGet({ request, env }) {
     if (!permiso.ok) return error(permiso.motivo, { status: 403 });
 
     const { results } = await correr(env, consultaListadoAdmin()).all();
-    return json({ productos: results });
+    // `dev` le avisa al panel que entró por la puerta de desarrollo, no
+    // por Access. Sin eso, una pantalla de desarrollo es idéntica a la
+    // real y es cuestión de tiempo que alguien las confunda.
+    return json({ productos: results, dev: permiso.dev === true });
   }
 
   const seccion = url.searchParams.get('seccion') || 'novedades';

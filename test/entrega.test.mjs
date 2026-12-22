@@ -101,3 +101,20 @@ test('la guía de entrega existe y nombra los cuatro recursos que no se mudan so
     assert.match(guia, recurso, `la guía de entrega no menciona ${recurso}`);
   }
 });
+
+
+test('Access y las cabeceras apuntan a /admin, no a /admin.html', () => {
+  // Pages publica src/admin.html en /admin y redirige /admin.html para
+  // allá. Apuntar al .html deja la página real sin proteger y sin
+  // cabeceras: las dos caen sobre el redirect. Se descubrió corriendo
+  // el proyecto con wrangler; leyendo el código se veía perfecto.
+  const cabeceras = leer(join(raiz, 'src/_headers'));
+  assert.match(cabeceras, /^\/admin$/m,
+    'src/_headers no tiene una regla para /admin');
+
+  const guia = leer(join(raiz, 'docs/cloudflare-setup.md'));
+  assert.match(guia, /path `\/admin`/,
+    'la guía no dice que Access tiene que proteger /admin');
+  assert.ok(!/path `\/admin\.html`/.test(guia),
+    'la guía sigue mandando a proteger /admin.html');
+});

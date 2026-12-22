@@ -13,7 +13,7 @@
 // ============================================================
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { verificarAcceso } from '../functions/_lib/acceso.js';
+import { verificarAcceso, esLocalSinAccess } from '../functions/_lib/acceso.js';
 
 const EQUIPO = 'neneko.cloudflareaccess.com';
 const AUD = 'aud-de-la-app-del-panel';
@@ -252,4 +252,74 @@ test('el mail se compara sin importar mayusculas', async () => {
   const t = await firmar(claves.par.privateKey, { email: 'DUENA@Neneko.com.ar' });
   const r = await verificarAcceso(pedido(t), ENV, { traerJwks: jwks });
   assert.equal(r.ok, true, r.motivo);
+});
+
+
+// ------------------------------------------------------------
+// La puerta de desarrollo
+//
+// Es un salteo de autenticacion, asi que lo que se prueba no es que
+// funcione: es que CADA candado alcance por si solo para cerrarla.
+// ------------------------------------------------------------
+
+const DEV = { DEV_SIN_ACCESS: '1' };
+const local = (url = 'http://localhost:8795/api/productos', headers = {}) =>
+  new Request(url, { method: 'POST', headers });
+
+test('con los tres candados puestos, la puerta de desarrollo abre', async () => {
+  assert.equal(esLocalSinAccess(local(), DEV), true);
+  const r = await verificarAcceso(local(), DEV, { traerJwks: jwks });
+  assert.equal(r.ok, true);
+  assert.equal(r.dev, true, 'tiene que avisar que entro por la puerta de desarrollo');
+});
+
+test('127.0.0.1 y ::1 tambien son locales', () => {
+  assert.equal(esLocalSinAccess(local('http://127.0.0.1:8795/x'), DEV), true);
+  assert.equal(esLocalSinAccess(local('http://[::1]:8795/x'), DEV), true);
+});
+
+test('SIN la variable no abre, aunque sea local', async () => {
+  assert.equal(esLocalSinAccess(local(), {}), false);
+  assert.equal(esLocalSinAccess(local(), { DEV_SIN_ACCESS: '0' }), false);
+  assert.equal(esLocalSinAccess(local(), { DEV_SIN_ACCESS: 'true' }), false);
+  assert.equal(esLocalSinAccess(local(), { DEV_SIN_ACCESS: 'si' }), false);
+  // Sin configuracion de Access, cae en la falla cerrada de siempre.
+  const r = await verificarAcceso(local(), {}, { traerJwks: jwks });
+  assert.equal(r.ok, false);
+});
+
+test('con la variable puesta pero en un dominio real, NO abre', async () => {
+  // Este es el candado que importa: aunque alguien cargue la variable
+  // en produccion por error, el panel sigue pidiendo Access.
+  for (const url of ['https://neneko.pages.dev/api/productos',
+                     'https://librerianeneko.com.ar/api/productos',
+                     'http://localhost.ejemplo.com/api/productos',
+                     'http://mi-localhost/api/productos']) {
+    assert.equal(esLocalSinAccess(local(url), DEV), false, `abrio en ${url}`);
+  }
+  const r = await verificarAcceso(local('https://neneko.pages.dev/x'), DEV, { traerJwks: jwks });
+  assert.equal(r.ok, false, 'dejo entrar desde un dominio publicado');
+});
+
+test('si el pedido paso por la red de Cloudflare, NO abre', async () => {
+  // cf-ray la agrega Cloudflare en produccion y wrangler local no.
+  // Es el candado que no depende de como este escrita la configuracion.
+  const conRay = local('http://localhost:8795/x', { 'cf-ray': '8d2f1a9c0e3b4567-EZE' });
+  assert.equal(esLocalSinAccess(conRay, DEV), false);
+  const r = await verificarAcceso(conRay, DEV, { traerJwks: jwks });
+  assert.equal(r.ok, false, 'dejo entrar un pedido que vino por Cloudflare');
+});
+
+test('la puerta de desarrollo no afecta la verificacion normal', async () => {
+  // Con la variable puesta pero en produccion, un token valido tiene
+  // que seguir entrando y uno invalido tiene que seguir sin entrar.
+  const env = { ...ENV, ...DEV };
+  const bueno = await firmar(claves.par.privateKey, {});
+  const r1 = await verificarAcceso(pedido(bueno), env, { traerJwks: jwks });
+  assert.equal(r1.ok, true, r1.motivo);
+  assert.ok(!r1.dev, 'no tendria que marcarse como desarrollo');
+
+  const ajeno = await firmar(claves.par.privateKey, { email: 'intruso@gmail.com' });
+  const r2 = await verificarAcceso(pedido(ajeno), env, { traerJwks: jwks });
+  assert.equal(r2.ok, false);
 });

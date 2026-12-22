@@ -19,7 +19,7 @@ redirect desde la dirección vieja.
 |---|---|
 | Base **D1** | La API devuelve error y el sitio muestra los productos de ejemplo del HTML |
 | Proyecto de **Pages** | No hay sitio |
-| Aplicación de **Access** | El panel queda abierto a cualquiera que sepa la dirección |
+| Aplicación de **Access** (sobre `/admin`, sin `.html`) | El panel queda abierto a cualquiera que sepa la dirección |
 | **Variables de entorno** (`ACCESS_TEAM_DOMAIN`, `ACCESS_AUD`) | El Worker rechaza toda escritura, y el panel no guarda nada |
 
 El tercero es el único que falla en silencio: el sitio anda igual, el panel anda igual, y
@@ -92,7 +92,7 @@ el JSON-LD, el sitemap, el `robots.txt` y el `llms.txt` queden todos de acuerdo.
 - [ ] `GET /api/productos` devuelve el catálogo real, no una lista vacía.
 - [ ] Un `POST` a `/api/productos` **sin credencial devuelve 403**. Si devuelve 201, parar
       todo: las variables del paso 2 no llegaron y cualquiera puede escribir el catálogo.
-- [ ] `/admin.html` pide identificarse con Access.
+- [ ] `/admin` pide identificarse con Access.
 - [ ] Desde una ventana privada con otro mail, Access **rechaza**.
 - [ ] La dueña entra al panel desde su teléfono, agrega un producto de prueba y lo borra.
 - [ ] El sitio muestra los precios correctos.
