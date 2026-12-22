@@ -19,7 +19,7 @@ A partir de ahí, cada push a `main` que toque `src/` publica el sitio solo.
 La URL va a ser:
 
 ```
-https://mateoamagnani.github.io/Libreria-Neneko/
+https://insegnaoficial.github.io/Libreria-Neneko/
 ```
 
 Es la que ya está puesta en el `canonical`, los `og:*` y el JSON-LD de `src/index.html`.
@@ -47,7 +47,7 @@ Cuando compres un dominio (algo tipo `librerianeneko.com.ar`):
 
 1. En el registrador, apuntá el dominio a GitHub Pages:
    - Registros `A` de la raíz → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
-   - `CNAME` de `www` → `mateoamagnani.github.io`
+   - `CNAME` de `www` → `insegnaoficial.github.io`
 2. En **Settings → Pages → Custom domain**, poné el dominio y esperá el certificado HTTPS
 3. Creá `src/CNAME` con el dominio adentro (una línea, sin `https://`)
 4. **Actualizá las URLs en el código**, o Google va a seguir indexando la vieja:
