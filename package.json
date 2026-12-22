@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test test/*.test.mjs",
-    "dev": "python3 -m http.server 8000 --directory src"
+    "dev": "python3 -m http.server 8000 --directory src",
+    "panel:base": "node tools/panel-local.mjs base",
+    "panel": "node tools/panel-local.mjs"
   }
 }

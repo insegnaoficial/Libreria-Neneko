@@ -32,8 +32,20 @@ no se cachean aparte.
 **Cualquier `<img>` tiene que degradar bien si el archivo no está.** Los del logo llevan
 `onerror="this.remove()"`: si falta el archivo desaparecen en vez de dejar un icono roto.
 
-El `package.json` existe solo para dar dos comandos (`npm test`, `npm run dev`); no tiene
-dependencias y no debería tenerlas.
+El `package.json` no tiene dependencias y no debería tenerlas. Da cuatro comandos:
+
+| | |
+|---|---|
+| `npm test` | Los tests, con el runner de Node |
+| `npm run dev` | Sirve `src/` con Python, para mirar el sitio |
+| `npm run panel:base` | Prepara una base local con productos de ejemplo |
+| `npm run panel` | Levanta el sitio y el panel con el runtime de Cloudflare |
+
+Los dos últimos usan `wrangler` por `npx`, que lo baja al momento: **no entra como
+dependencia**. Hacen falta porque el panel no se puede probar sin el runtime de Workers, y
+porque Cloudflare Access no se puede levantar en una máquina — por eso `npm run panel` abre
+el panel sin pedir identificación, cosa que solo funciona desde localhost
+(`functions/_lib/acceso.js` explica los tres candados).
 
 ### Imágenes de productos — performance
 
