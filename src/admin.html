@@ -70,6 +70,8 @@
   --r-sm:8px; --r-md:12px; --r-lg:18px; --r-full:999px;
   --shadow-sm: 0 1px 2px rgba(28,37,54,.06), 0 2px 8px rgba(28,37,54,.05);
   --shadow-md: 0 4px 12px rgba(28,37,54,.07), 0 12px 32px -12px rgba(28,37,54,.16);
+  /* El velo que oscurece todo menos lo que el tutorial señala. */
+  --velo: rgba(10,16,24,.72);
   --maxw:620px;
   /* Curva de iOS: arranca rápido y frena suave. */
   --curva: cubic-bezier(.32,.72,0,1);
@@ -90,6 +92,7 @@
     --btn-bg:#6BC2C2; --btn-bg-hover:#56A4A4; --btn-text:#2B2B2B;
     --shadow-sm: 0 1px 2px rgba(0,0,0,.3), 0 2px 8px rgba(0,0,0,.25);
     --shadow-md: 0 4px 12px rgba(0,0,0,.35), 0 12px 32px -12px rgba(0,0,0,.5);
+    --velo: rgba(0,0,0,.8);
     color-scheme: dark;
   }
 }
@@ -121,8 +124,14 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   padding-block:var(--s2);
 }
 .nav .container{ display:flex; align-items:center; gap:var(--s2); min-height:52px; }
-.nav h2{ font-size:1.0625rem; font-weight:600; flex:1; text-align:center;
-         overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* Hasta dos renglones en vez de cortar con puntos suspensivos: los
+   nombres de categoría son largos ("Útiles escolares y de oficina") y
+   "Útiles escolares y de ofi…" no le dice a nadie dónde está parado. */
+.nav h2{
+  font-size:1rem; font-weight:600; flex:1; text-align:center;
+  line-height:1.25; display:-webkit-box; -webkit-line-clamp:2;
+  -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere;
+}
 .volver{
   display:inline-flex; align-items:center; gap:2px;
   min-height:44px; padding-inline:var(--s2) var(--s3);
@@ -131,7 +140,7 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 }
 .volver svg{ width:20px; height:20px; }
 /* Mismo ancho que el botón de volver, para que el título quede centrado. */
-.nav .equilibrio{ width:84px; flex-shrink:0; }
+.nav .equilibrio{ width:52px; flex-shrink:0; }
 
 /* --- Título grande --- */
 .titulo-grande{ padding-top:var(--s5); padding-bottom:var(--s4); }
@@ -377,6 +386,58 @@ img.mini{ display:block; }
 .ficha-pie .container{ display:flex; }
 .ficha-pie .accion-principal{ margin:0; }
 
+/* --- Botón de ayuda --- */
+.ayuda-btn{
+  display:inline-flex; align-items:center; gap:var(--s1);
+  min-height:44px; padding-inline:var(--s2);
+  background:none; border:none; cursor:pointer;
+  color:var(--brand); font:inherit; font-size:.9375rem; font-weight:600;
+}
+.ayuda-btn svg{ width:20px; height:20px; }
+@media (max-width:420px){ .ayuda-txt{ display:none; } }
+
+/* --- Tutorial guiado --- */
+/* El agujero se hace con una sombra enorme alrededor del recuadro
+   resaltado: todo lo demás queda oscurecido sin tapar lo de abajo, así
+   la dueña puede tocar justo lo que se le está señalando. */
+.tute-foco{
+  position:fixed; z-index:60; border-radius:14px;
+  box-shadow:0 0 0 9999px var(--velo);
+  pointer-events:none;
+  transition:all .35s var(--curva);
+}
+.tute-foco{ outline:2px solid var(--brand-bright); outline-offset:2px; }
+/* Los pasos que esperan un toque laten; los demás solo se marcan. */
+.tute-foco[data-tocable="true"]{
+  outline-width:3px;
+  animation:latido 1.6s ease-in-out infinite;
+}
+@keyframes latido{ 50%{ outline-color:transparent; } }
+@media (prefers-reduced-motion: reduce){
+  .tute-foco{ transition:none; }
+  .tute-foco[data-tocable="true"]{ animation:none; }
+}
+
+.tute-tarjeta{
+  position:fixed; z-index:61; left:var(--s4); right:var(--s4);
+  max-width:460px; margin-inline:auto;
+  background:var(--surface); color:var(--text);
+  border-radius:var(--r-lg); box-shadow:var(--shadow-md);
+  padding:var(--s5);
+}
+.tute-paso{
+  font-family:'IBM Plex Mono', monospace; font-size:.75rem; font-weight:600;
+  letter-spacing:.06em; text-transform:uppercase; color:var(--text-3);
+}
+.tute-tarjeta h3{ font-size:1.25rem; margin:var(--s2) 0 var(--s2); }
+.tute-tarjeta p{ margin:0; color:var(--text-2); font-size:1rem; line-height:1.5; }
+.tute-probalo{
+  display:inline-block; margin-top:var(--s3);
+  font-weight:600; color:var(--brand); font-size:.9375rem;
+}
+.tute-pie{ display:flex; align-items:center; gap:var(--s3); margin-top:var(--s5); }
+.tute-pie .crecer{ flex:1; }
+
 @media (min-width:640px){ body{ font-size:16px; } }
 </style>
 </head>
@@ -391,14 +452,17 @@ img.mini{ display:block; }
         Productos
       </button>
       <h2 id="nav-titulo">Librería Neneko</h2>
-      <span class="equilibrio"></span>
+      <button class="ayuda-btn" id="btn-tutorial" aria-label="Cómo se usa esto">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9a2.9 2.9 0 0 1 5.6 1c0 2-2.8 2.4-2.8 4"/><path d="M12 17.5v.01"/></svg>
+        <span class="ayuda-txt">Ayuda</span>
+      </button>
     </div>
   </nav>
 
   <main class="container">
     <div class="titulo-grande" id="encabezado">
       <h1>Productos</h1>
-      <p id="encabezado-sub">Lo que se ve en la página</p>
+      <p id="encabezado-sub">Lo que se ve en la página de inicio</p>
     </div>
 
     <div id="aviso-global"></div>
@@ -409,11 +473,11 @@ img.mini{ display:block; }
     </button>
 
     <div class="segmentos" role="tablist" aria-label="Qué parte de la página">
-      <button class="segmento" role="tab" data-seccion="novedades" aria-selected="true">Mercadito</button>
-      <button class="segmento" role="tab" data-seccion="menu" aria-selected="false">Servicios</button>
+      <button class="segmento" role="tab" data-seccion="novedades" aria-selected="true">Novedades</button>
+      <button class="segmento" role="tab" data-seccion="menu" aria-selected="false">Catálogo completo</button>
     </div>
 
-    <div class="buscador">
+    <div class="buscador" id="buscador" hidden>
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
       <input type="search" id="buscar" placeholder="Buscar un producto" aria-label="Buscar un producto" autocomplete="off">
     </div>
@@ -535,6 +599,9 @@ img.mini{ display:block; }
   'use strict';
 
   const NUEVA = '\u0000nueva';   // valor centinela del selector de categoría
+
+  // A partir de cuántos productos aparece el buscador.
+  const MINIMO_BUSCADOR = 12;
 
   const estado = {
     seccion: 'novedades',
@@ -658,6 +725,14 @@ img.mini{ display:block; }
     document.querySelector('.segmentos').hidden = !!estado.categoria;
     $('#filtros').hidden = estado.cargando;
     if (!estado.cargando) dibujarFiltros();
+
+    // El buscador aparece recién cuando hay suficientes productos como
+    // para que valga la pena. Con siete en pantalla no sirve de nada y
+    // suma una fila de aparato antes del contenido, que es justo lo que
+    // confunde a quien recién empieza. Si ya hay algo escrito se queda,
+    // para no desaparecer bajo los dedos.
+    const bastantes = deSeccion().length >= MINIMO_BUSCADOR;
+    $('#buscador').hidden = estado.cargando || (!bastantes && !estado.busqueda);
 
     if (estado.cargando) {
       cont.className = 'cargando';
@@ -799,10 +874,37 @@ img.mini{ display:block; }
 
     $('#ficha').hidden = false;
     document.body.style.overflow = 'hidden';
+    huellaAlAbrir = huellaFicha();
     $('#f-nombre').focus();
   }
 
-  function cerrarFicha() {
+  /**
+   * Lo que hay escrito en la ficha, como un solo texto.
+   *
+   * Sirve para saber si tocó algo: si al cerrar la huella es la misma
+   * que al abrir, no hay nada que perder y no hace falta molestarla.
+   */
+  function huellaFicha() {
+    return ['#f-nombre', '#f-precio', '#f-categoria', '#f-categoria-nueva',
+            '#f-detalle', '#f-keywords', '#f-subcategoria', '#f-orden', '#f-imagen']
+      .map((s) => $(s).value).join('\u0000') + '\u0000' + $('#f-activo').checked;
+  }
+  let huellaAlAbrir = '';
+
+  /**
+   * Cerrar sin guardar pide confirmación si escribió algo.
+   *
+   * Sin esto, un toque en Cancelar o un Escape sin querer se llevan
+   * cinco minutos de trabajo sin decir nada. Es lo que pide la guía de
+   * Apple: avisar antes de que se pierda lo que la persona escribió.
+   *
+   * Solo pregunta si de verdad hay algo que perder; preguntar siempre
+   * enseña a decir que sí sin leer.
+   */
+  function cerrarFicha({ forzar = false } = {}) {
+    if (!forzar && huellaFicha() !== huellaAlAbrir) {
+      if (!confirm('Tenés cambios sin guardar.\n\n¿Querés salir y perderlos?')) return;
+    }
     estado.editando = null;
     $('#ficha').hidden = true;
     document.body.style.overflow = '';
@@ -907,7 +1009,7 @@ img.mini{ display:block; }
       // Quedarse en la categoría del producto recién guardado: si no,
       // lo agrega y no lo ve por ningún lado.
       if (cuerpo.categoria) estado.categoria = cuerpo.categoria;
-      cerrarFicha();
+      cerrarFicha({ forzar: true });
       await cargar();
       avisar(id ? 'Listo, se guardó.' : 'Listo, se agregó.', 'ok');
     } catch (e) {
@@ -931,7 +1033,7 @@ img.mini{ display:block; }
 
     try {
       await api(`/api/productos/${encodeURIComponent(p.id)}`, { method: 'DELETE' });
-      cerrarFicha();
+      cerrarFicha({ forzar: true });
       await cargar();
       avisar(`Se borró "${p.nombre}".`, 'ok');
     } catch (e) {
@@ -978,6 +1080,10 @@ img.mini{ display:block; }
 
   $('#buscar').addEventListener('input', (e) => {
     estado.busqueda = e.target.value;
+    // Buscar mira todo el catálogo, así que no puede quedarse dentro de
+    // una categoría: el encabezado diría "Impresiones" mientras abajo
+    // aparecen cuadernos. Se sale, y el título vuelve a decir la verdad.
+    if (estado.busqueda.trim()) estado.categoria = null;
     dibujar();
   });
 
@@ -1012,7 +1118,243 @@ img.mini{ display:block; }
     if (e.key === 'Escape' && !$('#ficha').hidden) cerrarFicha();
   });
 
-  cargar();
+
+  // ============================================================
+  // TUTORIAL GUIADO
+  //
+  // No es un texto de ayuda: señala el botón de verdad, en la pantalla
+  // de verdad, y en los pasos que importan espera a que ella lo toque
+  // para seguir. Se aprende haciendo, no leyendo.
+  //
+  // Se puede abrir cuando quiera desde "Ayuda", y arranca solo la
+  // primera vez. Sale en cualquier momento.
+  //
+  // Los pasos cuyo elemento no está en pantalla se saltean solos: el
+  // buscador aparece recién con doce productos, y los filtros pueden no
+  // estar, así que el recorrido se adapta a lo que hay.
+  // ============================================================
+  const CLAVE_TUTE = 'neneko-tutorial-visto';
+
+  const PASOS = [
+    {
+      titulo: '¿Arrancamos?',
+      texto: 'Te muestro en un minuto cómo cargar y cambiar los productos de tu página. ' +
+             'Podés salir cuando quieras y volver desde el botón Ayuda.',
+    },
+    {
+      sel: '.segmentos',
+      titulo: 'Dos partes',
+      texto: '«Novedades» es lo que se ve en la página de inicio. «Catálogo completo» es ' +
+             'la lista larga que aparece en el menú.',
+      volverAlInicio: true,
+    },
+    {
+      sel: '#contenido .fila',
+      titulo: 'Tus grupos',
+      texto: 'Los productos están agrupados. Al lado de cada grupo dice cuántos tiene.',
+      probalo: 'Tocá un grupo para ver lo que hay adentro',
+      tocable: true,
+      volverAlInicio: true,
+    },
+    {
+      sel: '#contenido .fila',
+      titulo: 'Un producto',
+      texto: 'Acá está cada producto con su precio. El redondelito con letras aparece ' +
+             'cuando todavía no le pusiste foto.',
+      probalo: 'Tocá uno para abrirlo',
+      tocable: true,
+      necesitaCategoria: true,
+    },
+    {
+      sel: '#f-nombre',
+      titulo: 'Lo que se cambia',
+      texto: 'Cambiá lo que quieras y tocá Guardar abajo de todo. Si te arrepentís, ' +
+             'tocá Cancelar arriba a la izquierda: te va a preguntar antes de perder nada.',
+      necesitaFicha: true,
+    },
+    {
+      sel: '.interruptor',
+      titulo: 'Sacarlo sin borrarlo',
+      texto: 'Si algo se te terminó, destildá esto. El producto queda guardado pero deja ' +
+             'de verse en la página. Cuando vuelva a haber, lo volvés a tildar.',
+      necesitaFicha: true,
+    },
+    {
+      sel: '#zona-peligro, #btn-guardar',
+      titulo: 'Borrar es para siempre',
+      texto: 'Borrar no se puede deshacer. Casi siempre lo que querés es destildar ' +
+             '«Mostrar en la página», que sí se puede volver atrás.',
+      necesitaFicha: true,
+    },
+    {
+      sel: '#btn-nuevo',
+      titulo: 'Sumar algo nuevo',
+      texto: 'Este botón está siempre arriba de todo. Te pide cuatro cosas: qué es, ' +
+             'cuánto sale, en qué grupo va y la foto.',
+      cerrarFicha: true,
+      volverAlInicio: true,
+    },
+    {
+      titulo: '¡Listo!',
+      texto: 'Eso es todo. Si alguna vez no te acordás de algo, tocá Ayuda arriba a la ' +
+             'derecha y volvemos a pasar por acá.',
+    },
+  ];
+
+  const tute = { activo: false, i: 0, foco: null, tarjeta: null, alTocar: null, abrioFicha: false };
+
+  const esperarPintado = () => new Promise((r) =>
+    requestAnimationFrame(() => requestAnimationFrame(r)));
+
+  /** Deja la pantalla como el paso necesita antes de señalar nada. */
+  async function prepararPaso(p) {
+    if (p.cerrarFicha && !$('#ficha').hidden) cerrarFicha({ forzar: true });
+    if (p.volverAlInicio && estado.categoria) { estado.categoria = null; dibujar(); }
+    if (p.necesitaCategoria && !estado.categoria) {
+      const primera = deSeccion()[0];
+      if (!primera) return false;
+      estado.categoria = primera.categoria;
+      dibujar();
+    }
+    if (p.necesitaFicha && $('#ficha').hidden) {
+      const primero = estado.categoria ? porCategoria(estado.categoria)[0] : deSeccion()[0];
+      if (!primero) return false;
+      abrirFicha(primero);
+      tute.abrioFicha = true;
+    }
+    await esperarPintado();
+    return !p.sel || !!document.querySelector(p.sel);
+  }
+
+  function ubicar(p) {
+    const el = p.sel && document.querySelector(p.sel);
+    const { foco, tarjeta } = tute;
+
+    if (!el) {
+      // Paso sin objetivo: no se ilumina nada, pero el velo tiene que
+      // estar igual. Se logra con un foco de tamaño cero: la sombra de
+      // 9999px alrededor termina cubriendo la pantalla entera. Si en
+      // cambio se escondiera el foco, la tarjeta quedaría flotando
+      // sobre la interfaz normal y no se entendería que es un paso.
+      foco.hidden = false;
+      foco.dataset.tocable = 'false';
+      foco.style.top = '50%';
+      foco.style.left = '50%';
+      foco.style.width = '0px';
+      foco.style.height = '0px';
+      tarjeta.style.top = '50%';
+      tarjeta.style.transform = 'translateY(-50%)';
+      return;
+    }
+
+    el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const r = el.getBoundingClientRect();
+    const m = 6;
+    // Recortado contra la pantalla: las filas ocupan todo el ancho y el
+    // margen las empujaba afuera, así que el recuadro quedaba cortado.
+    const izq = Math.max(4, r.left - m);
+    const arr = Math.max(4, r.top - m);
+    foco.hidden = false;
+    foco.style.top = `${arr}px`;
+    foco.style.left = `${izq}px`;
+    foco.style.width = `${Math.min(r.width + m * 2, window.innerWidth - izq - 4)}px`;
+    foco.style.height = `${Math.min(r.height + m * 2, window.innerHeight - arr - 4)}px`;
+    foco.dataset.tocable = String(!!p.tocable);
+
+    // La tarjeta va del lado donde haya más aire.
+    tarjeta.style.transform = 'none';
+    const abajo = window.innerHeight - r.bottom;
+    if (abajo > 260 || abajo > r.top) {
+      tarjeta.style.top = `${Math.min(r.bottom + 16, window.innerHeight - 240)}px`;
+    } else {
+      tarjeta.style.top = `${Math.max(16, r.top - 232)}px`;
+    }
+  }
+
+  async function irAPaso(i, direccion = 1) {
+    if (i < 0 || i >= PASOS.length) return cerrarTutorial();
+    const p = PASOS[i];
+    const sirve = await prepararPaso(p);
+    if (!sirve) return irAPaso(i + direccion, direccion);   // se saltea solo
+
+    tute.i = i;
+    const ultimo = i === PASOS.length - 1;
+    tute.tarjeta.innerHTML = `
+      <span class="tute-paso">Paso ${i + 1} de ${PASOS.length}</span>
+      <h3>${esc(p.titulo)}</h3>
+      <p>${esc(p.texto)}</p>
+      ${p.probalo ? `<span class="tute-probalo">👆 ${esc(p.probalo)}</span>` : ''}
+      <div class="tute-pie">
+        <button class="texto-btn" data-tute="salir">${ultimo ? 'Cerrar' : 'Salir'}</button>
+        <span class="crecer"></span>
+        ${i > 0 ? '<button class="texto-btn" data-tute="atras">Atrás</button>' : ''}
+        ${p.tocable ? '' :
+          `<button class="texto-btn" data-peso="fuerte" data-tute="siguiente">${
+            ultimo ? 'Listo' : 'Siguiente'}</button>`}
+      </div>`;
+    ubicar(p);
+
+    // En los pasos "probalo", el que avanza es el toque de ella.
+    tute.alTocar = p.tocable
+      ? () => { setTimeout(() => irAPaso(i + 1), 220); }
+      : null;
+  }
+
+  function abrirTutorial() {
+    if (tute.activo) return;
+    tute.activo = true;
+    tute.foco = Object.assign(document.createElement('div'), { className: 'tute-foco' });
+    tute.tarjeta = Object.assign(document.createElement('div'), { className: 'tute-tarjeta' });
+    tute.tarjeta.setAttribute('role', 'dialog');
+    tute.tarjeta.setAttribute('aria-label', 'Cómo se usa el panel');
+    document.body.append(tute.foco, tute.tarjeta);
+    try { localStorage.setItem(CLAVE_TUTE, '1'); } catch { /* ventana privada */ }
+    irAPaso(0);
+  }
+
+  function cerrarTutorial() {
+    // Si la ficha la abrió el tutorial para mostrar algo, se cierra con
+    // él. Dejarla abierta encima de un producto cualquiera, sin que
+    // ella la haya pedido, es la peor forma de terminar un tutorial.
+    if (tute.abrioFicha && !$('#ficha').hidden) cerrarFicha({ forzar: true });
+    tute.abrioFicha = false;
+    tute.activo = false;
+    tute.alTocar = null;
+    tute.foco?.remove();
+    tute.tarjeta?.remove();
+    tute.foco = tute.tarjeta = null;
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!tute.activo) return;
+    const b = e.target.closest('[data-tute]');
+    if (b) {
+      const q = b.dataset.tute;
+      if (q === 'salir') cerrarTutorial();
+      if (q === 'siguiente') irAPaso(tute.i + 1);
+      if (q === 'atras') irAPaso(tute.i - 1, -1);
+      return;
+    }
+    // Tocó lo que se le estaba señalando: el tutorial sigue.
+    if (tute.alTocar && !e.target.closest('.tute-tarjeta')) {
+      const fn = tute.alTocar;
+      tute.alTocar = null;
+      fn();
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (tute.activo) ubicar(PASOS[tute.i]);
+  });
+
+  $('#btn-tutorial').addEventListener('click', abrirTutorial);
+
+  cargar().then(() => {
+    // La primera vez arranca solo. Después, solo si lo pide.
+    let visto = true;
+    try { visto = !!localStorage.getItem(CLAVE_TUTE); } catch { /* ventana privada */ }
+    if (!visto && estado.productos.length) abrirTutorial();
+  });
 })();
 </script>
 </body>

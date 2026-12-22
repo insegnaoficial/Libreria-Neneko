@@ -193,3 +193,66 @@ test('la ficha no ofrece borrar cuando el producto todavía no existe', () => {
   assert.match(html, /\$\('#zona-peligro'\)\.hidden\s*=\s*esNuevo/,
     'la zona de borrado no se muestra según si el producto ya existe');
 });
+
+
+// ------------------------------------------------------------
+// El tutorial guiado
+// ------------------------------------------------------------
+
+const pasos = [...html.matchAll(/\{\s*(?:sel:[^}]*?)?titulo: '([^']+)'/g)].map((m) => m[1]);
+
+test('el tutorial tiene pasos y todos dicen algo', () => {
+  assert.ok(pasos.length >= 5, `esperaba varios pasos, encontré ${pasos.length}`);
+  for (const titulo of pasos) {
+    assert.ok(titulo.trim().length > 2, `un paso sin título: "${titulo}"`);
+  }
+});
+
+test('se puede salir del tutorial en cualquier paso', () => {
+  // Es un tutorial, no una trampa. Si en algún paso no hubiera salida,
+  // quedaría encerrada sin saber qué hacer.
+  const tarjeta = html.match(/tute\.tarjeta\.innerHTML = `[\s\S]*?`;/)[0];
+  assert.match(tarjeta, /data-tute="salir"/, 'la tarjeta no ofrece salir');
+  assert.ok(!/\$\{[^}]*\?[^}]*data-tute="salir"/.test(tarjeta),
+    'el botón de salir está detrás de una condición: tiene que estar siempre');
+});
+
+test('los pasos que piden tocar algo no muestran "Siguiente"', () => {
+  // Si estuvieran los dos, tocaría Siguiente sin hacer la acción y el
+  // tutorial no le enseñaría nada.
+  const tarjeta = html.match(/tute\.tarjeta\.innerHTML = `[\s\S]*?`;/)[0];
+  assert.match(tarjeta, /p\.tocable \? '' :/,
+    'el botón Siguiente no depende de si el paso espera un toque');
+});
+
+test('un paso cuyo elemento no está en pantalla se saltea solo', () => {
+  // El buscador aparece recién con doce productos y los filtros pueden
+  // no estar. Sin esto, el tutorial se clavaría señalando la nada.
+  const fn = html.match(/async function irAPaso\([\s\S]*?\n  \}/)[0];
+  assert.match(fn, /if \(!sirve\) return irAPaso\(i \+ direccion, direccion\)/,
+    'no se saltean los pasos que no aplican');
+});
+
+test('el tutorial se puede volver a ver y no solo la primera vez', () => {
+  assert.match(html, /id="btn-tutorial"/, 'falta el botón de ayuda');
+  assert.match(html, /\$\('#btn-tutorial'\)\.addEventListener\('click', abrirTutorial\)/,
+    'el botón de ayuda no abre el tutorial');
+});
+
+test('si el tutorial abrió la ficha, la cierra al salir', () => {
+  // Dejarla abierta sobre un producto cualquiera, sin que ella la haya
+  // pedido, es la peor forma de terminar un tutorial.
+  const fn = html.match(/function cerrarTutorial\(\)[\s\S]*?\n  \}/)[0];
+  assert.match(fn, /abrioFicha/, 'no cierra la ficha que abrió el propio tutorial');
+});
+
+test('el tutorial aguanta que localStorage falle', () => {
+  // En ventana privada o con las cookies bloqueadas, leerlo tira
+  // excepción. Si eso explotara, el panel no cargaría.
+  const lecturas = [...html.matchAll(/localStorage\.(get|set)Item\([^)]*\)/g)];
+  assert.ok(lecturas.length >= 2, 'esperaba lectura y escritura del recordatorio');
+  for (const m of lecturas) {
+    const alrededor = html.slice(Math.max(0, m.index - 220), m.index + 160);
+    assert.match(alrededor, /try\s*\{/, `sin try/catch: ${m[0]}`);
+  }
+});
