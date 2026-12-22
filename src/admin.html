@@ -181,6 +181,9 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 .buscador input:focus{ border-color:var(--brand); outline:none; background:var(--surface); }
 
 /* --- Lista agrupada, estilo Ajustes --- */
+/* Sin borde, apoyada sobre el fondo con una sombra mínima. Es el
+   recurso del tablero de Insegna: una caja con línea alrededor pesa
+   más de lo que aporta cuando ya hay contraste de superficie. */
 .grupo{
   background:var(--surface); border-radius:14px;
   overflow:hidden; box-shadow:var(--shadow-sm); margin-bottom:var(--s5);
@@ -210,6 +213,33 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   color:var(--text-3); font-size:.625rem; text-align:center; line-height:1.2;
 }
 img.mini{ display:block; }
+
+/* Iniciales cuando el producto no tiene foto, como las fichas del
+   tablero de Insegna. Un círculo con dos letras se distingue de un
+   vistazo; el recuadro gris que decía "sin foto" era todo igual y
+   obligaba a leer el nombre para saber cuál era cuál. */
+.iniciales{
+  width:48px; height:48px; flex-shrink:0; border-radius:50%;
+  display:grid; place-items:center;
+  background:var(--brand); color:var(--surface);
+  font-weight:700; font-size:.9375rem; letter-spacing:.02em;
+}
+
+/* --- Filtros por estado --- */
+.filtros{ display:flex; gap:var(--s2); margin-bottom:var(--s4); flex-wrap:wrap; }
+.filtro{
+  display:inline-flex; align-items:center; gap:var(--s2);
+  min-height:44px; padding-inline:var(--s4);
+  border:1px solid var(--border); border-radius:var(--r-full);
+  background:var(--surface); color:var(--text);
+  font:inherit; font-size:.9375rem; font-weight:600; cursor:pointer;
+  transition:background .2s var(--curva), border-color .2s var(--curva);
+}
+.filtro:hover{ border-color:var(--border-strong); }
+.filtro[aria-pressed="true"]{
+  background:var(--surface-inv); color:var(--text-inv); border-color:var(--surface-inv);
+}
+.filtro .n{ opacity:.7; font-weight:500; }
 
 .fila[data-oculto="true"] .fila-titulo,
 .fila[data-oculto="true"] .fila-sub{ opacity:.5; }
@@ -388,6 +418,8 @@ img.mini{ display:block; }
       <input type="search" id="buscar" placeholder="Buscar un producto" aria-label="Buscar un producto" autocomplete="off">
     </div>
 
+    <div class="filtros" id="filtros" role="group" aria-label="Filtrar por estado"></div>
+
     <div id="contenido" class="cargando">Cargando…</div>
   </main>
 </div>
@@ -510,6 +542,7 @@ img.mini{ display:block; }
     productos: [],
     editando: null,
     busqueda: '',
+    filtro: 'todos',   // todos | publicados | ocultos
     cargando: true,
   };
 
@@ -521,6 +554,11 @@ img.mini{ display:block; }
     chevron: '<path d="M9 6l6 6-6 6"/>',
     foto: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 15l-5-5L5 19"/>',
   };
+  /** Dos letras para el circulo cuando el producto no tiene foto. */
+  const iniciales = (nombre) => String(nombre || '?')
+    .split(/\s+/).filter(Boolean).slice(0, 2)
+    .map((p) => p[0].toUpperCase()).join('') || '?';
+
   const svg = (n, w = 2) =>
     `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
           stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${ICONO[n]}</svg>`;
@@ -578,6 +616,37 @@ img.mini{ display:block; }
   const ordenar = (lista) => lista.slice().sort((a, b) =>
     (a.orden - b.orden) || a.nombre.localeCompare(b.nombre, 'es'));
 
+  /** El filtro de estado se aplica en todas las vistas por igual. */
+  const filtrar = (lista) => lista.filter((p) =>
+    estado.filtro === 'todos' ||
+    (estado.filtro === 'publicados' ? p.activo : !p.activo));
+
+  /**
+   * Los filtros muestran la cuenta de cada estado, como los chips del
+   * tablero de Insegna. Saber que hay 3 sin mostrar sin tener que
+   * buscarlos es la mitad de la utilidad.
+   *
+   * El de "sin mostrar" desaparece cuando no hay ninguno: un filtro que
+   * siempre da vacio solo agrega una decision.
+   */
+  function dibujarFiltros() {
+    const todos = deSeccion();
+    const ocultos = todos.filter((p) => !p.activo).length;
+    const opciones = [
+      ['todos', 'Todos', todos.length],
+      ['publicados', 'En la página', todos.length - ocultos],
+    ];
+    if (ocultos) opciones.push(['ocultos', 'Sin mostrar', ocultos]);
+
+    // Si el filtro activo se quedo sin productos, se vuelve a todos.
+    if (!opciones.some(([id]) => id === estado.filtro)) estado.filtro = 'todos';
+
+    $('#filtros').innerHTML = opciones.map(([id, texto, n]) => `
+      <button class="filtro" data-filtro="${id}" aria-pressed="${estado.filtro === id}">
+        ${texto} <span class="n">${n}</span>
+      </button>`).join('');
+  }
+
   function dibujar() {
     const cont = $('#contenido');
     const enBusqueda = estado.busqueda.trim().length > 0;
@@ -587,6 +656,8 @@ img.mini{ display:block; }
     $('#nav-titulo').textContent = estado.categoria || 'Librería Neneko';
     $('#encabezado').hidden = !!estado.categoria;
     document.querySelector('.segmentos').hidden = !!estado.categoria;
+    $('#filtros').hidden = estado.cargando;
+    if (!estado.cargando) dibujarFiltros();
 
     if (estado.cargando) {
       cont.className = 'cargando';
@@ -606,16 +677,16 @@ img.mini{ display:block; }
 
   function buscar() {
     const q = normal(estado.busqueda);
-    return ordenar(deSeccion().filter((p) =>
+    return ordenar(filtrar(deSeccion()).filter((p) =>
       normal(p.nombre).includes(q) || normal(p.categoria).includes(q) ||
       normal(p.detalle).includes(q) || normal(p.keywords).includes(q)));
   }
 
-  const porCategoria = (cat) => ordenar(deSeccion().filter((p) => p.categoria === cat));
+  const porCategoria = (cat) => ordenar(filtrar(deSeccion()).filter((p) => p.categoria === cat));
 
   function dibujarCategorias(cont) {
     const grupos = new Map();
-    for (const p of deSeccion()) {
+    for (const p of filtrar(deSeccion())) {
       if (!grupos.has(p.categoria)) grupos.set(p.categoria, { total: 0, ocultos: 0 });
       const g = grupos.get(p.categoria);
       g.total++;
@@ -657,11 +728,11 @@ img.mini{ display:block; }
     }
     cont.className = '';
     cont.innerHTML = `<div class="grupo">${lista.map((p) => {
+      const marca = `<div class="iniciales" aria-hidden="true">${esc(iniciales(p.nombre))}</div>`;
       const mini = p.imagen
         ? `<img class="mini" src="${esc(p.imagen)}" alt="" loading="lazy"
-                onerror="this.replaceWith(Object.assign(document.createElement('div'),
-                         {className:'mini',textContent:'sin foto'}))">`
-        : `<div class="mini">${svg('foto', 1.5)}</div>`;
+                onerror="this.outerHTML=${JSON.stringify(marca).replace(/"/g, '&quot;')}">`
+        : marca;
       const sub = [
         p.precio ? `<span class="fila-precio">${esc(p.precio)}</span>` : '',
         esBusqueda ? esc(p.categoria) : esc(p.detalle || ''),
@@ -891,6 +962,13 @@ img.mini{ display:block; }
     } else {
       abrirFicha(estado.productos.find((p) => p.id === fila.dataset.id));
     }
+  });
+
+  $('#filtros').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-filtro]');
+    if (!b) return;
+    estado.filtro = b.dataset.filtro;
+    dibujar();
   });
 
   $('#btn-volver').addEventListener('click', () => {
