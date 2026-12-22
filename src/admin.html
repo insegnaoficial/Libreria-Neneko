@@ -638,11 +638,20 @@ img.mini{ display:block; }
   // ============================================================
   async function api(ruta, opciones = {}) {
     const res = await fetch(ruta, opciones);
-    if (res.status === 403) {
-      throw new Error('Se cerró la sesión. Recargá la página para volver a entrar.');
-    }
     let datos = null;
     try { datos = await res.json(); } catch { /* sin cuerpo */ }
+
+    if (res.status === 403) {
+      // Un 403 puede ser dos cosas muy distintas y conviene no
+      // confundirlas: la sesión venció (se arregla recargando) o el
+      // despliegue quedó sin las variables de Access (recargar no
+      // arregla nada y la dueña recargaría para siempre). Cuando el
+      // Worker dice cuál es, se muestra tal cual.
+      const falta = /ACCESS_|ADMIN_EMAILS/.test(datos?.error || '');
+      throw new Error(falta
+        ? `${datos.error} Avisale a quien te armó la página: no es algo que puedas resolver vos.`
+        : 'Se cerró la sesión. Recargá la página para volver a entrar.');
+    }
     if (!res.ok) {
       const e = new Error(datos?.error || `Algo falló (${res.status}).`);
       e.detalles = datos?.detalles;
