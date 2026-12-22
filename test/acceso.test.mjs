@@ -17,7 +17,8 @@ import { verificarAcceso } from '../functions/_lib/acceso.js';
 
 const EQUIPO = 'neneko.cloudflareaccess.com';
 const AUD = 'aud-de-la-app-del-panel';
-const ENV = { ACCESS_TEAM_DOMAIN: EQUIPO, ACCESS_AUD: AUD };
+const MAIL = 'duena@neneko.com.ar';
+const ENV = { ACCESS_TEAM_DOMAIN: EQUIPO, ACCESS_AUD: AUD, ADMIN_EMAILS: MAIL };
 
 const b64url = (buf) =>
   Buffer.from(buf).toString('base64')
@@ -93,10 +94,17 @@ test('sin configuración de Access NO deja pasar', async () => {
   // variables) dejaría el catálogo abierto a cualquiera, y el sitio
   // andaría igual, así que nadie se enteraría.
   const t = await firmar(claves.par.privateKey, {});
-  for (const env of [{}, { ACCESS_AUD: AUD }, { ACCESS_TEAM_DOMAIN: EQUIPO }, undefined]) {
+  const parciales = [
+    {}, undefined,
+    { ACCESS_AUD: AUD }, { ACCESS_TEAM_DOMAIN: EQUIPO }, { ADMIN_EMAILS: MAIL },
+    { ACCESS_TEAM_DOMAIN: EQUIPO, ACCESS_AUD: AUD },          // sin la lista de mails
+    { ACCESS_TEAM_DOMAIN: EQUIPO, ADMIN_EMAILS: MAIL },        // sin el AUD
+    { ACCESS_AUD: AUD, ADMIN_EMAILS: MAIL },                   // sin el equipo
+  ];
+  for (const env of parciales) {
     const r = await verificarAcceso(pedido(t), env, { traerJwks: jwks });
     assert.equal(r.ok, false, `dejó pasar con env = ${JSON.stringify(env)}`);
-    assert.match(r.motivo, /ACCESS_/);
+    assert.match(r.motivo, /ACCESS_|ADMIN_EMAILS/);
   }
 });
 
@@ -205,4 +213,43 @@ test('basura en el header se rechaza sin romper', async () => {
     assert.equal(r.ok, false, `dejó pasar: ${basura}`);
     assert.ok(typeof r.motivo === 'string' && r.motivo.length > 0);
   }
+});
+
+
+// ------------------------------------------------------------
+// La lista de mails, que es la segunda puerta
+// ------------------------------------------------------------
+
+test('un token valido de OTRO mail del mismo equipo se rechaza', async () => {
+  // Esta es la razón de tener la lista además de la política de Access.
+  // Si alguien afloja la política en el panel de Cloudflare —un dominio
+  // entero en vez de un mail, una regla de más— el token que llega acá
+  // es legítimo: bien firmado, del equipo correcto, para esta misma
+  // aplicación. Lo único que lo frena es que el mail no esté en la lista.
+  const t = await firmar(claves.par.privateKey, { email: 'cualquiera@gmail.com' });
+  const r = await verificarAcceso(pedido(t), ENV, { traerJwks: jwks });
+  assert.equal(r.ok, false);
+  assert.match(r.motivo, /no tiene permiso/i);
+});
+
+test('un token sin mail se rechaza', async () => {
+  const t = await firmar(claves.par.privateKey, { email: undefined });
+  const r = await verificarAcceso(pedido(t), ENV, { traerJwks: jwks });
+  assert.equal(r.ok, false);
+});
+
+test('la lista admite varios mails y no se marea con espacios ni mayusculas', async () => {
+  // La dueña y quien le dé soporte. Se escriben separados por coma en
+  // una variable de entorno, así que llegan como venga.
+  const env = { ...ENV, ADMIN_EMAILS: ' Otro@Ejemplo.com , DUENA@neneko.com.ar ' };
+  const t = await firmar(claves.par.privateKey, { email: 'duena@neneko.com.ar' });
+  const r = await verificarAcceso(pedido(t), env, { traerJwks: jwks });
+  assert.equal(r.ok, true, r.motivo);
+  assert.equal(r.email, 'duena@neneko.com.ar');
+});
+
+test('el mail se compara sin importar mayusculas', async () => {
+  const t = await firmar(claves.par.privateKey, { email: 'DUENA@Neneko.com.ar' });
+  const r = await verificarAcceso(pedido(t), ENV, { traerJwks: jwks });
+  assert.equal(r.ok, true, r.motivo);
 });

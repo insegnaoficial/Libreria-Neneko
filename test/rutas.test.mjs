@@ -111,7 +111,7 @@ globalThis.fetch = async (url) => {
 };
 
 const envConAccess = (extra) => ({
-  ACCESS_TEAM_DOMAIN: EQUIPO, ACCESS_AUD: AUD, ...extra,
+  ACCESS_TEAM_DOMAIN: EQUIPO, ACCESS_AUD: AUD, ADMIN_EMAILS: 'duena@neneko.com.ar', ...extra,
 });
 
 const autenticado = async (url, opciones = {}) => {

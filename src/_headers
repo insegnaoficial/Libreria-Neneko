@@ -1,0 +1,19 @@
+# Cabeceras que agrega Cloudflare Pages a los archivos estáticos.
+#
+# El panel ya lleva <meta name="robots" content="noindex">, pero una
+# etiqueta solo la leen los buscadores que cargan y parsean el HTML. La
+# cabecera la respeta cualquiera que mire la respuesta, y además vale
+# para lo que no es HTML.
+#
+# El no-store importa por un motivo distinto: el panel se usa desde el
+# teléfono, y sin esto el navegador puede dejar una copia de la lista de
+# productos —y de lo que esté despublicado— en el caché del dispositivo,
+# donde sigue estando después de cerrar sesión.
+#
+# Mismo criterio que el tablero de Insegna, que lo hace desde su
+# _middleware. Acá va por archivo porque /admin.html es estático: lo
+# sirve Pages sin pasar por ninguna Function.
+/admin.html
+  Cache-Control: no-store
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: same-origin

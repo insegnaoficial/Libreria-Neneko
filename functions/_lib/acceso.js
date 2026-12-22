@@ -79,8 +79,9 @@ export async function verificarAcceso(request, env, { traerJwks = traerJwksPorRe
   // catálogo abierto a cualquiera.
   const dominioEquipo = env?.ACCESS_TEAM_DOMAIN;
   const audiencia = env?.ACCESS_AUD;
-  if (!dominioEquipo || !audiencia) {
-    return { ok: false, motivo: 'Falta configurar ACCESS_TEAM_DOMAIN o ACCESS_AUD.' };
+  const permitidos = env?.ADMIN_EMAILS;
+  if (!dominioEquipo || !audiencia || !permitidos) {
+    return { ok: false, motivo: 'Falta configurar ACCESS_TEAM_DOMAIN, ACCESS_AUD o ADMIN_EMAILS.' };
   }
 
   const token = tokenDelPedido(request);
@@ -154,5 +155,23 @@ export async function verificarAcceso(request, env, { traerJwks = traerJwksPorRe
     return { ok: false, motivo: 'La credencial todavía no es válida.' };
   }
 
-  return { ok: true, email: cuerpo.email || null };
+  // Segunda lista, además de la política de Access.
+  //
+  // Access ya decide quién entra, pero esa política vive en el panel de
+  // Cloudflare y se edita con dos clics. Si alguien la afloja sin
+  // querer —un dominio entero en vez de un mail, una regla de más— el
+  // token que llega acá es perfectamente válido y la firma verifica.
+  // Esta lista es lo que impide que eso alcance.
+  //
+  // Es el mismo criterio que ya aplica el panel de Insegna, y la misma
+  // razón por la que se verifica la firma en vez de confiar en que
+  // Access cortó antes: lo que se configura lejos del código, nadie lo
+  // vuelve a mirar.
+  const email = (cuerpo.email || '').trim().toLowerCase();
+  const lista = permitidos.split(',').map((m) => m.trim().toLowerCase()).filter(Boolean);
+  if (!email || !lista.includes(email)) {
+    return { ok: false, motivo: 'Esta cuenta no tiene permiso para entrar al panel.' };
+  }
+
+  return { ok: true, email };
 }

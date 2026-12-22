@@ -169,8 +169,13 @@ larga de hexadecimal. Copiala.
 
 También necesitás tu **team domain**, que tiene la forma `algo.cloudflareaccess.com`.
 
-Si es la primera vez que entrás a Zero Trust, te va a pedir elegir plan y cargar datos de
-pago. Elegí **Free**: según la documentación, el paso es obligatorio pero no cobra.
+Si es la primera vez que entrás a Zero Trust, te va a pedir un **team name** (por ejemplo
+`neneko`), que es lo que después forma la dirección `algo.cloudflareaccess.com`. También
+pide elegir plan y cargar datos de pago: elegí **Free**, que según la documentación es un
+paso obligatorio pero no cobra.
+
+En *Settings → Authentication → Login methods* tiene que estar **One-time PIN**, que es el
+que manda el código por mail. Viene activado.
 
 ### ⚠️ No protejas `/api/*` con Access
 
@@ -191,8 +196,15 @@ En el proyecto de Pages: **Settings → Environment variables**, para producció
 |---|---|
 | `ACCESS_TEAM_DOMAIN` | `algo.cloudflareaccess.com` (sin `https://`) |
 | `ACCESS_AUD` | el AUD Tag del paso 4 |
+| `ADMIN_EMAILS` | el mail de la dueña; si son varios, separados por coma |
 
-**Si estas dos faltan, el Worker rechaza toda escritura.** Es deliberado: falla cerrada. La
+`ADMIN_EMAILS` es una segunda lista, además de la política de Access. Puede parecer
+redundante y no lo es: la política vive en el panel de Cloudflare y se edita con dos clics.
+Si alguien la afloja sin querer —un dominio entero en vez de un mail, una regla de más— el
+token que llega al Worker es legítimo y la firma verifica. Esta lista es lo que impide que
+eso alcance. Es el mismo criterio que usa el tablero de Insegna.
+
+**Si estas tres faltan, el Worker rechaza toda escritura.** Es deliberado: falla cerrada. La
 alternativa cómoda —"si no hay configuración, no verifico"— convertiría un olvido al
 desplegar en un catálogo abierto a cualquiera.
 
