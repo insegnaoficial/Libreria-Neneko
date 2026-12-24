@@ -350,3 +350,87 @@ test('una ruta que no es de fotos no se mete en un <img>', async () => {
     assert.ok(!/<img[\s>]/.test(html), `no debería mostrar <img> para ${imagen}`);
   }
 });
+
+// ============================================================
+// Lista de pedido por WhatsApp
+//
+// No es un carrito: no hay pago, ni stock, ni cuenta. Junta varios
+// productos en un solo mensaje. Estos tests fijan los cuatro
+// tropiezos que costaron encontrar al armarla.
+// ============================================================
+
+const css = html.match(/<style>([\s\S]*?)<\/style>/g).join('\n');
+// Todos los <script> del body, no solo el primero.
+const todoElJs = (html.match(/<script>([\s\S]*?)<\/script>/g) || []).join('\n');
+
+test('la pastilla del pedido respeta [hidden]', () => {
+  // display:inline-flex le gana a [hidden]{display:none} del
+  // navegador. Sin esta regla la pastilla se veía desde el arranque,
+  // con la lista vacía. Es el mismo tropiezo que ya hubo con las
+  // tarjetas del blog.
+  assert.match(css, /\.pedido-pastilla\[hidden\]\{\s*display:none;?\s*\}/,
+    'la pastilla se va a ver aunque esté escondida');
+});
+
+test('pintar() no se puede llamar a sí mismo', () => {
+  // pintar() escribe adentro de #mercaditoDynamic (el texto de los
+  // botones "Sumar"), que es justo la zona que mira el
+  // MutationObserver. Sin la guarda se llamaba sin parar y la página
+  // se congelaba entera: no cargaba ni el catálogo.
+  assert.match(todoElJs, /let pintando = false/,
+    'falta la guarda de reentrada de pintar()');
+  assert.match(todoElJs, /if\(pintando\) return;/,
+    'pintar() no corta la reentrada: se cuelga la página');
+  assert.match(todoElJs, /if\(t && t\.textContent !== dice\)/,
+    'escribir textContent igual igual reemplaza el nodo y dispara el observer');
+});
+
+test('el markup del pedido va antes del script que lo usa', () => {
+  // El script corre al final del body. Si el markup quedaba después,
+  // getElementById devolvía null y la guarda cortaba en silencio: la
+  // lista no funcionaba y no había ningún error en consola.
+  const marca = html.indexOf('id="pedido-pastilla"');
+  const script = html.lastIndexOf('<script>');
+  assert.ok(marca > 0, 'no está la pastilla del pedido');
+  assert.ok(marca < script,
+    'el markup del pedido quedó después del script: getElementById da null y no funciona nada');
+});
+
+test('el mensaje se corta por largo del link, no por cantidad', () => {
+  // Meta documenta 140 caracteres para los QR y los short links, pero
+  // no para el wa.me?text= común. Como el límite real no se conoce,
+  // se corta por largo con margen. Capeando de a 15 productos, un
+  // pedido de cuadernos con nombre largo daba un link de 1399
+  // caracteres.
+  assert.match(todoElJs, /TOPE_LINK\s*=\s*\d+/, 'falta el tope por largo del link');
+  const tope = Number(todoElJs.match(/TOPE_LINK\s*=\s*(\d+)/)[1]);
+  assert.ok(tope <= 1000, `el tope de ${tope} no deja margen suficiente`);
+  assert.match(todoElJs, /linkDe\(prueba\)\.length > TOPE_LINK/,
+    'el corte no mide el link ya codificado');
+});
+
+test('con el pedido abierto no hay dos botones de WhatsApp', () => {
+  // El CTA flotante quedaba encima del panel: dos "Pedir por
+  // WhatsApp" idénticos uno arriba del otro, y el de abajo mandaba un
+  // saludo genérico en vez del pedido. Además tapaba "Vaciar".
+  assert.match(css, /body\[data-pedido-abierto="true"\] #stickyCta\{\s*display:none;?\s*\}/,
+    'el CTA flotante no se esconde con el panel abierto');
+});
+
+test('la pastilla no se monta sobre el CTA flotante', () => {
+  // Si se superponen, el tap se lo come el CTA (z-index más alto) y
+  // la pastilla no se puede tocar. El alto lo mide el JS porque
+  // cambia con el texto y con el ancho.
+  assert.match(css, /--alto-cta/, 'la pastilla no deja lugar para el CTA flotante');
+  assert.match(todoElJs, /setProperty\('--alto-cta'/,
+    'nadie mide el alto del CTA flotante');
+});
+
+test('el velo del pedido es un token con par en modo oscuro', () => {
+  // La regla que no se rompe: ningún componente escribe un color.
+  const veces = (css.match(/--velo-pedido:/g) || []).length;
+  assert.ok(veces >= 2,
+    `--velo-pedido está declarado ${veces} vez/veces: falta el par del modo oscuro`);
+  assert.match(css, /background:var\(--velo-pedido\)/,
+    'el velo no usa el token');
+});

@@ -364,6 +364,7 @@
   --r-sm:8px; --r-md:12px; --r-lg:18px; --r-full:999px;
   --shadow-sm: 0 1px 2px rgba(28,37,54,.06), 0 2px 8px rgba(28,37,54,.05);
   --shadow-md: 0 4px 12px rgba(28,37,54,.07), 0 12px 32px -12px rgba(28,37,54,.16);
+  --velo-pedido: rgba(28,37,54,.52);
 
   /* --- Tonos de producto --- */
   --thumb-tone-terra: #4A8C8C;
@@ -424,6 +425,7 @@
 
     --shadow-sm: 0 1px 2px rgba(0,0,0,.4);
     --shadow-md: 0 4px 12px rgba(0,0,0,.35), 0 16px 40px -16px rgba(0,0,0,.6);
+    --velo-pedido: rgba(0,0,0,.66);
 
     /* --- Tonos de producto --- */
     --thumb-tone-terra: #8AD3D3;
@@ -464,6 +466,7 @@
 
   --shadow-sm: 0 1px 2px rgba(0,0,0,.4);
   --shadow-md: 0 4px 12px rgba(0,0,0,.35), 0 16px 40px -16px rgba(0,0,0,.6);
+  --velo-pedido: rgba(0,0,0,.66);
 
   /* --- Tonos de producto --- */
   --thumb-tone-terra: #8AD3D3;
@@ -1654,6 +1657,144 @@ section{ padding-block:var(--s8); }
   padding-top:var(--s3);
   border-top:1px solid var(--border);
 }
+
+/* ====== Lista de pedido ======================================
+   No es un carrito: no hay pago, ni stock, ni cuenta. Es un
+   armador de mensaje. La persona junta productos y el WhatsApp se
+   abre con la lista ya escrita, para que la dueña reciba el pedido
+   entero en vez de "hola tenés cuadernos?" y diez idas y vueltas.
+
+   El botón "Pedir" de cada tarjeta NO se toca: sigue siendo un tap
+   para quien quiere una sola cosa. Esto es un camino en paralelo, y
+   por eso la pastilla flotante aparece recién cuando hay algo
+   adentro: quien no lo usa no ve nada distinto. */
+
+.sumar-pedido{
+  display:inline-flex; align-items:center; justify-content:center;
+  gap:var(--s2); flex:none;
+  min-width:44px; min-height:44px; padding:0 var(--s3);
+  border:1px solid var(--border-strong); border-radius:var(--r-full);
+  background:var(--surface); color:var(--text-2);
+  font-family:inherit; font-size:.8125rem; font-weight:600;
+  cursor:pointer;
+  transition:background .2s cubic-bezier(.4,0,.2,1),
+             color .2s cubic-bezier(.4,0,.2,1),
+             border-color .2s cubic-bezier(.4,0,.2,1);
+}
+.sumar-pedido:hover{ border-color:var(--brand); color:var(--brand); }
+.sumar-pedido[aria-pressed="true"]{
+  background:var(--brand); border-color:var(--brand); color:var(--surface);
+}
+.sumar-pedido svg{ width:17px; height:17px; flex:none; }
+
+/* La pastilla flotante. Va sobre el CTA de WhatsApp que ya flota, no
+   en su lugar: el de WhatsApp es el principal y no se mueve. */
+.pedido-pastilla{
+  position:fixed; left:50%; transform:translateX(-50%) translateY(140%);
+  /* Arriba del CTA flotante de WhatsApp, no encima: el de WhatsApp es
+     el principal y no se mueve. --alto-cta lo mide el JS, porque el
+     alto del CTA cambia con el texto y con el ancho. */
+  bottom:calc(var(--alto-cta, 0px) + var(--s3) + env(safe-area-inset-bottom, 0px));
+  z-index:60;
+  display:inline-flex; align-items:center; gap:var(--s3);
+  min-height:52px; padding:0 var(--s5);
+  border:none; border-radius:var(--r-full);
+  background:var(--brand); color:var(--surface);
+  font-family:inherit; font-size:.9375rem; font-weight:600;
+  box-shadow:var(--shadow-md); cursor:pointer;
+  transition:transform .28s cubic-bezier(.4,0,.2,1);
+}
+.pedido-pastilla[data-visible="true"]{ transform:translateX(-50%) translateY(0); }
+/* display:inline-flex le gana a [hidden]{display:none} del navegador,
+   así que sin esta regla la pastilla se ve aunque esté escondida. Es
+   el mismo tropiezo que ya hubo con las tarjetas del blog. */
+.pedido-pastilla[hidden]{ display:none; }
+.pedido-cuenta{
+  display:inline-flex; align-items:center; justify-content:center;
+  min-width:24px; height:24px; padding:0 var(--s2);
+  border-radius:var(--r-full);
+  background:var(--surface); color:var(--brand);
+  font-size:.8125rem; font-weight:700;
+}
+
+.pedido-velo{
+  position:fixed; inset:0; z-index:70;
+  display:grid; align-items:end; justify-items:center;
+  background:var(--velo-pedido);
+}
+.pedido-velo[hidden]{ display:none; }
+/* Con el panel abierto, el CTA flotante de WhatsApp se va: quedaban
+   dos botones "Pedir por WhatsApp" idénticos uno arriba del otro, y
+   el de abajo manda un saludo genérico en vez del pedido. Además
+   tapaba "Vaciar la lista". */
+body[data-pedido-abierto="true"] #stickyCta{ display:none; }
+.pedido-panel{
+  width:min(520px,100%); max-height:86vh;
+  display:flex; flex-direction:column;
+  background:var(--surface);
+  border-radius:var(--r-lg) var(--r-lg) 0 0;
+  box-shadow:var(--shadow-md);
+}
+@media (min-width:640px){
+  .pedido-velo{ align-items:center; }
+  .pedido-panel{ border-radius:var(--r-lg); }
+}
+.pedido-cabeza{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:var(--s4); padding:var(--s5);
+  border-bottom:1px solid var(--border);
+}
+.pedido-cabeza h3{ margin:0; font-size:1.125rem; }
+.pedido-cerrar{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:44px; height:44px; flex:none;
+  border:none; border-radius:var(--r-full);
+  background:transparent; color:var(--text-2);
+  font-size:1.5rem; line-height:1; cursor:pointer;
+}
+.pedido-cerrar:hover{ background:var(--surface-2); color:var(--text); }
+.pedido-items{
+  flex:1; overflow-y:auto; margin:0; padding:var(--s3) var(--s5);
+  list-style:none;
+}
+.pedido-item{
+  display:flex; align-items:center; gap:var(--s3);
+  padding:var(--s3) 0;
+}
+.pedido-item + .pedido-item{ border-top:1px solid var(--border); }
+.pedido-item-texto{ flex:1; min-width:0; }
+.pedido-item-nombre{
+  display:block; font-size:.9375rem; font-weight:500; color:var(--text);
+}
+.pedido-item-precio{ display:block; font-size:.8125rem; color:var(--text-3); }
+.pedido-cant{
+  display:flex; align-items:center; gap:var(--s1); flex:none;
+}
+.pedido-cant button{
+  display:inline-flex; align-items:center; justify-content:center;
+  width:44px; height:44px; flex:none;
+  border:1px solid var(--border); border-radius:var(--r-full);
+  background:var(--surface); color:var(--text);
+  font-size:1.125rem; line-height:1; cursor:pointer;
+}
+.pedido-cant button:hover{ border-color:var(--brand); color:var(--brand); }
+.pedido-cant output{
+  min-width:2ch; text-align:center;
+  font-size:.9375rem; font-weight:600; font-variant-numeric:tabular-nums;
+}
+.pedido-pie{
+  padding:var(--s5); border-top:1px solid var(--border);
+  display:grid; gap:var(--s3);
+}
+.pedido-aviso{
+  margin:0; font-size:.8125rem; color:var(--text-3); text-align:center;
+}
+.pedido-vaciar{
+  min-height:44px; border:none; background:transparent;
+  color:var(--text-3); font-family:inherit; font-size:.875rem;
+  text-decoration:underline; cursor:pointer;
+}
+.pedido-vaciar:hover{ color:var(--text-2); }
 .product-card:hover .product-footer{
   border-top-color:var(--border-strong);
   transition:all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -2547,6 +2688,7 @@ body[data-category-view="true"] section{
                 <p class="product-detalle">Formato A4 en papel 80gsm. Precio por unidad desde 10 copias. Descuento por cantidad a partir de 50. Ideal para apuntes y materiales de estudio.</p>
                 <div class="product-footer">
                   <div class="price">Consultar</div>
+                  <button type="button" class="sumar-pedido" data-sumar="Fotocopia blanco y negro" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="sumar-txt">Sumar</span></button>
                   <a href="https://wa.me/5491161691209?text=Hola!%20Quer%C3%ADa%20pedir%20info%20sobre%20Fotocopia%20blanco%20y%20negro" target="_blank" rel="noopener" aria-label="Consultar por Fotocopia blanco y negro por WhatsApp">💬<span class="cta-txt">Pedir</span></a>
                 </div>
               </div>
@@ -2558,6 +2700,7 @@ body[data-category-view="true"] section{
                 <p class="product-detalle">Calidad fotográfica A4 y A3. Enviá por mail, WhatsApp, celular o pendrive. Presupuesto inmediato según cantidad. Recomendado para pósters, trabajos visuales y presentaciones.</p>
                 <div class="product-footer">
                   <div class="price">Consultar</div>
+                  <button type="button" class="sumar-pedido" data-sumar="Impresión color" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="sumar-txt">Sumar</span></button>
                   <a href="https://wa.me/5491161691209?text=Hola!%20Quer%C3%ADa%20pedir%20info%20sobre%20Impresi%C3%B3n%20color" target="_blank" rel="noopener" aria-label="Consultar por Impresión color por WhatsApp">💬<span class="cta-txt">Pedir</span></a>
                 </div>
               </div>
@@ -2569,6 +2712,7 @@ body[data-category-view="true"] section{
                 <p class="product-detalle">Hasta 100 hojas en 15-20 minutos. Espiral de plástico o metal. Ideal para trabajos finales, tesis y apuntes de todo el año escolar.</p>
                 <div class="product-footer">
                   <div class="price">Consultar</div>
+                  <button type="button" class="sumar-pedido" data-sumar="Anillado" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="sumar-txt">Sumar</span></button>
                   <a href="https://wa.me/5491161691209?text=Hola!%20Quer%C3%ADa%20pedir%20info%20sobre%20Anillado" target="_blank" rel="noopener" aria-label="Consultar por Anillado por WhatsApp">💬<span class="cta-txt">Pedir</span></a>
                 </div>
               </div>
@@ -2580,6 +2724,7 @@ body[data-category-view="true"] section{
                 <p class="product-detalle">Documentos y credenciales.</p>
                 <div class="product-footer">
                   <div class="price">Consultar</div>
+                  <button type="button" class="sumar-pedido" data-sumar="Plastificado" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="sumar-txt">Sumar</span></button>
                   <a href="https://wa.me/5491161691209?text=Hola!%20Quer%C3%ADa%20pedir%20info%20sobre%20Plastificado" target="_blank" rel="noopener" aria-label="Consultar por Plastificado por WhatsApp">💬<span class="cta-txt">Pedir</span></a>
                 </div>
               </div>
@@ -2597,6 +2742,7 @@ body[data-category-view="true"] section{
                 <p class="product-detalle">Rayado o cuadriculado, varios tamaños.</p>
                 <div class="product-footer">
                   <div class="price">Consultar</div>
+                  <button type="button" class="sumar-pedido" data-sumar="Cuaderno tapa dura" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="sumar-txt">Sumar</span></button>
                   <a href="https://wa.me/5491161691209?text=Hola!%20Quer%C3%ADa%20pedir%20info%20sobre%20Cuaderno%20tapa%20dura" target="_blank" rel="noopener" aria-label="Consultar por Cuaderno tapa dura por WhatsApp">💬<span class="cta-txt">Pedir</span></a>
                 </div>
               </div>
@@ -3084,6 +3230,16 @@ body[data-category-view="true"] section{
   const linkConsulta = nombre =>
     `${WHATSAPP}?text=${encodeURIComponent('Hola Neneko! Como están? Queria consultar por "' + nombre + '"')}`;
 
+  // Botón para sumar a la lista de pedido. El estado (puesto / no
+  // puesto) no se escribe acá: lo pone pintar() después de cada
+  // redibujo, que es el único que sabe qué hay en la lista.
+  const botonSumar = (nombre, precio) =>
+    `<button type="button" class="sumar-pedido" data-sumar="${esc(nombre)}"` +
+    ` data-precio="${esc(precio || '')}" aria-pressed="false"` +
+    ` title="Sumar a mi pedido">` +
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">` +
+    `<path d="M12 5v14M5 12h14"/></svg><span class="sumar-txt">Sumar</span></button>`;
+
   // Generar acordeón dinámico de categorías y subcategorías, desde la base
   function actualizarCategoriesEnMenu(categoriasMap){
     const menuNav = document.querySelector('.menu-nav');
@@ -3339,6 +3495,7 @@ body[data-category-view="true"] section{
             </div>
             <div class="product-footer">
               <div class="price">${esc(p.precio) || 'Consultar'}</div>
+              ${botonSumar(p.nombre, p.precio)}
               <a href="${esc(linkConsulta(p.nombre))}" target="_blank" rel="noopener"
                  aria-label="Consultar por ${esc(p.nombre)} por WhatsApp" title="Consultar por WhatsApp">
                 ${waIcon}<span class="cta-txt">Pedir</span>
@@ -3437,6 +3594,7 @@ body[data-category-view="true"] section{
             </div>
             <div class="product-footer">
               <div class="price">${esc(p.precio) || 'Consultar'}</div>
+              ${botonSumar(p.nombre, p.precio)}
               <a href="${esc(linkConsulta(p.nombre))}" target="_blank" rel="noopener"
                  aria-label="Consultar por ${esc(p.nombre)} por WhatsApp" title="Consultar por WhatsApp">
                 ${waIcon}<span class="cta-txt">Pedir</span>
@@ -4111,6 +4269,30 @@ body[data-category-view="true"] section{
 </script>
 -->
 
+<!-- Lista de pedido. Arranca vacía y escondida: si nadie suma nada,
+     la página se ve exactamente igual que antes. -->
+<button class="pedido-pastilla" id="pedido-pastilla" type="button"
+        data-visible="false" aria-haspopup="dialog" hidden>
+  Mi pedido <span class="pedido-cuenta" id="pedido-cuenta">0</span>
+</button>
+
+<div class="pedido-velo" id="pedido-velo" hidden>
+  <div class="pedido-panel" role="dialog" aria-modal="true" aria-labelledby="pedido-titulo">
+    <div class="pedido-cabeza">
+      <h3 id="pedido-titulo">Mi pedido</h3>
+      <button class="pedido-cerrar" id="pedido-cerrar" type="button" aria-label="Cerrar">&times;</button>
+    </div>
+    <ul class="pedido-items" id="pedido-items"></ul>
+    <div class="pedido-pie">
+      <a class="btn btn-primary btn-lg" id="pedido-enviar" href="#" target="_blank" rel="noopener">
+        Pedir por WhatsApp
+      </a>
+      <p class="pedido-aviso" id="pedido-aviso">Se abre WhatsApp con la lista escrita. Vos la revisás antes de mandarla.</p>
+      <button class="pedido-vaciar" id="pedido-vaciar" type="button">Vaciar la lista</button>
+    </div>
+  </div>
+</div>
+
 <script>
   // Notas del blog desplegables en pantallas chicas.
   (function(){
@@ -4216,7 +4398,237 @@ body[data-category-view="true"] section{
     chico.addEventListener('change', aplicar);
     aplicar();
   })();
+
+  // ====== Lista de pedido =====================================
+  // Junta varios productos en un solo mensaje de WhatsApp. No es un
+  // carrito: no hay pago, ni stock, ni cuenta, ni checkout. Lo único
+  // que hace es escribir el texto que la persona va a mandar.
+  (function listaDePedido(){
+    const LLAVE = 'neneko-pedido';
+    // Cuánto puede medir el link entero. Meta documenta 140 caracteres
+    // para los QR y los short links, pero NO para el wa.me?text=
+    // común, que es el que usamos: ahí no hay límite publicado, y lo
+    // que circula como "~1000 caracteres" no sale de ninguna fuente
+    // oficial. Como el número real no se conoce, el mensaje se corta
+    // por largo del link ya codificado y con margen de sobra.
+    //
+    // Se corta por largo y no por cantidad de productos a propósito:
+    // con nombres cortos entran muchos y con nombres largos entran
+    // menos, que es lo que importa. Capeando de a 15 productos, un
+    // pedido de cuadernos con nombre completo daba un link de 1399
+    // caracteres; de a 6, uno de lápices desperdiciaba lugar.
+    const TOPE_LINK = 950;
+    // Igual un techo duro: un mensaje de cuarenta renglones no lo lee
+    // nadie, por más que entre.
+    const TOPE = 20;
+
+    const pastilla = document.getElementById('pedido-pastilla');
+    const velo = document.getElementById('pedido-velo');
+    if(!pastilla || !velo) return;
+    const cuenta = document.getElementById('pedido-cuenta');
+    const lista = document.getElementById('pedido-items');
+    const enviar = document.getElementById('pedido-enviar');
+    const aviso = document.getElementById('pedido-aviso');
+
+    // nombre -> { nombre, precio, cant }. Se usa el nombre de clave
+    // porque las tarjetas de respaldo del HTML no tienen id, y el
+    // mensaje es texto igual.
+    let pedido = leer();
+
+    function leer(){
+      try {
+        const crudo = JSON.parse(localStorage.getItem(LLAVE) || '[]');
+        if(!Array.isArray(crudo)) return new Map();
+        return new Map(crudo
+          .filter(function(i){ return i && typeof i.nombre === 'string'; })
+          .map(function(i){
+            return [i.nombre, {
+              nombre: i.nombre,
+              precio: typeof i.precio === 'string' ? i.precio : '',
+              cant: Math.min(99, Math.max(1, parseInt(i.cant, 10) || 1)),
+            }];
+          }));
+      } catch(e){ return new Map(); }
+    }
+
+    function guardar(){
+      // En modo incógnito escribir puede tirar. El pedido sigue
+      // andando en memoria; lo único que se pierde es que sobreviva
+      // a una recarga, y eso no vale romper la página.
+      try { localStorage.setItem(LLAVE, JSON.stringify([...pedido.values()])); }
+      catch(e){ /* sin querer guardar, se sigue igual */ }
+    }
+
+    const total = function(){
+      let n = 0;
+      pedido.forEach(function(i){ n += i.cant; });
+      return n;
+    };
+
+    const SALUDO = 'Hola Neneko! Como están? Queria pedir:';
+    const linkDe = function(t){ return WHATSAPP + '?text=' + encodeURIComponent(t); };
+
+    // Devuelve { link, entraron }. Va agregando renglones mientras el
+    // link codificado entre, dejando lugar para la última línea que
+    // avisa cuántos quedaron afuera.
+    function armar(){
+      const todos = [...pedido.values()];
+      const renglones = [];
+      let entraron = 0;
+      for(const i of todos){
+        if(entraron >= TOPE) break;
+        const r = '• ' + i.cant + ' x ' + i.nombre;
+        const faltarian = todos.length - (entraron + 1);
+        const cola = faltarian > 0
+          ? '\n• y ' + faltarian + ' producto' + (faltarian === 1 ? '' : 's') + ' más'
+          : '';
+        const prueba = SALUDO + '\n' + renglones.concat([r]).join('\n') + cola;
+        if(linkDe(prueba).length > TOPE_LINK) break;
+        renglones.push(r);
+        entraron++;
+      }
+      const sobran = todos.length - entraron;
+      if(sobran > 0){
+        renglones.push('• y ' + sobran + ' producto' + (sobran === 1 ? '' : 's') + ' más');
+      }
+      if(!renglones.length) return { link: linkDe(SALUDO), entraron: 0, sobran: todos.length };
+      return { link: linkDe(SALUDO + '\n' + renglones.join('\n')), entraron: entraron, sobran: sobran };
+    }
+
+    // Marca si ya estamos pintando. pintar() escribe adentro de la
+    // zona que el observer mira (el texto de los botones), así que sin
+    // esto se llamaba a sí mismo sin parar y la página se congelaba:
+    // no cargaba ni el catálogo.
+    let pintando = false;
+    function pintar(){
+      if(pintando) return;
+      pintando = true;
+      try { pintarAhora(); } finally { pintando = false; }
+    }
+
+    function pintarAhora(){
+      const n = total();
+      pastilla.hidden = n === 0;
+      pastilla.dataset.visible = n > 0 ? 'true' : 'false';
+      cuenta.textContent = String(n);
+      pastilla.setAttribute('aria-label',
+        'Ver mi pedido, ' + n + ' producto' + (n === 1 ? '' : 's'));
+
+      for(const b of document.querySelectorAll('[data-sumar]')){
+        const puesto = pedido.has(b.dataset.sumar);
+        b.setAttribute('aria-pressed', puesto ? 'true' : 'false');
+        const t = b.querySelector('.sumar-txt');
+        const dice = puesto ? 'Agregado' : 'Sumar';
+        if(t && t.textContent !== dice) t.textContent = dice;
+      }
+
+      lista.innerHTML = [...pedido.values()].map(function(i){
+        const precio = i.precio ? '<span class="pedido-item-precio">' + esc(i.precio) + '</span>' : '';
+        return '<li class="pedido-item">' +
+          '<div class="pedido-item-texto">' +
+            '<span class="pedido-item-nombre">' + esc(i.nombre) + '</span>' + precio +
+          '</div>' +
+          '<div class="pedido-cant">' +
+            '<button type="button" data-menos="' + esc(i.nombre) + '" aria-label="Uno menos de ' + esc(i.nombre) + '">&minus;</button>' +
+            '<output>' + i.cant + '</output>' +
+            '<button type="button" data-mas="' + esc(i.nombre) + '" aria-label="Uno más de ' + esc(i.nombre) + '">+</button>' +
+          '</div></li>';
+      }).join('') || '<li class="pedido-item"><div class="pedido-item-texto">Todavía no sumaste nada.</div></li>';
+
+      const armado = armar();
+      enviar.href = armado.link;
+      enviar.setAttribute('aria-disabled', n === 0 ? 'true' : 'false');
+      aviso.textContent = armado.sobran > 0
+        ? 'La lista es larga: van los primeros ' + armado.entraron + ' y el resto se lo contás por chat.'
+        : 'Se abre WhatsApp con la lista escrita. Vos la revisás antes de mandarla.';
+      guardar();
+    }
+
+    function sumar(nombre, precio){
+      if(pedido.has(nombre)) pedido.delete(nombre);
+      else pedido.set(nombre, { nombre: nombre, precio: precio || '', cant: 1 });
+      pintar();
+    }
+
+    function mover(nombre, delta){
+      const i = pedido.get(nombre);
+      if(!i) return;
+      i.cant += delta;
+      if(i.cant < 1) pedido.delete(nombre);
+      else if(i.cant > 99) i.cant = 99;
+      pintar();
+    }
+
+    function abrir(){
+      velo.hidden = false;
+      document.body.dataset.pedidoAbierto = 'true';
+      document.getElementById('pedido-cerrar').focus();
+    }
+    function cerrar(){
+      velo.hidden = true;
+      document.body.dataset.pedidoAbierto = 'false';
+      pastilla.focus();
+    }
+
+    // Delegado en document: las tarjetas se vuelven a dibujar cada
+    // vez que se entra a una categoría o se busca algo, así que un
+    // listener por botón se perdería en el primer redibujo.
+    document.addEventListener('click', function(e){
+      const s = e.target.closest('[data-sumar]');
+      if(s){ e.preventDefault(); sumar(s.dataset.sumar, s.dataset.precio); return; }
+      const menos = e.target.closest('[data-menos]');
+      if(menos){ mover(menos.dataset.menos, -1); return; }
+      const mas = e.target.closest('[data-mas]');
+      if(mas){ mover(mas.dataset.mas, 1); return; }
+    });
+
+    pastilla.addEventListener('click', abrir);
+    document.getElementById('pedido-cerrar').addEventListener('click', cerrar);
+    velo.addEventListener('click', function(e){ if(e.target === velo) cerrar(); });
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && !velo.hidden) cerrar();
+    });
+    document.getElementById('pedido-vaciar').addEventListener('click', function(){
+      pedido = new Map();
+      pintar();
+      cerrar();
+    });
+    // Mandar el pedido lo deja vacío: ya está en el chat, dejarlo
+    // acá haría que la próxima visita arranque con el pedido viejo.
+    enviar.addEventListener('click', function(){
+      if(!pedido.size){ return; }
+      setTimeout(function(){ pedido = new Map(); pintar(); cerrar(); }, 400);
+    });
+
+    // Las tarjetas se redibujan solas; cada vez hay que volver a
+    // marcar las que ya están en la lista.
+    const zona = document.getElementById('mercaditoDynamic');
+    const obs = new MutationObserver(function(){ pintar(); });
+    const mirar = function(){
+      if(zona) obs.observe(zona, { childList: true, subtree: true });
+    };
+    mirar();
+
+    // El CTA flotante de WhatsApp vive abajo y la pastilla tiene que
+    // quedar arriba de él. Si se superponen, el tap se lo come el CTA
+    // (z-index 80 contra 60) y la pastilla no se puede tocar.
+    const cta = document.getElementById('stickyCta');
+    function medirCta(){
+      const alto = cta && getComputedStyle(cta).display !== 'none'
+        && cta.classList.contains('visible') ? cta.offsetHeight : 0;
+      document.documentElement.style.setProperty('--alto-cta', alto + 'px');
+    }
+    if(cta){
+      medirCta();
+      window.addEventListener('resize', medirCta, { passive: true });
+      window.addEventListener('scroll', medirCta, { passive: true });
+      new MutationObserver(medirCta).observe(cta, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    pintar();
+  })();
 </script>
+
 </body>
 </html>
 
