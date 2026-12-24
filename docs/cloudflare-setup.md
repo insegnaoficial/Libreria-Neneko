@@ -208,6 +208,15 @@ Si alguien la afloja sin querer —un dominio entero en vez de un mail, una regl
 token que llega al Worker es legítimo y la firma verifica. Esta lista es lo que impide que
 eso alcance. Es el mismo criterio que usa el tablero de Insegna.
 
+> **Trampa verificada al desplegar.** Si publicás con `wrangler pages deploy` y tenés un
+> `wrangler.toml` en la raíz, wrangler sincroniza la configuración del proyecto desde ese
+> archivo y **borra las variables que hayas cargado en el panel**. El síntoma es confuso:
+> el sitio anda, las escrituras dan 403 como corresponde, pero el motivo dice "falta
+> configurar" y el panel tampoco funciona para la dueña.
+>
+> Si vas a publicar con wrangler, poné las tres también en un bloque `[vars]` del
+> `wrangler.toml`. Si publicás solo desde GitHub, no pasa.
+
 **Si estas tres faltan, el Worker rechaza toda escritura.** Es deliberado: falla cerrada. La
 alternativa cómoda —"si no hay configuración, no verifico"— convertiría un olvido al
 desplegar en un catálogo abierto a cualquiera.
