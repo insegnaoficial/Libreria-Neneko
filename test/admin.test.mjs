@@ -623,3 +623,61 @@ test('la barra lateral no existe en el celular', () => {
   assert.match(css, /@media \(min-width:1024px\)/,
     'falta el bloque de escritorio que la enciende');
 });
+
+// ============================================================
+// Resumen, ficha como panel, y alta de grupos
+// ============================================================
+
+test('el resumen y la lista nunca se muestran a la vez', () => {
+  // Si quedaran los dos encendidos se verían uno encima del otro, con
+  // los filtros y el buscador de una vista flotando sobre las cifras
+  // de la otra. Es el "se superponen los menús" que había.
+  assert.match(script, /\$\('#vista-resumen'\)\.hidden = !enResumen/,
+    'el resumen no se apaga cuando no toca');
+  assert.match(script, /\$\('#contenido'\)\.hidden = enResumen/,
+    'la lista no se apaga al entrar al resumen');
+});
+
+test('el formulario deja lugar para el pie pegajoso', () => {
+  // El pie con "Guardar" flota sobre el formulario. Sin este espacio
+  // tapaba el último campo —la zona de la foto— incluso bajando del
+  // todo, y en el celular también.
+  assert.match(css, /#form\{[^}]*padding-bottom:/,
+    'el formulario no reserva lugar para el pie: "Guardar" tapa el último campo');
+});
+
+test('en escritorio la ficha no tapa la barra lateral', () => {
+  // En el celular la ficha ocupa toda la pantalla, que es lo correcto.
+  // En la computadora eso tapaba todo y dejaba el formulario flotando
+  // en medio de la nada.
+  const escritorio = css.slice(css.indexOf('@media (min-width:1024px)'));
+  assert.match(escritorio, /\.ficha\{[^}]*place-items:\s*center/,
+    'la ficha no se centra en escritorio');
+  assert.match(escritorio, /\.ficha\{[^}]*background:var\(--velo\)/,
+    'la ficha no atenúa el fondo: no se distingue del contenido de atrás');
+  assert.ok(css.indexOf('.ficha{\n  position:fixed') < css.indexOf('@media (min-width:1024px)\n{') ||
+    css.lastIndexOf('place-items:center') > css.indexOf('position:fixed'),
+    'el bloque de escritorio tiene que ir DESPUÉS de la regla base o no la pisa');
+});
+
+test('se puede sumar un grupo desde la pantalla de grupos', () => {
+  // Un grupo no es una fila en ninguna tabla: existe mientras haya
+  // productos con esa categoría. Por eso el botón abre la ficha con el
+  // grupo nuevo ya elegido, en vez de crear algo vacío que
+  // desaparecería al recargar.
+  assert.match(script, /function botonGrupoNuevo\(\)/,
+    'falta el botón para sumar un grupo');
+  assert.match(script, /btn-grupo-nuevo/,
+    'el botón no está conectado');
+  assert.match(script, /sel\.selectedIndex = sel\.options\.length - 1/,
+    'el botón no deja la ficha en "crear un grupo nuevo"');
+});
+
+test('el color de aviso del resumen es un token', () => {
+  // Misma regla de siempre: ningún componente escribe un color. El
+  // punto de "Sin foto" usaba --btn-bg-hover, que es turquesa y no se
+  // lee como advertencia.
+  assert.match(css, /--aviso:/, 'falta el token --aviso');
+  assert.match(css, /\[data-tono="aviso"\]\{ background:var\(--aviso\)/,
+    'el punto de aviso no usa el token');
+});

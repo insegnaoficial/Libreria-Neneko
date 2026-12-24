@@ -63,7 +63,7 @@
   --text:#333333; --text-2:#5A6169; --text-3:#696F77;
   --text-inv:#F2F5F6; --text-inv-2:#BAC6CE;
   --brand:#3F7575; --brand-bright:#6BC2C2;
-  --ok:#17795F; --closed:#A8452A;
+  --ok:#17795F; --closed:#A8452A; --aviso:#8A5A0B;
   --btn-bg:#6BC2C2; --btn-bg-hover:#56A4A4; --btn-text:#2B2B2B;
   /* Halo de la casilla de precio que fue tocada y está sin guardar.
      Va como token y no literal: la regla del proyecto es que ningún
@@ -89,7 +89,7 @@
     --text:#E8ECEF; --text-2:#B0B7BE; --text-3:#8A9199;
     --text-inv:#E8ECEF; --text-inv-2:#9AA5B3;
     --brand:#6BC2C2; --brand-bright:#8AD3D3;
-    --ok:#4ECB93; --closed:#F0846A;
+    --ok:#4ECB93; --closed:#F0846A; --aviso:#E0A94A;
     --halo-marca:rgba(107,194,194,.20);
     /* Mismo valor en los dos modos: el turquesa con texto oscuro ya
        cumple AA en ambos. Se repiten igual porque la regla del
@@ -237,6 +237,67 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 .ver-pagina:hover{ text-decoration:underline; }
 
 /* --- Cambiar el orden --- */
+/* ============ Resumen ============
+   Las mismas tarjetas de cifra que el tablero de Insegna. Vive solo
+   en la barra lateral, o sea solo en la computadora: es la vista de
+   control, y la dueña trabaja del teléfono, donde lo que importa es
+   cargar productos, no mirar números. */
+.btn-grupo-nuevo{
+  display:flex; align-items:center; justify-content:center; gap:var(--s2);
+  width:100%; min-height:52px; margin-top:var(--s4); padding:0 var(--s4);
+  background:none; color:var(--brand);
+  border:1.5px dashed var(--border-strong); border-radius:var(--r-md);
+  font:inherit; font-size:.9375rem; font-weight:600; cursor:pointer;
+  transition:border-color .15s var(--curva), background .15s var(--curva);
+}
+.btn-grupo-nuevo:hover{ border-color:var(--brand); background:var(--surface); }
+.btn-grupo-nuevo svg{ width:18px; height:18px; flex:none; }
+
+.resumen-cifras{
+  display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr));
+  gap:var(--s4); margin-bottom:var(--s5);
+}
+.cifra{
+  padding:var(--s4);
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--r-md);
+}
+.cifra-rotulo{
+  display:flex; align-items:center; gap:var(--s2);
+  margin:0 0 var(--s2); font-size:.875rem; color:var(--text-2);
+}
+.cifra-punto{ width:9px; height:9px; border-radius:var(--r-full); flex:none; }
+.cifra-punto[data-tono="ok"]{ background:var(--ok); }
+.cifra-punto[data-tono="aviso"]{ background:var(--aviso); }
+.cifra-punto[data-tono="alerta"]{ background:var(--closed); }
+.cifra-punto[data-tono="neutro"]{ background:var(--border-strong); }
+.cifra-valor{ margin:0; font-size:2rem; font-weight:600; line-height:1; }
+
+.resumen-caja{
+  padding:var(--s5); margin-bottom:var(--s5);
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--r-md);
+}
+.resumen-caja h3{ margin:0 0 var(--s2); font-size:1.0625rem; }
+.resumen-caja > p{ margin:0 0 var(--s4); font-size:.9375rem; color:var(--text-2); }
+.barra-llena{
+  height:10px; border-radius:var(--r-full);
+  background:var(--surface-2); overflow:hidden;
+}
+.barra-llena span{
+  display:block; height:100%; border-radius:var(--r-full);
+  background:var(--brand); transition:width .4s var(--curva);
+}
+.resumen-lista{ list-style:none; margin:0; padding:0; }
+.resumen-lista li{
+  display:flex; align-items:center; gap:var(--s3);
+  min-height:44px; padding:var(--s2) 0;
+}
+.resumen-lista li + li{ border-top:1px solid var(--border); }
+.resumen-lista .nombre{ flex:1; min-width:0; font-size:.9375rem;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.resumen-lista .dato{ font-size:.875rem; color:var(--text-2); white-space:nowrap; }
+
 /* ============ Barra lateral de escritorio ============
    Mobile-first: acá no hay nada. Todo lo de la barra vive en el bloque
    de 1024px de más abajo. */
@@ -266,11 +327,40 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 
   .lateral-marca{
     display:flex; align-items:center; gap:var(--s3);
-    font-size:1.125rem; font-weight:600;
+    padding-bottom:var(--s4); border-bottom:1px solid var(--border);
   }
-  .lateral-marca img{ border-radius:var(--r-sm); }
+  .lateral-marca img{ border-radius:var(--r-sm); flex:none; }
+  .lateral-nombre{
+    display:flex; flex-direction:column; min-width:0;
+    font-family:'Bricolage Grotesque', sans-serif;
+    font-size:1.0625rem; font-weight:600; letter-spacing:-.01em;
+    line-height:1.2;
+  }
+  .lateral-nombre small{
+    font-family:'IBM Plex Sans', system-ui, sans-serif;
+    font-size:.75rem; font-weight:400; color:var(--text-3);
+    letter-spacing:0;
+  }
+
+  /* El item activo se marca con fondo, no solo con color: en una lista
+     vertical el color solo se lee como "este link es distinto", no
+     como "estás acá". */
+  .lateral .segmento[aria-selected="true"]{
+    background:var(--surface-2); color:var(--text);
+  }
+  .lateral .segmento:hover{ background:var(--surface-2); }
+
+  /* En escritorio el nombre de la librería ya está en la barra. En la
+     cabecera solo tiene sentido cuando dice dónde estás parada. */
+  #pantalla > .nav h2{ font-size:.9375rem; color:var(--text-2); font-weight:500; }
 
   .lateral-nav{ display:flex; flex-direction:column; }
+  .lateral-rotulo{
+    margin:var(--s4) 0 var(--s2); padding:0 var(--s4);
+    font-family:'IBM Plex Mono', ui-monospace, monospace;
+    font-size:.6875rem; font-weight:600; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--text-3);
+  }
   /* Las solapas son los mismos botones que en el celular, pero acá se
      leen como una lista de navegación, que es lo que son: en columna y
      sin la cápsula del control segmentado, que a lo ancho de la barra
@@ -581,6 +671,43 @@ img.mini{ display:block; }
 .ficha-pie .container{ display:flex; }
 .ficha-pie .accion-principal{ margin:0; }
 
+/* El pie con "Guardar" es pegajoso: flota sobre el formulario. Sin
+   este espacio abajo tapa el último campo, que hoy es la zona de la
+   foto — se veía recortada detrás del botón, en el celular también.
+   El alto del pie es el botón (52px) más su padding arriba y abajo. */
+#form{ padding-bottom:calc(52px + var(--s6) + env(safe-area-inset-bottom, 0px)); }
+
+/* ============ La ficha como panel centrado en escritorio ============
+   En el celular la ficha ocupa toda la pantalla, que es lo correcto:
+   no hay lugar para otra cosa y el foco es cargar el producto.
+
+   En la computadora eso mismo tapaba todo, barra lateral incluida, y
+   dejaba el formulario de 620px flotando en medio de 1440px vacíos.
+   Se perdía de vista dónde estabas parada. Acá es un panel centrado
+   con el fondo atenuado: el contexto sigue ahí atrás. */
+@media (min-width:1024px){
+  .ficha{
+    display:grid; place-items:center;
+    background:var(--velo);
+    padding:var(--s6);
+    animation:aparecer .2s var(--curva);
+  }
+  .ficha-panel{
+    width:min(720px, 100%); max-height:min(880px, 92vh);
+    display:flex; flex-direction:column;
+    background:var(--bg);
+    border-radius:var(--r-lg);
+    box-shadow:var(--shadow-md);
+    overflow:hidden;
+  }
+  .ficha-scroll{ overflow-y:auto; flex:1; }
+  .ficha .container{ max-width:none; padding-inline:var(--s6); }
+  .ficha-barra{ border-radius:var(--r-lg) var(--r-lg) 0 0; }
+  .ficha-pie{ padding-bottom:var(--s3); }
+}
+@keyframes aparecer{ from{ opacity:0 } to{ opacity:1 } }
+
+
 /* --- Botón de ayuda --- */
 .ayuda-btn{
   display:inline-flex; align-items:center; gap:var(--s1);
@@ -652,10 +779,14 @@ img.mini{ display:block; }
   <aside class="lateral" id="lateral" hidden>
     <div class="lateral-marca">
       <img src="logo.png" alt="" width="34" height="34" onerror="this.remove()">
-      <span>Panel</span>
+      <span class="lateral-nombre">Librería Neneko<small>Panel de carga</small></span>
     </div>
     <div class="lateral-hueco" id="hueco-buscador"></div>
-    <nav class="lateral-nav" id="hueco-secciones" aria-label="Partes de la página"></nav>
+    <nav class="lateral-nav" aria-label="Secciones del panel">
+      <button class="segmento" id="btn-resumen" type="button">Resumen</button>
+      <p class="lateral-rotulo">La página</p>
+      <span id="hueco-secciones"></span>
+    </nav>
     <div class="lateral-pie">
       <p class="lateral-mail" id="lateral-mail" hidden></p>
       <div class="lateral-hueco" id="hueco-ver"></div>
@@ -735,6 +866,7 @@ img.mini{ display:block; }
       <p class="ayuda" id="pct-ayuda">Te muestra cómo quedarían. No se guarda hasta que toques Guardar.</p>
     </div>
 
+    <div id="vista-resumen" hidden></div>
     <div id="contenido" class="cargando">Cargando…</div>
   </main>
 </div>
@@ -742,6 +874,10 @@ img.mini{ display:block; }
 
 <!-- ============ Ficha del producto ============ -->
 <section class="ficha" id="ficha" hidden aria-label="Ficha del producto">
+  <!-- .ficha-panel y .ficha-scroll solo hacen algo de 1024px para
+       arriba, donde la ficha deja de ser pantalla completa y pasa a
+       ser un panel centrado. En el celular no tienen estilos. -->
+  <div class="ficha-panel">
   <div class="ficha-barra">
     <div class="container">
       <button class="texto-btn" id="btn-cancelar">Cancelar</button>
@@ -749,6 +885,7 @@ img.mini{ display:block; }
       <span style="width:72px"></span>
     </div>
   </div>
+  <div class="ficha-scroll">
 
   <form class="container" id="form" novalidate>
     <div id="form-errores"></div>
@@ -849,11 +986,14 @@ img.mini{ display:block; }
     </div>
   </form>
 
+  </div><!-- /.ficha-scroll -->
+
   <div class="ficha-pie">
     <div class="container">
       <button class="accion-principal" id="btn-guardar" type="button">Guardar</button>
     </div>
   </div>
+  </div><!-- /.ficha-panel -->
 </section>
 
 
@@ -889,6 +1029,7 @@ img.mini{ display:block; }
     filtro: 'todos',   // todos | publicados | ocultos
     ordenando: false,  // modo flechas para cambiar el orden
     precios: false,    // modo lista de precios editables
+    vista: 'productos', // productos | resumen (resumen solo en escritorio)
     dev: false,        // entró por la puerta de desarrollo, sin Access
     cargando: true,
   };
@@ -899,6 +1040,7 @@ img.mini{ display:block; }
 
   const ICONO = {
     chevron: '<path d="M9 6l6 6-6 6"/>',
+    mas: '<path d="M12 5v14M5 12h14"/>',
     foto: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 15l-5-5L5 19"/>',
     arriba: '<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',
     abajo: '<path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/>',
@@ -1028,6 +1170,30 @@ img.mini{ display:block; }
     // suma una fila de aparato antes del contenido, que es justo lo que
     // confunde a quien recién empieza. Si ya hay algo escrito se queda,
     // para no desaparecer bajo los dedos.
+    // El resumen reemplaza a la lista: si quedaran los dos encendidos
+    // se verían uno encima del otro, con los filtros y el buscador de
+    // una vista flotando sobre las cifras de la otra.
+    const enResumen = estado.vista === 'resumen' && !estado.cargando;
+    $('#vista-resumen').hidden = !enResumen;
+    $('#contenido').hidden = enResumen;
+    $('#btn-resumen').setAttribute('aria-selected', String(enResumen));
+    for (const b of document.querySelectorAll('#hueco-secciones .segmento')) {
+      if (enResumen) b.setAttribute('aria-selected', 'false');
+    }
+    if (enResumen) {
+      $('#encabezado').querySelector('h1').textContent = 'Resumen';
+      $('#encabezado-sub').textContent = 'Cómo viene el catálogo';
+      $('#btn-nuevo').hidden = true;
+      $('#buscador').hidden = true;
+      $('#filtros').hidden = true;
+      $('#barra-orden').hidden = true;
+      $('#subir-precios').hidden = true;
+      dibujarResumen();
+      return;
+    }
+    $('#btn-nuevo').hidden = false;
+    $('#filtros').hidden = false;
+
     const bastantes = deSeccion().length >= MINIMO_BUSCADOR;
     $('#buscador').hidden = estado.cargando || (!bastantes && !estado.busqueda);
 
@@ -1094,7 +1260,8 @@ img.mini{ display:block; }
     if (!grupos.size) {
       cont.className = 'vacio';
       cont.innerHTML = `<p><strong>Todavía no hay nada acá.</strong></p>
-        <p>Tocá <strong>Agregar un producto</strong> para empezar.</p>`;
+        <p>Tocá <strong>Agregar un producto</strong> para empezar.</p>
+        ${botonGrupoNuevo()}`;
       return;
     }
 
@@ -1113,7 +1280,19 @@ img.mini{ display:block; }
           </span>
           <span class="chevron">${svg('chevron', 2.2)}</span>
         </button>`;
-    }).join('')}</div>`;
+    }).join('')}</div>
+    ${botonGrupoNuevo()}`;
+  }
+
+  // Un grupo no es una fila en ninguna tabla: existe mientras haya
+  // productos con ese nombre de categoría. Por eso "agregar un grupo"
+  // abre la ficha con el grupo nuevo ya elegido, en vez de crear algo
+  // vacío que desaparecería solo al recargar.
+  function botonGrupoNuevo() {
+    const rotulo = SECCIONES_ROTULO[estado.seccion] || 'esta sección';
+    return `<button class="btn-grupo-nuevo" id="btn-grupo-nuevo" type="button">
+        ${svg('mas', 2.2)} Agregar un grupo a ${esc(rotulo)}
+      </button>`;
   }
 
   function dibujarProductos(cont, lista, esBusqueda = false) {
@@ -1169,6 +1348,92 @@ img.mini{ display:block; }
   // un grupo eso son sesenta y cuatro toques para una lista de
   // precios nueva.
   // ============================================================
+  // ============================================================
+  // Resumen: el estado del catálogo de un vistazo
+  //
+  // Las cifras salen de los productos que ya están cargados en
+  // memoria, no de una consulta aparte: si salieran de otro lado
+  // podrían contradecir lo que muestra la lista de al lado, que es
+  // peor que no tener resumen.
+  // ============================================================
+  const SECCIONES_ROTULO = { novedades: 'Novedades', menu: 'Catálogo completo' };
+
+  function estadisticas() {
+    const todo = estado.productos;
+    const visibles = todo.filter((p) => p.activo);
+    const conFoto = visibles.filter((p) => p.imagen);
+    const conPrecio = visibles.filter((p) => p.precio && String(p.precio).trim());
+    // "Completo" = se ve, tiene foto y tiene precio. Son las tres
+    // cosas que hacen que una tarjeta sirva para vender.
+    const completos = visibles.filter((p) => p.imagen && p.precio && String(p.precio).trim());
+    const grupos = {};
+    for (const p of visibles) {
+      const k = (p.seccion || 'novedades') + '\u0000' + p.categoria;
+      if (!grupos[k]) grupos[k] = { seccion: p.seccion || 'novedades', nombre: p.categoria, n: 0, subs: new Set() };
+      grupos[k].n++;
+      if (p.subcategoria) grupos[k].subs.add(p.subcategoria);
+    }
+    return {
+      total: todo.length,
+      visibles: visibles.length,
+      ocultos: todo.length - visibles.length,
+      sinFoto: visibles.length - conFoto.length,
+      sinPrecio: visibles.length - conPrecio.length,
+      completos: completos.length,
+      pct: visibles.length ? Math.round((completos.length / visibles.length) * 100) : 0,
+      grupos: Object.values(grupos).sort((a, b) =>
+        a.seccion.localeCompare(b.seccion) || b.n - a.n),
+    };
+  }
+
+  function dibujarResumen() {
+    const e = estadisticas();
+    const cifra = (rotulo, valor, tono) => `
+      <div class="cifra">
+        <p class="cifra-rotulo"><span class="cifra-punto" data-tono="${tono}"></span>${esc(rotulo)}</p>
+        <p class="cifra-valor">${valor}</p>
+      </div>`;
+
+    const porSeccion = (sec) => e.grupos.filter((g) => g.seccion === sec);
+    const listaGrupos = (sec) => {
+      const gs = porSeccion(sec);
+      if (!gs.length) return '<p class="ayuda">Todavía no hay grupos acá.</p>';
+      return `<ul class="resumen-lista">${gs.map((g) => `
+        <li>
+          <span class="nombre">${esc(g.nombre)}</span>
+          <span class="dato">${g.n} producto${g.n === 1 ? '' : 's'}${
+            g.subs.size ? ` · ${g.subs.size} subgrupo${g.subs.size === 1 ? '' : 's'}` : ''}</span>
+        </li>`).join('')}</ul>`;
+    };
+
+    $('#vista-resumen').innerHTML = `
+      <div class="resumen-cifras">
+        ${cifra('En la página', e.visibles, 'ok')}
+        ${cifra('Sin mostrar', e.ocultos, 'neutro')}
+        ${cifra('Sin foto', e.sinFoto, e.sinFoto ? 'aviso' : 'ok')}
+        ${cifra('Sin precio', e.sinPrecio, e.sinPrecio ? 'alerta' : 'ok')}
+      </div>
+
+      <div class="resumen-caja">
+        <h3>Qué tan completo está</h3>
+        <p>${e.completos} de ${e.visibles} productos visibles tienen foto y precio.
+           Son las dos cosas que hacen que alguien escriba por WhatsApp.</p>
+        <div class="barra-llena" role="img" aria-label="${e.pct} por ciento completo">
+          <span style="width:${e.pct}%"></span>
+        </div>
+        <p class="ayuda" style="margin:var(--s3) 0 0">${e.pct}% completo</p>
+      </div>
+
+      ${Object.keys(SECCIONES_ROTULO).map((sec) => `
+        <div class="resumen-caja">
+          <h3>${esc(SECCIONES_ROTULO[sec])}</h3>
+          <p>${porSeccion(sec).reduce((a, g) => a + g.n, 0)} productos en
+             ${porSeccion(sec).length} grupo${porSeccion(sec).length === 1 ? '' : 's'}.</p>
+          ${listaGrupos(sec)}
+        </div>`).join('')}
+    `;
+  }
+
   function dibujarPrecios(cont, lista) {
     cont.innerHTML = `<div class="grupo">${lista.map((p) => `
       <div class="fila-precio">
@@ -1760,6 +2025,10 @@ img.mini{ display:block; }
   $('#btn-guardar').addEventListener('click', guardar);
   $('#btn-borrar').addEventListener('click', borrar);
   $('#form').addEventListener('submit', (e) => { e.preventDefault(); guardar(); });
+  for (const b of document.querySelectorAll('.segmento[data-seccion]')) {
+    b.addEventListener('click', () => { estado.vista = 'productos'; });
+  }
+
   $('#f-categoria').addEventListener('change', () => {
     mostrarCampoNuevo();
     // Los subgrupos dependen del grupo: al cambiarlo, la lista de antes
@@ -1815,6 +2084,19 @@ img.mini{ display:block; }
     ancha.addEventListener('change', acomodar);
   })();
 
+  $('#btn-resumen').addEventListener('click', () => {
+    // Salir de todo lo que sea de la lista: si se entra al resumen
+    // con un grupo abierto, el encabezado y las solapas quedan
+    // escondidos por las reglas de la vista de productos.
+    estado.vista = 'resumen';
+    estado.categoria = null;
+    estado.ordenando = false;
+    estado.precios = false;
+    estado.busqueda = '';
+    $('#buscar').value = '';
+    dibujar();
+  });
+
   $('#btn-precios').addEventListener('click', () => {
     estado.precios = !estado.precios;
     $('#f-porcentaje').value = '';
@@ -1829,6 +2111,17 @@ img.mini{ display:block; }
   // listener va en el contenedor y no en el botón.
   $('#contenido').addEventListener('click', (e) => {
     if (e.target.closest('#btn-guardar-precios')) guardarPrecios();
+    if (e.target.closest('#btn-grupo-nuevo')) {
+      // Se abre la ficha ya puesta en "crear un grupo nuevo" y con el
+      // cursor en el nombre: un paso, y de paso queda claro que un
+      // grupo necesita al menos un producto para existir.
+      abrirFicha(null);
+      const sel = $('#f-categoria');
+      sel.selectedIndex = sel.options.length - 1;
+      mostrarCampoNuevo();
+      llenarSelectorSub('');
+      $('#f-categoria-nueva').focus();
+    }
   });
 
   $('#btn-foto').addEventListener('click', () => $('#f-archivo').click());
