@@ -596,6 +596,22 @@ img.mini{ display:block; }
              aria-label="Nombre del grupo nuevo">
     </div>
 
+    <!-- El subgrupo estaba escondido abajo de todo, como campo de texto
+         libre, y con la ayuda "Casi nunca hace falta". En los hechos
+         TODOS los productos tienen uno: escribirlo a mano significaba
+         tipear "Manualidades y Maquetería" exacto, y una letra de más
+         creaba un subgrupo fantasma con un solo producto adentro.
+         Ahora es una lista, como el grupo, y solo muestra los subgrupos
+         del grupo elegido. -->
+    <div class="campo">
+      <label for="f-subcategoria">¿Y en qué subgrupo?</label>
+      <p class="ayuda" id="ayuda-subgrupo">Una subdivisión adentro del grupo. Podés dejarlo sin elegir.</p>
+      <div class="con-flecha"><select id="f-subcategoria"></select></div>
+      <input type="text" id="f-subcategoria-nueva" maxlength="80" autocomplete="off" hidden
+             placeholder="Nombre del subgrupo nuevo" style="margin-top:var(--s2)"
+             aria-label="Nombre del subgrupo nuevo">
+    </div>
+
     <div class="campo">
       <label>Foto</label>
       <p class="ayuda">Cuadrada queda mejor. Sacala con el celular tranquila, que se
@@ -641,11 +657,6 @@ img.mini{ display:block; }
           <p class="ayuda">Más chico, más arriba.</p>
           <input type="text" id="f-orden" inputmode="numeric" autocomplete="off" value="0">
         </div>
-        <div class="campo">
-          <label for="f-subcategoria">Subgrupo</label>
-          <p class="ayuda">Casi nunca hace falta.</p>
-          <input type="text" id="f-subcategoria" maxlength="80" autocomplete="off">
-        </div>
       </div>
     </details>
 
@@ -670,7 +681,21 @@ img.mini{ display:block; }
 (() => {
   'use strict';
 
-  const NUEVA = '\u0000nueva';   // valor centinela del selector de categoría
+  // La opción "crear uno nuevo" se marca con un data-, no con un valor
+  // centinela.
+  //
+  // Antes era la cadena '\u0000nueva'. Al escribirse con innerHTML, el
+  // parser de HTML reemplaza el NUL por U+FFFD, así que el value que
+  // quedaba en el DOM nunca era igual a la constante del script y la
+  // comparación daba falsa siempre. Efecto: el campo para escribir el
+  // nombre no aparecía, y categoriaElegida() devolvía la cadena rota
+  // como si fuera el nombre del grupo. La dueña no podía crear un grupo,
+  // y si guardaba igual el producto se archivaba en uno llamado
+  // "\uFFFDnueva" que no existía en ninguna lista.
+  //
+  // Un data- no pasa por esa conversión y además no puede chocar nunca
+  // con un nombre de grupo real, que es lo que el centinela buscaba.
+  const esNueva = (sel) => !!(sel.selectedOptions[0] && sel.selectedOptions[0].dataset.nueva);
 
   // A partir de cuántos productos aparece el buscador.
   const MINIMO_BUSCADOR = 12;
@@ -1013,17 +1038,59 @@ img.mini{ display:block; }
     sel.innerHTML = [
       sinDecidir ? '<option value="" selected>Elegí un grupo…</option>' : '',
       ...cats.map((c) => `<option value="${esc(c)}"${c === elegida ? ' selected' : ''}>${esc(c)}</option>`),
-      `<option value="${NUEVA}">➕ Crear un grupo nuevo…</option>`,
+      '<option value="" data-nueva="1">➕ Crear un grupo nuevo…</option>',
     ].filter(Boolean).join('');
     // Sin categorías todavía, la única salida es crear una.
-    if (!cats.length) sel.value = NUEVA;
+    if (!cats.length) sel.selectedIndex = sel.options.length - 1;
     mostrarCampoNuevo();
   }
 
   function mostrarCampoNuevo() {
-    const nueva = $('#f-categoria').value === NUEVA;
+    const nueva = esNueva($('#f-categoria'));
     $('#f-categoria-nueva').hidden = !nueva;
     if (nueva) $('#f-categoria-nueva').focus();
+  }
+
+  // Los subgrupos que ya existen adentro de un grupo. Se miran los
+  // productos de verdad, no una lista aparte: así no hay nada que
+  // mantener sincronizado y un subgrupo desaparece solo cuando se
+  // vacía.
+  function subgruposDe(categoria) {
+    if (!categoria) return [];
+    return [...new Set(
+      deSeccion().filter((p) => p.categoria === categoria)
+                 .map((p) => (p.subcategoria || '').trim())
+                 .filter(Boolean),
+    )].sort((a, b) => a.localeCompare(b, 'es'));
+  }
+
+  function llenarSelectorSub(elegida) {
+    const sel = $('#f-subcategoria');
+    const subs = subgruposDe(categoriaElegida().trim());
+    sel.innerHTML = [
+      `<option value=""${!elegida ? ' selected' : ''}>Sin subgrupo</option>`,
+      ...subs.map((c) => `<option value="${esc(c)}"${c === elegida ? ' selected' : ''}>${esc(c)}</option>`),
+      // Si la elegida ya no está en la lista (se renombró el grupo, o es
+      // la única de un grupo nuevo) igual hay que poder conservarla.
+      elegida && !subs.includes(elegida)
+        ? `<option value="${esc(elegida)}" selected>${esc(elegida)}</option>` : '',
+      '<option value="" data-nueva="1">➕ Crear un subgrupo nuevo…</option>',
+    ].filter(Boolean).join('');
+    $('#ayuda-subgrupo').textContent = subs.length
+      ? 'Una subdivisión adentro del grupo. Podés dejarlo sin elegir.'
+      : 'Este grupo todavía no tiene subdivisiones. Podés dejarlo sin elegir.';
+    mostrarCampoSubNuevo();
+  }
+
+  function mostrarCampoSubNuevo() {
+    const nueva = esNueva($('#f-subcategoria'));
+    $('#f-subcategoria-nueva').hidden = !nueva;
+    if (nueva) $('#f-subcategoria-nueva').focus();
+  }
+
+  function subcategoriaElegida() {
+    const sel = $('#f-subcategoria');
+    return esNueva(sel) ? $('#f-subcategoria-nueva').value : sel.value;
   }
 
   function abrirFicha(producto) {
@@ -1037,13 +1104,14 @@ img.mini{ display:block; }
     $('#f-precio').value = p.precio || '';
     $('#f-detalle').value = p.detalle || '';
     $('#f-keywords').value = p.keywords || '';
-    $('#f-subcategoria').value = p.subcategoria || '';
     $('#f-orden').value = p.orden ?? 0;
     $('#f-activo').checked = esNuevo ? true : !!p.activo;
     $('#f-categoria-nueva').value = '';
+    $('#f-subcategoria-nueva').value = '';
     // Si venimos de una categoría, ya sabemos en cuál va: una decisión
     // menos que tomar.
     llenarSelector(p.categoria || estado.categoria || '');
+    llenarSelectorSub((p.subcategoria || '').trim());
     ponerFoto(p.imagen || '');
     $('#zona-peligro').hidden = esNuevo;
     $('.mas').open = false;
@@ -1062,7 +1130,8 @@ img.mini{ display:block; }
    */
   function huellaFicha() {
     return ['#f-nombre', '#f-precio', '#f-categoria', '#f-categoria-nueva',
-            '#f-detalle', '#f-keywords', '#f-subcategoria', '#f-orden', '#f-imagen']
+            '#f-detalle', '#f-keywords', '#f-subcategoria',
+            '#f-subcategoria-nueva', '#f-orden', '#f-imagen']
       .map((s) => $(s).value).join('\u0000') + '\u0000' + $('#f-activo').checked;
   }
   let huellaAlAbrir = '';
@@ -1227,8 +1296,8 @@ img.mini{ display:block; }
   // Guardar / borrar
   // ============================================================
   function categoriaElegida() {
-    const sel = $('#f-categoria').value;
-    return sel === NUEVA ? $('#f-categoria-nueva').value : sel;
+    const sel = $('#f-categoria');
+    return esNueva(sel) ? $('#f-categoria-nueva').value : sel.value;
   }
 
   async function guardar() {
@@ -1252,7 +1321,7 @@ img.mini{ display:block; }
       seccion: estado.seccion,
       nombre: $('#f-nombre').value,
       categoria: categoriaElegida(),
-      subcategoria: $('#f-subcategoria').value,
+      subcategoria: subcategoriaElegida(),
       precio: $('#f-precio').value,
       detalle: $('#f-detalle').value,
       keywords: $('#f-keywords').value,
@@ -1368,7 +1437,15 @@ img.mini{ display:block; }
   $('#btn-guardar').addEventListener('click', guardar);
   $('#btn-borrar').addEventListener('click', borrar);
   $('#form').addEventListener('submit', (e) => { e.preventDefault(); guardar(); });
-  $('#f-categoria').addEventListener('change', mostrarCampoNuevo);
+  $('#f-categoria').addEventListener('change', () => {
+    mostrarCampoNuevo();
+    // Los subgrupos dependen del grupo: al cambiarlo, la lista de antes
+    // ya no aplica y dejarla puesta archivaría el producto en un
+    // subgrupo de otro grupo.
+    llenarSelectorSub('');
+  });
+  $('#f-categoria-nueva').addEventListener('input', () => llenarSelectorSub(''));
+  $('#f-subcategoria').addEventListener('change', mostrarCampoSubNuevo);
 
   $('#btn-foto').addEventListener('click', () => $('#f-archivo').click());
   $('#btn-quitar-foto').addEventListener('click', () => ponerFoto(''));

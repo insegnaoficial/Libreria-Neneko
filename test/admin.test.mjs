@@ -509,3 +509,69 @@ test('las flechas llegan al area de tap minima', () => {
   assert.match(regla, /width:44px/, `la flecha no mide 44px de ancho: ${regla}`);
   assert.match(regla, /height:44px/, `la flecha no mide 44px de alto: ${regla}`);
 });
+
+// ============================================================
+// El selector de "crear uno nuevo" no puede depender de un
+// carácter que el parser de HTML reescriba
+//
+// Bug real, encontrado abriendo el panel. La opción "➕ Crear un grupo
+// nuevo…" llevaba como value la cadena '\u0000nueva'. Al escribirse con
+// innerHTML, el parser de HTML reemplaza el NUL por U+FFFD, así que el
+// value del DOM nunca era igual a la constante del script.
+//
+// No fallaba a la vista: el campo para escribir el nombre simplemente
+// no aparecía, y categoriaElegida() devolvía la cadena rota como si
+// fuera el nombre elegido. Un producto guardado así quedaba en un grupo
+// llamado "\uFFFDnueva" que no figuraba en ninguna lista. Es decir: la
+// dueña no podía crear un grupo, y el intento le ensuciaba la base.
+// ============================================================
+
+// Sin comentarios, por el mismo motivo que el CSS de más arriba: acá se
+// afirma qué hace el código, no qué dice la prosa que lo acompaña. Y al
+// revés también: el comentario que explica este bug nombra el centinela
+// viejo, y sin esto el test se marcaría a sí mismo.
+const script = html.match(/<script>([\s\S]*?)<\/script>/g).join('\n')
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/^\s*\/\/.*$/gm, '');
+
+test('ningún valor de <option> usa caracteres de control', () => {
+  // \u0000-\u001F: el parser de HTML los reescribe o los descarta, así
+  // que nunca sobreviven el viaje de ida y vuelta por el DOM.
+  const malos = [...script.matchAll(/<option value="([^"]*)"/g)]
+    .map((m) => m[1])
+    .filter((v) => /[\u0000-\u001F\uFFFD]/.test(v));
+  assert.deepEqual(malos, [],
+    'un value de <option> con caracteres de control no sobrevive al parser');
+  // Ojo con ampliar esto a "ningún \u0000 en el script": el panel usa
+  // uno como separador para armar la huella del formulario y detectar
+  // cambios sin guardar. Ese nunca pasa por el DOM y está bien. Lo que
+  // no puede haber es un carácter de control en un atributo HTML.
+});
+
+test('la opción de crear se reconoce por data-, no por su value', () => {
+  const opciones = [...script.matchAll(/<option[^>]*>➕ Crear un (grupo|subgrupo) nuevo/g)];
+  assert.equal(opciones.length, 2, 'esperaba la opción de crear para grupo y subgrupo');
+  for (const [tag] of opciones) {
+    assert.match(tag, /data-nueva="1"/,
+      `la opción "${tag}" tiene que marcarse con data-nueva`);
+  }
+  assert.match(script, /dataset\.nueva/,
+    'nada lee dataset.nueva: la opción de crear no se puede reconocer');
+});
+
+test('el subgrupo es una lista acotada al grupo, no un texto libre', () => {
+  // Antes era un <input type="text"> escondido abajo de todo, con la
+  // ayuda "Casi nunca hace falta", cuando en los hechos todos los
+  // productos tienen subgrupo. Escribirlo a mano obliga a tipear el
+  // nombre exacto, y una letra de más crea un subgrupo fantasma.
+  assert.match(html, /<select id="f-subcategoria">/,
+    'el subgrupo volvió a ser un campo de texto libre');
+  assert.ok(!/<input[^>]*id="f-subcategoria"/.test(html),
+    'quedó el input de texto del subgrupo');
+  assert.match(script, /function subgruposDe\(/,
+    'falta la función que saca los subgrupos de un grupo');
+  // Cambiar de grupo tiene que rearmar la lista: si no, el producto se
+  // archiva en un subgrupo que pertenece a otro grupo.
+  assert.match(script, /llenarSelectorSub\(''\)/,
+    'cambiar de grupo no vacía la lista de subgrupos');
+});
