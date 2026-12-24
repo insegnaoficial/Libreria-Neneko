@@ -131,6 +131,24 @@ test('la copia congelada avisa que no se publica', () => {
   assert.match(readme, /jubilada/i, 'no dice que la planilla está jubilada');
 });
 
+test('todos los archivos que nombran los scripts de package.json existen', () => {
+  // Borrando el importador de CSV me lleve puestas `panel-local.mjs` y
+  // `cambiar-dominio.mjs`, que estaban en la misma carpeta y no tenian
+  // nada que ver. La primera la usa `npm run panel`, y nada la testea:
+  // el borrado no se iba a notar hasta que alguien quisiera levantar el
+  // panel y no arrancara. El deploy lo agarro de casualidad, porque la
+  // otra si tenia un test que la importa.
+  const pkg = JSON.parse(readFileSync(join(raiz, 'package.json'), 'utf8'));
+  const faltan = [];
+  for (const [nombre, cmd] of Object.entries(pkg.scripts || {})) {
+    for (const m of String(cmd).matchAll(/(?:^|\s)([\w./-]+\.(?:mjs|js|cjs))(?=\s|$)/g)) {
+      if (!existsSync(join(raiz, m[1]))) faltan.push(`${nombre} -> ${m[1]}`);
+    }
+  }
+  assert.deepEqual(faltan, [],
+    `scripts que apuntan a archivos que no existen:\n  ${faltan.join('\n  ')}`);
+});
+
 test('la guía de entrega no manda a reimportar la planilla', () => {
   const entrega = readFileSync(join(raiz, 'docs/entrega.md'), 'utf8');
   assert.ok(!/migrar-csv/.test(entrega),
