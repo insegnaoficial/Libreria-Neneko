@@ -90,12 +90,23 @@ test('buildMercaditoHTML: escapa el contenido que viene de la base', () => {
   assert.ok(!/<img[\s>]/.test(out), 'no debe generar un elemento <img>');
 });
 
-test('buildMercaditoHTML: arma el link de WhatsApp con el texto pre-escrito', () => {
-  const out = buildMercaditoHTML([['Utiles', 'Anillado 100 hj.', '$1.800']]);
-  const href = out.match(/href="([^"]*wa\.me[^"]*)"/)[1];
-  assert.ok(href.startsWith('https://wa.me/5491161691209?text='));
-  assert.ok(!href.includes('%24%7B'), 'no debe filtrarse un ${} sin interpolar');
-  assert.ok(decodeURIComponent(href.split('?text=')[1]).includes('Anillado 100 hj.'));
+test('buildMercaditoHTML: la tarjeta lleva el producto a la lista de pedido', () => {
+  // Antes cada tarjeta tenía su propio link de WhatsApp, uno por
+  // producto. Se sacó: eran dos acciones compitiendo en una tarjeta
+  // de 165px, contra la regla de un solo CTA por sección, y no se
+  // veía que se pudieran pedir varias cosas juntas. Ahora la tarjeta
+  // suma a la lista y el chat sale del botón flotante, que manda el
+  // pedido entero.
+  const out = buildMercaditoHTML([['Utiles', 'Anillado 100 hj.', '$ 1.800']]);
+  assert.ok(!/href="[^"]*wa\.me/.test(out),
+    'volvió el link de WhatsApp por producto: son dos acciones compitiendo');
+  const sumar = out.match(/data-sumar="([^"]*)"/);
+  assert.ok(sumar, 'la tarjeta no puede sumar el producto a la lista');
+  assert.equal(sumar[1], 'Anillado 100 hj.');
+  assert.ok(!out.includes('%24%7B') && !out.includes('${'),
+    'no debe filtrarse un ${} sin interpolar');
+  assert.match(out, /data-precio="\$ 1\.800"/,
+    'el precio no viaja a la lista: el pedido saldría sin él');
 });
 
 test('buildMercaditoHTML: agrupa por categoría y cuenta bien', () => {
@@ -363,13 +374,12 @@ const css = html.match(/<style>([\s\S]*?)<\/style>/g).join('\n');
 // Todos los <script> del body, no solo el primero.
 const todoElJs = (html.match(/<script>([\s\S]*?)<\/script>/g) || []).join('\n');
 
-test('la pastilla del pedido respeta [hidden]', () => {
-  // display:inline-flex le gana a [hidden]{display:none} del
-  // navegador. Sin esta regla la pastilla se veía desde el arranque,
-  // con la lista vacía. Es el mismo tropiezo que ya hubo con las
-  // tarjetas del blog.
-  assert.match(css, /\.pedido-pastilla\[hidden\]\{\s*display:none;?\s*\}/,
-    'la pastilla se va a ver aunque esté escondida');
+test('la barra del pedido respeta [hidden]', () => {
+  // display:flex le gana a [hidden]{display:none} del navegador. Sin
+  // esta regla la barra se ve desde el arranque, con la lista vacía.
+  // Es el mismo tropiezo que ya hubo con las tarjetas del blog.
+  assert.match(css, /\.pedido-barra\[hidden\]\{\s*display:none;?\s*\}/,
+    'la barra se va a ver aunque esté escondida');
 });
 
 test('pintar() no se puede llamar a sí mismo', () => {
@@ -417,13 +427,26 @@ test('con el pedido abierto no hay dos botones de WhatsApp', () => {
     'el CTA flotante no se esconde con el panel abierto');
 });
 
-test('la pastilla no se monta sobre el CTA flotante', () => {
-  // Si se superponen, el tap se lo come el CTA (z-index más alto) y
-  // la pastilla no se puede tocar. El alto lo mide el JS porque
-  // cambia con el texto y con el ancho.
-  assert.match(css, /--alto-cta/, 'la pastilla no deja lugar para el CTA flotante');
-  assert.match(todoElJs, /setProperty\('--alto-cta'/,
-    'nadie mide el alto del CTA flotante');
+test('abajo nunca hay dos botones flotantes', () => {
+  // Antes la pastilla del pedido y el CTA genérico de WhatsApp
+  // convivían: se superponían y el tap se lo comía el CTA, que encima
+  // manda un saludo sin producto. Ahora la barra del pedido ocupa su
+  // lugar en cuanto hay algo en la lista.
+  assert.match(css, /body\[data-pedido-lleno="true"\] #stickyCta\{\s*display:none;?\s*\}/,
+    'el CTA genérico sigue apareciendo con la lista llena');
+  assert.match(todoElJs, /dataset\.pedidoLleno = n > 0 \? 'true' : 'false'/,
+    'nadie marca que la lista tiene algo');
+});
+
+test('se puede mandar el pedido sin abrir la lista', () => {
+  // Dos toques desde que sumaste, sean uno o diez productos. Sin esto
+  // pedir una sola cosa costaba tres (sumar, abrir, pedir), contra el
+  // único que costaba antes con el link por producto.
+  assert.match(html, /id="pedido-mandar"/, 'falta el botón que manda directo');
+  assert.match(todoElJs, /mandar\.href = armado\.link/,
+    'el botón directo no lleva el pedido armado');
+  assert.match(todoElJs, /Pedir 1 producto/,
+    'el botón no dice cuántos productos va a mandar');
 });
 
 test('el velo del pedido es un token con par en modo oscuro', () => {
@@ -469,4 +492,15 @@ test('en el celular el hero no ocupa una pantalla entera', () => {
   const chico = css.slice(css.indexOf('@media (max-width:640px)'));
   assert.match(chico, /\.hero\{[^}]*min-height:0/,
     'el hero sigue reservando la pantalla entera en el celular');
+});
+
+test('el botón de la tarjeta no dice "+ Agregado"', () => {
+  // Con un solo ícono el botón se contradecía: seguía mostrando el +
+  // después de sumar. El tilde dice lo que es.
+  assert.match(css, /\.sumar-pedido\[aria-pressed="true"\] \.icono-mas\{\s*display:none/,
+    'el + sigue visible después de agregar');
+  assert.match(css, /\.sumar-pedido\[aria-pressed="true"\] \.icono-ok\{\s*display:inline/,
+    'no aparece el tilde al agregar');
+  assert.match(css, /\.sumar-pedido \.icono-ok\{\s*display:none/,
+    'el tilde se ve antes de agregar');
 });

@@ -1696,51 +1696,91 @@ section{ padding-block:var(--s8); }
    por eso la pastilla flotante aparece recién cuando hay algo
    adentro: quien no lo usa no ve nada distinto. */
 
+/* Única acción de la tarjeta desde que se sacó el "Pedir" por
+   producto, así que va con peso de acción principal. Antes competía
+   con el link directo y quedaba deslavada. */
 .sumar-pedido{
   display:inline-flex; align-items:center; justify-content:center;
   gap:var(--s2); flex:none;
-  min-width:44px; min-height:44px; padding:0 var(--s3);
-  border:1px solid var(--border-strong); border-radius:var(--r-full);
-  background:var(--surface); color:var(--text-2);
-  font-family:inherit; font-size:.8125rem; font-weight:600;
+  min-width:44px; min-height:44px; padding:0 var(--s4);
+  border:1px solid var(--brand); border-radius:var(--r-full);
+  background:var(--brand); color:var(--surface);
+  font-family:inherit; font-size:.875rem; font-weight:600;
   cursor:pointer;
   transition:background .2s cubic-bezier(.4,0,.2,1),
              color .2s cubic-bezier(.4,0,.2,1),
              border-color .2s cubic-bezier(.4,0,.2,1);
 }
-.sumar-pedido:hover{ border-color:var(--brand); color:var(--brand); }
+.sumar-pedido:hover{ filter:brightness(1.08); }
+/* Ya puesto: pasa a secundario, para que se vea de un vistazo cuáles
+   están en la lista y cuáles no. */
 .sumar-pedido[aria-pressed="true"]{
-  background:var(--brand); border-color:var(--brand); color:var(--surface);
+  background:var(--surface); border-color:var(--border-strong); color:var(--text-2);
 }
 .sumar-pedido svg{ width:17px; height:17px; flex:none; }
+/* "+ Agregado" se contradecía. Con el tilde el botón dice lo que es:
+   antes de tocarlo suma, después muestra que ya está. */
+.sumar-pedido .icono-ok{ display:none; }
+.sumar-pedido[aria-pressed="true"] .icono-mas{ display:none; }
+.sumar-pedido[aria-pressed="true"] .icono-ok{ display:inline; }
 
-/* La pastilla flotante. Va sobre el CTA de WhatsApp que ya flota, no
-   en su lugar: el de WhatsApp es el principal y no se mueve. */
-.pedido-pastilla{
-  position:fixed; left:50%; transform:translateX(-50%) translateY(140%);
-  /* Arriba del CTA flotante de WhatsApp, no encima: el de WhatsApp es
-     el principal y no se mueve. --alto-cta lo mide el JS, porque el
-     alto del CTA cambia con el texto y con el ancho. */
-  bottom:calc(var(--alto-cta, 0px) + var(--s3) + env(safe-area-inset-bottom, 0px));
-  z-index:60;
-  display:inline-flex; align-items:center; gap:var(--s3);
-  min-height:52px; padding:0 var(--s5);
-  border:none; border-radius:var(--r-full);
-  background:var(--brand); color:var(--surface);
-  font-family:inherit; font-size:.9375rem; font-weight:600;
-  box-shadow:var(--shadow-md); cursor:pointer;
-  transition:transform .28s cubic-bezier(.4,0,.2,1);
+/* La barra del pedido ocupa el lugar del CTA flotante de WhatsApp:
+   abajo nunca hay dos botones. Misma caja que .sticky-cta para que al
+   cambiar uno por el otro no salte nada. */
+.pedido-barra{
+  position:fixed; left:0; right:0; bottom:0; z-index:80;
+  display:flex; gap:var(--s2);
+  padding:var(--s3) var(--s4);
+  padding-bottom:calc(var(--s3) + env(safe-area-inset-bottom, 0px));
+  background:color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  border-top:1px solid var(--border);
+  transform:translateY(110%);
+  transition:transform .25s ease;
 }
-.pedido-pastilla[data-visible="true"]{ transform:translateX(-50%) translateY(0); }
-/* display:inline-flex le gana a [hidden]{display:none} del navegador,
-   así que sin esta regla la pastilla se ve aunque esté escondida. Es
-   el mismo tropiezo que ya hubo con las tarjetas del blog. */
-.pedido-pastilla[hidden]{ display:none; }
+.pedido-barra[data-visible="true"]{ transform:translateY(0); }
+/* En el celular ocupa el ancho, que es lo que corresponde. En una
+   pantalla grande un botón de 1300px de pared a pared no se lee como
+   botón: se centra con un ancho de lectura. */
+@media (min-width:640px){
+  .pedido-barra{
+    justify-content:center;
+    padding-inline:var(--s4);
+  }
+  .pedido-barra .pedido-mandar{ flex:0 1 420px; }
+}
+/* display:flex le gana a [hidden]{display:none} del navegador. */
+.pedido-barra[hidden]{ display:none; }
+
+.pedido-mandar{
+  flex:1; min-width:0;
+  display:inline-flex; align-items:center; justify-content:center;
+  gap:var(--s2); min-height:52px; padding:0 var(--s4);
+  border-radius:var(--r-full);
+  background:var(--brand-bright); color:var(--navy, var(--text));
+  font-family:inherit; font-size:1rem; font-weight:600;
+  text-decoration:none;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.pedido-mandar svg{ width:20px; height:20px; flex:none; }
+
+/* Secundario a propósito: lo que se toca casi siempre es mandar. Ver
+   la lista es para corregir cantidades. */
+.pedido-ver{
+  flex:none;
+  display:inline-flex; align-items:center; gap:var(--s2);
+  min-height:52px; padding:0 var(--s4);
+  border:1px solid var(--border-strong); border-radius:var(--r-full);
+  background:var(--surface); color:var(--text);
+  font-family:inherit; font-size:.9375rem; font-weight:600;
+  cursor:pointer;
+}
+.pedido-ver:hover{ border-color:var(--brand); color:var(--brand); }
 .pedido-cuenta{
   display:inline-flex; align-items:center; justify-content:center;
   min-width:24px; height:24px; padding:0 var(--s2);
   border-radius:var(--r-full);
-  background:var(--surface); color:var(--brand);
+  background:var(--brand); color:var(--surface);
   font-size:.8125rem; font-weight:700;
 }
 
@@ -1755,6 +1795,9 @@ section{ padding-block:var(--s8); }
    el de abajo manda un saludo genérico en vez del pedido. Además
    tapaba "Vaciar la lista". */
 body[data-pedido-abierto="true"] #stickyCta{ display:none; }
+/* Y tampoco conviven el CTA genérico y la barra del pedido: el
+   genérico manda un saludo sin producto, la barra manda el pedido. */
+body[data-pedido-lleno="true"] #stickyCta{ display:none; }
 .pedido-panel{
   width:min(520px,100%); max-height:86vh;
   display:flex; flex-direction:column;
@@ -2716,8 +2759,7 @@ body[data-category-view="true"] section{
                 <p class="product-detalle">Formato A4 en papel 80gsm. Precio por unidad desde 10 copias. Descuento por cantidad a partir de 50. Ideal para apuntes y materiales de estudio.</p>
                 <div class="product-footer">
                   <div class="price">Consultar</div>
-                  <button type="button" class="sumar-pedido" data-sumar="Fotocopia blanco y negro" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="sumar-txt">Sumar</span></button>
-                  <a href="https://wa.me/5491161691209?text=Hola!%20Quer%C3%ADa%20pedir%20info%20sobre%20Fotocopia%20blanco%20y%20negro" target="_blank" rel="noopener" aria-label="Consultar por Fotocopia blanco y negro por WhatsApp">💬<span class="cta-txt">Pedir</span></a>
+                  <button type="button" class="sumar-pedido" data-sumar="Fotocopia blanco y negro" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg class="icono-mas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg class="icono-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span class="sumar-txt">Sumar</span></button>
                 </div>
               </div>
             </div>
@@ -2728,8 +2770,7 @@ body[data-category-view="true"] section{
                 <p class="product-detalle">Calidad fotográfica A4 y A3. Enviá por mail, WhatsApp, celular o pendrive. Presupuesto inmediato según cantidad. Recomendado para pósters, trabajos visuales y presentaciones.</p>
                 <div class="product-footer">
                   <div class="price">Consultar</div>
-                  <button type="button" class="sumar-pedido" data-sumar="Impresión color" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="sumar-txt">Sumar</span></button>
-                  <a href="https://wa.me/5491161691209?text=Hola!%20Quer%C3%ADa%20pedir%20info%20sobre%20Impresi%C3%B3n%20color" target="_blank" rel="noopener" aria-label="Consultar por Impresión color por WhatsApp">💬<span class="cta-txt">Pedir</span></a>
+                  <button type="button" class="sumar-pedido" data-sumar="Impresión color" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg class="icono-mas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg class="icono-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span class="sumar-txt">Sumar</span></button>
                 </div>
               </div>
             </div>
@@ -2740,8 +2781,7 @@ body[data-category-view="true"] section{
                 <p class="product-detalle">Hasta 100 hojas en 15-20 minutos. Espiral de plástico o metal. Ideal para trabajos finales, tesis y apuntes de todo el año escolar.</p>
                 <div class="product-footer">
                   <div class="price">Consultar</div>
-                  <button type="button" class="sumar-pedido" data-sumar="Anillado" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="sumar-txt">Sumar</span></button>
-                  <a href="https://wa.me/5491161691209?text=Hola!%20Quer%C3%ADa%20pedir%20info%20sobre%20Anillado" target="_blank" rel="noopener" aria-label="Consultar por Anillado por WhatsApp">💬<span class="cta-txt">Pedir</span></a>
+                  <button type="button" class="sumar-pedido" data-sumar="Anillado" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg class="icono-mas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg class="icono-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span class="sumar-txt">Sumar</span></button>
                 </div>
               </div>
             </div>
@@ -2752,8 +2792,7 @@ body[data-category-view="true"] section{
                 <p class="product-detalle">Documentos y credenciales.</p>
                 <div class="product-footer">
                   <div class="price">Consultar</div>
-                  <button type="button" class="sumar-pedido" data-sumar="Plastificado" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="sumar-txt">Sumar</span></button>
-                  <a href="https://wa.me/5491161691209?text=Hola!%20Quer%C3%ADa%20pedir%20info%20sobre%20Plastificado" target="_blank" rel="noopener" aria-label="Consultar por Plastificado por WhatsApp">💬<span class="cta-txt">Pedir</span></a>
+                  <button type="button" class="sumar-pedido" data-sumar="Plastificado" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg class="icono-mas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg class="icono-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span class="sumar-txt">Sumar</span></button>
                 </div>
               </div>
             </div>
@@ -2770,8 +2809,7 @@ body[data-category-view="true"] section{
                 <p class="product-detalle">Rayado o cuadriculado, varios tamaños.</p>
                 <div class="product-footer">
                   <div class="price">Consultar</div>
-                  <button type="button" class="sumar-pedido" data-sumar="Cuaderno tapa dura" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="sumar-txt">Sumar</span></button>
-                  <a href="https://wa.me/5491161691209?text=Hola!%20Quer%C3%ADa%20pedir%20info%20sobre%20Cuaderno%20tapa%20dura" target="_blank" rel="noopener" aria-label="Consultar por Cuaderno tapa dura por WhatsApp">💬<span class="cta-txt">Pedir</span></a>
+                  <button type="button" class="sumar-pedido" data-sumar="Cuaderno tapa dura" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg class="icono-mas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg class="icono-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span class="sumar-txt">Sumar</span></button>
                 </div>
               </div>
             </div>
@@ -3265,8 +3303,11 @@ body[data-category-view="true"] section{
     `<button type="button" class="sumar-pedido" data-sumar="${esc(nombre)}"` +
     ` data-precio="${esc(precio || '')}" aria-pressed="false"` +
     ` title="Sumar a mi pedido">` +
-    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">` +
-    `<path d="M12 5v14M5 12h14"/></svg><span class="sumar-txt">Sumar</span></button>`;
+    `<svg class="icono-mas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">` +
+    `<path d="M12 5v14M5 12h14"/></svg>` +
+    `<svg class="icono-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">` +
+    `<path d="M20 6L9 17l-5-5"/></svg>` +
+    `<span class="sumar-txt">Sumar</span></button>`;
 
   // Generar acordeón dinámico de categorías y subcategorías, desde la base
   function actualizarCategoriesEnMenu(categoriasMap){
@@ -3524,10 +3565,6 @@ body[data-category-view="true"] section{
             <div class="product-footer">
               <div class="price">${esc(p.precio) || 'Consultar'}</div>
               ${botonSumar(p.nombre, p.precio)}
-              <a href="${esc(linkConsulta(p.nombre))}" target="_blank" rel="noopener"
-                 aria-label="Consultar por ${esc(p.nombre)} por WhatsApp" title="Consultar por WhatsApp">
-                ${waIcon}<span class="cta-txt">Pedir</span>
-              </a>
             </div>
           </div>
         </div>`;
@@ -3623,10 +3660,6 @@ body[data-category-view="true"] section{
             <div class="product-footer">
               <div class="price">${esc(p.precio) || 'Consultar'}</div>
               ${botonSumar(p.nombre, p.precio)}
-              <a href="${esc(linkConsulta(p.nombre))}" target="_blank" rel="noopener"
-                 aria-label="Consultar por ${esc(p.nombre)} por WhatsApp" title="Consultar por WhatsApp">
-                ${waIcon}<span class="cta-txt">Pedir</span>
-              </a>
             </div>
           </div>
         </div>`;
@@ -4299,10 +4332,20 @@ body[data-category-view="true"] section{
 
 <!-- Lista de pedido. Arranca vacía y escondida: si nadie suma nada,
      la página se ve exactamente igual que antes. -->
-<button class="pedido-pastilla" id="pedido-pastilla" type="button"
-        data-visible="false" aria-haspopup="dialog" hidden>
-  Mi pedido <span class="pedido-cuenta" id="pedido-cuenta">0</span>
-</button>
+<!-- Con algo en la lista, esta barra reemplaza al CTA flotante de
+     WhatsApp: un solo botón abajo, nunca dos. La parte grande va
+     derecho al chat con el pedido escrito (dos toques desde que
+     sumaste, sean uno o diez productos) y "Ver" abre la lista para
+     tocar cantidades. -->
+<div class="pedido-barra" id="pedido-barra" data-visible="false" hidden>
+  <a class="pedido-mandar" id="pedido-mandar" href="#" target="_blank" rel="noopener">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 004.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0012.04 2zm0 18.15h-.01a8.2 8.2 0 01-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 01-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24a8.2 8.2 0 015.83 2.42 8.2 8.2 0 012.41 5.83c0 4.54-3.7 8.23-8.24 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.13-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43h-.47c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.47-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.11-.22-.17-.47-.29z"/></svg>
+    <span id="pedido-mandar-txt">Pedir por WhatsApp</span>
+  </a>
+  <button class="pedido-ver" id="pedido-pastilla" type="button" aria-haspopup="dialog">
+    Ver <span class="pedido-cuenta" id="pedido-cuenta">0</span>
+  </button>
+</div>
 
 <div class="pedido-velo" id="pedido-velo" hidden>
   <div class="pedido-panel" role="dialog" aria-modal="true" aria-labelledby="pedido-titulo">
@@ -4450,9 +4493,12 @@ body[data-category-view="true"] section{
     // nadie, por más que entre.
     const TOPE = 20;
 
+    const barra = document.getElementById('pedido-barra');
     const pastilla = document.getElementById('pedido-pastilla');
     const velo = document.getElementById('pedido-velo');
-    if(!pastilla || !velo) return;
+    if(!barra || !pastilla || !velo) return;
+    const mandar = document.getElementById('pedido-mandar');
+    const mandarTxt = document.getElementById('pedido-mandar-txt');
     const cuenta = document.getElementById('pedido-cuenta');
     const lista = document.getElementById('pedido-items');
     const enviar = document.getElementById('pedido-enviar');
@@ -4536,11 +4582,24 @@ body[data-category-view="true"] section{
 
     function pintarAhora(){
       const n = total();
-      pastilla.hidden = n === 0;
-      pastilla.dataset.visible = n > 0 ? 'true' : 'false';
+      barra.hidden = n === 0;
+      // El atributo solo apaga el display; el deslizamiento necesita un
+      // cuadro con la barra ya visible, si no entra de golpe.
+      if(n > 0) requestAnimationFrame(function(){ barra.dataset.visible = 'true'; });
+      else barra.dataset.visible = 'false';
+      // Con esto el CTA genérico de WhatsApp se esconde: abajo hay un
+      // solo botón, nunca dos.
+      document.body.dataset.pedidoLleno = n > 0 ? 'true' : 'false';
       cuenta.textContent = String(n);
       pastilla.setAttribute('aria-label',
         'Ver mi pedido, ' + n + ' producto' + (n === 1 ? '' : 's'));
+      if(mandarTxt){
+        // Sin "por WhatsApp": a 390px el texto largo se cortaba en
+        // "Pedir 3 productos por Wha...". El ícono ya dice a dónde va.
+        mandarTxt.textContent = n === 1
+          ? 'Pedir 1 producto'
+          : 'Pedir ' + n + ' productos';
+      }
 
       for(const b of document.querySelectorAll('[data-sumar]')){
         const puesto = pedido.has(b.dataset.sumar);
@@ -4565,6 +4624,7 @@ body[data-category-view="true"] section{
 
       const armado = armar();
       enviar.href = armado.link;
+      if(mandar) mandar.href = armado.link;
       enviar.setAttribute('aria-disabled', n === 0 ? 'true' : 'false');
       aviso.textContent = armado.sobran > 0
         ? 'La lista es larga: van los primeros ' + armado.entraron + ' y el resto se lo contás por chat.'
@@ -4595,7 +4655,7 @@ body[data-category-view="true"] section{
     function cerrar(){
       velo.hidden = true;
       document.body.dataset.pedidoAbierto = 'false';
-      pastilla.focus();
+      if(!barra.hidden) pastilla.focus();
     }
 
     // Delegado en document: las tarjetas se vuelven a dibujar cada
@@ -4623,10 +4683,12 @@ body[data-category-view="true"] section{
     });
     // Mandar el pedido lo deja vacío: ya está en el chat, dejarlo
     // acá haría que la próxima visita arranque con el pedido viejo.
-    enviar.addEventListener('click', function(){
-      if(!pedido.size){ return; }
+    const alMandar = function(){
+      if(!pedido.size) return;
       setTimeout(function(){ pedido = new Map(); pintar(); cerrar(); }, 400);
-    });
+    };
+    enviar.addEventListener('click', alMandar);
+    if(mandar) mandar.addEventListener('click', alMandar);
 
     // Las tarjetas se redibujan solas; cada vez hay que volver a
     // marcar las que ya están en la lista.
@@ -4636,22 +4698,6 @@ body[data-category-view="true"] section{
       if(zona) obs.observe(zona, { childList: true, subtree: true });
     };
     mirar();
-
-    // El CTA flotante de WhatsApp vive abajo y la pastilla tiene que
-    // quedar arriba de él. Si se superponen, el tap se lo come el CTA
-    // (z-index 80 contra 60) y la pastilla no se puede tocar.
-    const cta = document.getElementById('stickyCta');
-    function medirCta(){
-      const alto = cta && getComputedStyle(cta).display !== 'none'
-        && cta.classList.contains('visible') ? cta.offsetHeight : 0;
-      document.documentElement.style.setProperty('--alto-cta', alto + 'px');
-    }
-    if(cta){
-      medirCta();
-      window.addEventListener('resize', medirCta, { passive: true });
-      window.addEventListener('scroll', medirCta, { passive: true });
-      new MutationObserver(medirCta).observe(cta, { attributes: true, attributeFilter: ['class'] });
-    }
 
     pintar();
   })();
