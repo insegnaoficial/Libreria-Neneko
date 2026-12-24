@@ -31,6 +31,21 @@ const esquema = readFileSync(join(raiz, 'db/schema.sql'), 'utf8');
 // ------------------------------------------------------------
 
 /** Adaptador de node:sqlite a la forma que expone D1. */
+// D1 devuelve los BLOB como Array de números; node:sqlite los devuelve
+// como Uint8Array. La diferencia no es cosmética: un Array no sirve como
+// cuerpo de Response y Workers manda cero bytes sin avisar. Mientras el
+// D1 falso devolvía Uint8Array, el test que mide el peso de la foto
+// pasaba y en producción no se veía ninguna. La maqueta tiene que
+// mentir igual que el original.
+const comoD1 = (fila) => {
+  if (!fila) return fila;
+  const salida = {};
+  for (const [k, v] of Object.entries(fila)) {
+    salida[k] = ArrayBuffer.isView(v) ? Array.from(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)) : v;
+  }
+  return salida;
+};
+
 function d1Falso() {
   const db = new DatabaseSync(':memory:');
   db.exec(esquema);
@@ -39,8 +54,8 @@ function d1Falso() {
       let binds = [];
       const api = {
         bind(...b) { binds = b; return api; },
-        async all() { return { results: db.prepare(sql).all(...binds) }; },
-        async first() { return db.prepare(sql).get(...binds) ?? null; },
+        async all() { return { results: db.prepare(sql).all(...binds).map(comoD1) }; },
+        async first() { return comoD1(db.prepare(sql).get(...binds)) ?? null; },
         async run() {
           const r = db.prepare(sql).run(...binds);
           return { meta: { changes: Number(r.changes ?? 0) } };
@@ -504,4 +519,48 @@ test('la guia no manda a crear un bucket de R2', () => {
   const guia = readFileSync(join(raiz, 'docs/cloudflare-setup.md'), 'utf8');
   assert.ok(!/r2 bucket create|crear.*bucket|R2 bucket/i.test(guia),
     'la guia sigue mandando a crear un bucket de R2');
+});
+
+test('la foto se sirve aunque D1 devuelva los bytes como Array', async () => {
+  // El bug que esto cubre: D1 devuelve los BLOB como Array de números y
+  // un Array no es un cuerpo válido para Response. Workers no tira
+  // error, manda cero bytes. Quedaba un 200 con content-type y cache
+  // perfectos y la imagen rota en el navegador, así que no se veía
+  // ninguna foto de producto y nada lo delataba en los registros.
+  const bytes = [0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4, 5, 6];
+  const env = {
+    DB: { prepare: () => ({ bind: () => ({ first: async () => ({ tipo: 'image/jpeg', bytes }) }) }) },
+  };
+  const res = await servirImagen.onRequestGet({
+    params: { clave: 'x.jpg' }, env, request: new Request('https://x/img/x.jpg'),
+  });
+  assert.equal(res.status, 200);
+  const salida = new Uint8Array(await res.arrayBuffer());
+  assert.deepEqual([...salida], bytes, 'el cuerpo no son los bytes de la foto');
+  assert.equal(res.headers.get('content-length'), String(bytes.length));
+});
+
+test('la foto se sirve también si D1 devuelve un ArrayBuffer', async () => {
+  // Hoy devuelve Array, pero la documentación habla de ArrayBuffer. Si
+  // cambiaran de un lado al otro, las fotos no se tienen que vaciar.
+  const bytes = Uint8Array.from([0xFF, 0xD8, 9, 8, 7]);
+  const env = {
+    DB: { prepare: () => ({ bind: () => ({ first: async () => ({ tipo: 'image/jpeg', bytes: bytes.buffer }) }) }) },
+  };
+  const res = await servirImagen.onRequestGet({
+    params: { clave: 'x.jpg' }, env, request: new Request('https://x/img/x.jpg'),
+  });
+  assert.deepEqual([...new Uint8Array(await res.arrayBuffer())], [...bytes]);
+});
+
+test('una foto guardada vacía da 404 y no un 200 en blanco', async () => {
+  // Un 200 sin cuerpo deja una imagen rota sin explicación. Mejor que
+  // diga que no está.
+  const env = {
+    DB: { prepare: () => ({ bind: () => ({ first: async () => ({ tipo: 'image/jpeg', bytes: [] }) }) }) },
+  };
+  const res = await servirImagen.onRequestGet({
+    params: { clave: 'x.jpg' }, env, request: new Request('https://x/img/x.jpg'),
+  });
+  assert.equal(res.status, 404);
 });

@@ -44,11 +44,32 @@ export async function onRequestGet({ params, env, request }) {
 
   if (!fila) return new Response('No encontrado', { status: 404 });
 
-  return new Response(fila.bytes, {
+  // D1 devuelve los BLOB como Array de números, no como ArrayBuffer. Un
+  // Array no es un cuerpo válido para Response: Workers no se queja, pero
+  // manda el cuerpo vacío. El resultado era un 200 con las cabeceras
+  // perfectas y cero bytes, así que ninguna foto se veía y en el navegador
+  // quedaba una imagen rota. Hay que envolverlo sí o sí.
+  const cuerpo = cuerpoDeBytes(fila.bytes);
+  if (!cuerpo) return new Response('No encontrado', { status: 404 });
+
+  return new Response(cuerpo, {
     headers: {
       'content-type': fila.tipo,
+      'content-length': String(cuerpo.byteLength),
       'cache-control': UN_ANIO,
       etag,
     },
   });
+}
+
+// Se aceptan las dos formas porque no está garantizado cuál devuelve D1:
+// hoy es Array, pero la documentación habla de ArrayBuffer y conviene que
+// un cambio de su lado no vuelva a vaciar las fotos en silencio.
+export function cuerpoDeBytes(bytes) {
+  if (!bytes) return null;
+  if (bytes instanceof Uint8Array) return bytes;
+  if (bytes instanceof ArrayBuffer) return new Uint8Array(bytes);
+  if (ArrayBuffer.isView(bytes)) return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (Array.isArray(bytes)) return bytes.length ? Uint8Array.from(bytes) : null;
+  return null;
 }
