@@ -215,6 +215,51 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 .fila-precio{ font-family:'IBM Plex Mono', monospace; font-size:.875rem; color:var(--brand); }
 .chevron{ width:18px; height:18px; color:var(--text-3); flex-shrink:0; }
 
+/* Link para ver la página publicada. Área de tap de 44px aunque el
+   texto sea chico. */
+.ver-pagina{
+  display:flex; align-items:center; justify-content:center; gap:var(--s2);
+  min-height:44px; margin:calc(var(--s3) * -1) 0 var(--s5);
+  color:var(--brand); text-decoration:none;
+  font-size:.9375rem; font-weight:500;
+  border-radius:var(--r-sm);
+}
+.ver-pagina svg{ width:16px; height:16px; }
+.ver-pagina:hover{ text-decoration:underline; }
+
+/* --- Cambiar el orden --- */
+.barra-orden{
+  display:flex; align-items:center; gap:var(--s3);
+  flex-wrap:wrap; margin-bottom:var(--s3);
+}
+.orden-texto{ flex:1; margin:0; font-size:.875rem; color:var(--text-2); }
+.btn-orden{
+  min-height:44px; padding:0 var(--s4); margin-left:auto;
+  background:var(--surface); color:var(--brand);
+  border:1px solid var(--border-strong); border-radius:var(--r-full);
+  font:inherit; font-size:.9375rem; font-weight:500; cursor:pointer;
+  transition:background .15s var(--curva);
+}
+.btn-orden:hover{ background:var(--surface-2); }
+.btn-orden[data-activo="true"]{
+  background:var(--brand); color:var(--surface); border-color:var(--brand);
+}
+.fila-orden{
+  display:flex; align-items:center; gap:var(--s3);
+  min-height:60px; padding:var(--s3) var(--s4);
+}
+.fila-orden + .fila-orden{ box-shadow:inset 0 1px 0 var(--border); }
+.flechas{ display:flex; gap:var(--s2); flex-shrink:0; }
+.flecha{
+  width:44px; height:44px; display:grid; place-items:center;
+  background:var(--surface-2); color:var(--brand);
+  border:1px solid var(--border); border-radius:var(--r-sm);
+  cursor:pointer; transition:background .15s var(--curva);
+}
+.flecha svg{ width:20px; height:20px; }
+.flecha:hover:not(:disabled){ background:var(--border); }
+.flecha:disabled{ opacity:.35; cursor:default; }
+
 .mini{
   width:48px; height:48px; flex-shrink:0; border-radius:10px;
   background:var(--surface-2); object-fit:cover;
@@ -483,6 +528,14 @@ img.mini{ display:block; }
       Agregar un producto
     </button>
 
+    <!-- Para ver cómo le quedó sin tener que escribir la dirección a
+         mano. Es un link discreto a propósito: el botón de arriba sigue
+         siendo la única acción principal de la pantalla. -->
+    <a class="ver-pagina" id="ver-pagina" href="/" target="_blank" rel="noopener">
+      Ver mi página
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+    </a>
+
     <div class="segmentos" role="tablist" aria-label="Qué parte de la página">
       <button class="segmento" role="tab" data-seccion="novedades" aria-selected="true">Novedades</button>
       <button class="segmento" role="tab" data-seccion="menu" aria-selected="false">Catálogo completo</button>
@@ -494,6 +547,13 @@ img.mini{ display:block; }
     </div>
 
     <div class="filtros" id="filtros" role="group" aria-label="Filtrar por estado"></div>
+
+    <!-- Solo aparece adentro de un grupo y con dos productos o más:
+         en la pantalla de grupos no hay nada que ordenar. -->
+    <div class="barra-orden" id="barra-orden" hidden>
+      <p class="orden-texto" id="orden-texto" hidden>Movelos con las flechas. Se guarda solo.</p>
+      <button class="btn-orden" id="btn-ordenar">Cambiar el orden</button>
+    </div>
 
     <div id="contenido" class="cargando">Cargando…</div>
   </main>
@@ -622,6 +682,7 @@ img.mini{ display:block; }
     editando: null,
     busqueda: '',
     filtro: 'todos',   // todos | publicados | ocultos
+    ordenando: false,  // modo flechas para cambiar el orden
     dev: false,        // entró por la puerta de desarrollo, sin Access
     cargando: true,
   };
@@ -633,6 +694,8 @@ img.mini{ display:block; }
   const ICONO = {
     chevron: '<path d="M9 6l6 6-6 6"/>',
     foto: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 15l-5-5L5 19"/>',
+    arriba: '<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',
+    abajo: '<path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/>',
   };
   /** Dos letras para el circulo cuando el producto no tiene foto. */
   const iniciales = (nombre) => String(nombre || '?')
@@ -758,6 +821,17 @@ img.mini{ display:block; }
     const bastantes = deSeccion().length >= MINIMO_BUSCADOR;
     $('#buscador').hidden = estado.cargando || (!bastantes && !estado.busqueda);
 
+    // Ordenar solo tiene sentido adentro de un grupo, con dos productos
+    // o más y sin estar buscando: en la lista de resultados el orden lo
+    // decide la búsqueda, no ella.
+    const puedeOrdenar = !estado.cargando && !!estado.categoria && !enBusqueda
+      && porCategoria(estado.categoria).length > 1;
+    if (!puedeOrdenar) estado.ordenando = false;
+    $('#barra-orden').hidden = !puedeOrdenar;
+    $('#orden-texto').hidden = !estado.ordenando;
+    $('#btn-ordenar').textContent = estado.ordenando ? 'Listo' : 'Cambiar el orden';
+    $('#btn-ordenar').dataset.activo = String(estado.ordenando);
+
     if (estado.cargando) {
       cont.className = 'cargando';
       cont.textContent = 'Cargando…';
@@ -826,6 +900,10 @@ img.mini{ display:block; }
       return;
     }
     cont.className = '';
+    // Modo "cambiar el orden": en vez de abrir el producto, cada fila
+    // muestra dos flechas. Es un modo aparte y no botones siempre
+    // visibles para que la lista de todos los días quede limpia.
+    if (estado.ordenando) return dibujarOrdenables(cont, lista);
     cont.innerHTML = `<div class="grupo">${lista.map((p) => {
       const marca = `<div class="iniciales" aria-hidden="true">${esc(iniciales(p.nombre))}</div>`;
       const mini = p.imagen
@@ -850,6 +928,73 @@ img.mini{ display:block; }
   }
 
   // ============================================================
+  // Cambiar el orden
+  //
+  // La base siempre tuvo la columna `orden`, pero desde el panel solo se
+  // podía tocar escribiendo un número en "Más opciones": nadie iba a
+  // usar eso. Acá se mueve con dos flechas y se ve el resultado al toque.
+  // ============================================================
+  function dibujarOrdenables(cont, lista) {
+    cont.innerHTML = `<div class="grupo">${lista.map((p, i) => `
+      <div class="fila-orden">
+        <span class="fila-cuerpo">
+          <span class="fila-titulo">${esc(p.nombre)}</span>
+          ${p.activo ? '' : '<span class="marca-oculto">No se ve</span>'}
+        </span>
+        <span class="flechas">
+          <button class="flecha" data-mover="subir" data-id="${esc(p.id)}"
+                  aria-label="Subir ${esc(p.nombre)}"${i === 0 ? ' disabled' : ''}>
+            ${svg('arriba', 2.2)}
+          </button>
+          <button class="flecha" data-mover="bajar" data-id="${esc(p.id)}"
+                  aria-label="Bajar ${esc(p.nombre)}"${i === lista.length - 1 ? ' disabled' : ''}>
+            ${svg('abajo', 2.2)}
+          </button>
+        </span>
+      </div>`).join('')}</div>`;
+  }
+
+  // Se renumera la lista entera y se guarda solo lo que cambió. Hace
+  // falta porque los productos pueden tener todos orden 0: intercambiar
+  // dos ceros no movería nada.
+  async function mover(id, hacia) {
+    const lista = estado.categoria
+      ? porCategoria(estado.categoria)
+      : ordenar(filtrar(deSeccion()));
+    const i = lista.findIndex((p) => p.id === id);
+    const j = hacia === 'subir' ? i - 1 : i + 1;
+    if (i < 0 || j < 0 || j >= lista.length) return;
+
+    const nueva = lista.slice();
+    [nueva[i], nueva[j]] = [nueva[j], nueva[i]];
+
+    const cambios = nueva
+      .map((p, k) => ({ p, k }))
+      .filter(({ p, k }) => (p.orden ?? 0) !== k);
+
+    // Se pinta primero con el orden nuevo: la flecha responde en el acto
+    // y no parece que no hubiera pasado nada.
+    for (const { p, k } of cambios) {
+      const local = estado.productos.find((x) => x.id === p.id);
+      if (local) local.orden = k;
+    }
+    dibujar();
+
+    try {
+      for (const { p, k } of cambios) {
+        await api(`/api/productos/${encodeURIComponent(p.id)}`, {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ orden: k }),
+        });
+      }
+    } catch (e) {
+      avisar(e.message, 'error');
+      await cargar();   // si falló, que se vea el orden real y no el de mentira
+    }
+  }
+
+  // ============================================================
   // Ficha
   // ============================================================
   function categoriasConocidas() {
@@ -859,10 +1004,17 @@ img.mini{ display:block; }
   function llenarSelector(elegida) {
     const cats = categoriasConocidas();
     const sel = $('#f-categoria');
+    // Sin grupo decidido, el selector arranca sin elegir y la obliga a
+    // tocarlo. Antes se quedaba con el primero de la lista por orden
+    // alfabético, así que un producto cargado sin mirar ese campo se
+    // archivaba solo en un grupo que ella nunca eligió, y después no lo
+    // encontraba donde lo iba a buscar.
+    const sinDecidir = !elegida && cats.length > 0;
     sel.innerHTML = [
+      sinDecidir ? '<option value="" selected>Elegí un grupo…</option>' : '',
       ...cats.map((c) => `<option value="${esc(c)}"${c === elegida ? ' selected' : ''}>${esc(c)}</option>`),
       `<option value="${NUEVA}">➕ Crear un grupo nuevo…</option>`,
-    ].join('');
+    ].filter(Boolean).join('');
     // Sin categorías todavía, la única salida es crear una.
     if (!cats.length) sel.value = NUEVA;
     mostrarCampoNuevo();
@@ -1085,6 +1237,16 @@ img.mini{ display:block; }
     boton.textContent = 'Guardando…';
     errorEnFicha(null);
 
+    // El servidor también lo valida, pero avisar acá le ahorra el viaje
+    // y le deja el foco en la lista que tiene que tocar.
+    if (!categoriaElegida().trim()) {
+      errorEnFicha('Falta elegir en qué grupo va. Es la lista que está abajo del precio.');
+      $('#f-categoria').focus();
+      boton.disabled = false;
+      boton.textContent = 'Guardar';
+      return;
+    }
+
     const orden = Number(String($('#f-orden').value).trim() || 0);
     const cuerpo = {
       seccion: estado.seccion,
@@ -1111,7 +1273,11 @@ img.mini{ display:block; }
       if (cuerpo.categoria) estado.categoria = cuerpo.categoria;
       cerrarFicha({ forzar: true });
       await cargar();
-      avisar(id ? 'Listo, se guardó.' : 'Listo, se agregó.', 'ok');
+      // Se avisa la demora porque la lista pública se cachea un minuto:
+      // si mira enseguida y no ve el cambio, va a pensar que no funcionó
+      // y lo va a cargar de nuevo.
+      avisar(`${id ? 'Listo, se guardó.' : 'Listo, se agregó.'} ` +
+             'En la página puede tardar un minuto en verse.', 'ok');
     } catch (e) {
       errorEnFicha(e.message, e.detalles);
     } finally {
@@ -1154,7 +1320,17 @@ img.mini{ display:block; }
     });
   });
 
+  $('#btn-ordenar').addEventListener('click', () => {
+    estado.ordenando = !estado.ordenando;
+    dibujar();
+  });
+
   $('#contenido').addEventListener('click', (e) => {
+    const flecha = e.target.closest('[data-mover]');
+    if (flecha) {
+      mover(flecha.dataset.id, flecha.dataset.mover);
+      return;
+    }
     const fila = e.target.closest('.fila');
     if (!fila) return;
     if (fila.dataset.categoria !== undefined) {

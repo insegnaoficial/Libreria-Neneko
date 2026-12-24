@@ -450,3 +450,62 @@ test('el achicado respeta la orientacion que trae la foto', () => {
   assert.match(fn, /createImageBitmap\(archivo, \{ imageOrientation: 'from-image' \}\)/,
     'se decodifica sin pedir la orientación del EXIF: las verticales van a salir acostadas');
 });
+
+test('el selector de grupo arranca sin elegir cuando no hay uno decidido', () => {
+  // Antes se quedaba con el primero de la lista por orden alfabético.
+  // Un producto cargado sin mirar ese campo se archivaba solo en un
+  // grupo que ella nunca eligió, y después no lo encontraba.
+  const fn = html.match(/function llenarSelector\(elegida\) \{[\s\S]*?\n  \}/)[0];
+  assert.match(fn, /sinDecidir/, 'no contempla el caso de no tener grupo decidido');
+  assert.match(fn, /<option value="" selected>/,
+    'falta la opción vacía que la obliga a elegir');
+});
+
+test('guardar sin grupo avisa antes de ir al servidor', () => {
+  const fn = html.match(/async function guardar\(\) \{[\s\S]*?\n  \}/)[0];
+  assert.match(fn, /if \(!categoriaElegida\(\)\.trim\(\)\)/,
+    'no se valida el grupo en el panel');
+  const aviso = fn.match(/errorEnFicha\('([^']*grupo[^']*)'\)/);
+  assert.ok(aviso, 'el aviso no nombra el grupo');
+  assert.ok(aviso[1].length > 20, `aviso demasiado escueto: "${aviso[1]}"`);
+});
+
+test('el panel tiene un link para ver la página publicada', () => {
+  // Sin esto tendría que escribir la dirección a mano para comprobar
+  // que su cambio salió.
+  assert.match(html, /id="ver-pagina"[^>]*href="\/"/, 'falta el link a la página');
+  assert.match(html, /id="ver-pagina"[^>]*target="_blank"/,
+    'tiene que abrirse aparte para no perder lo que estaba haciendo');
+  assert.match(html, /id="ver-pagina"[^>]*rel="noopener"/, 'falta rel="noopener"');
+});
+
+test('al guardar se avisa que la página tarda en reflejarlo', () => {
+  // La lista pública se cachea un minuto. Si mira enseguida y no ve el
+  // cambio, lo va a cargar de nuevo pensando que falló.
+  const fn = html.match(/async function guardar\(\) \{[\s\S]*?\n  \}/)[0];
+  assert.match(fn, /tardar un minuto/, 'el aviso de guardado no menciona la demora');
+});
+
+test('el modo de reordenar deja las flechas de los extremos apagadas', () => {
+  // Una flecha que no hace nada al tocarla es peor que una apagada.
+  const fn = html.match(/function dibujarOrdenables\(cont, lista\) \{[\s\S]*?\n  \}/)[0];
+  assert.match(fn, /i === 0 \? ' disabled' : ''/, 'el primero puede subir');
+  assert.match(fn, /i === lista\.length - 1 \? ' disabled' : ''/, 'el último puede bajar');
+  assert.match(fn, /aria-label="Subir /, 'las flechas no tienen nombre para lector de pantalla');
+  assert.match(fn, /aria-label="Bajar /, 'las flechas no tienen nombre para lector de pantalla');
+});
+
+test('mover renumera la lista en vez de intercambiar dos ordenes', () => {
+  // Los productos pueden tener todos orden 0: intercambiar dos ceros no
+  // movería nada. Por eso se renumera y se guarda solo lo que cambió.
+  const fn = html.match(/async function mover\(id, hacia\) \{[\s\S]*?\n  \}/)[0];
+  assert.match(fn, /\(p\.orden \?\? 0\) !== k/, 'no se renumera por posición');
+  assert.match(fn, /await cargar\(\)/, 'si falla el guardado no se vuelve al orden real');
+});
+
+test('las flechas llegan al area de tap minima', () => {
+  const css = html.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/\/\*[\s\S]*?\*\//g, '');
+  const regla = css.match(/\.flecha\{[^}]*\}/)[0];
+  assert.match(regla, /width:44px/, `la flecha no mide 44px de ancho: ${regla}`);
+  assert.match(regla, /height:44px/, `la flecha no mide 44px de alto: ${regla}`);
+});
