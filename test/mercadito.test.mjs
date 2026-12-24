@@ -307,3 +307,46 @@ test('el theme-color del HTML arranca navy, como el navbar', () => {
   const inicial = html.match(/<meta name="theme-color" content="([^"]+)"/)[1];
   assert.equal(inicial, '#243C54');
 });
+
+// ------------------------------------------------------------
+// Qué cuenta como "este producto tiene foto"
+//
+// Esto existe por un bug que estuvo vivo todo el tiempo que el panel
+// llevó andando: la condición era `p.imagen.startsWith('http')`, escrita
+// cuando las fotos vivían todas en un hosting de afuera. El panel guarda
+// las que sube la dueña en la misma base y las sirve desde `/img/<clave>`,
+// así que ninguna de esas se mostró nunca: la tarjeta caía al dibujito,
+// sin error en la consola y sin imagen rota. Se descubrió recién al pasar
+// las 16 fotos del catálogo a la base y ver que desaparecían todas juntas.
+// ------------------------------------------------------------
+
+test('una foto guardada en la base se muestra en la tarjeta', async () => {
+  const { html } = await correrConApi([
+    prod('Utiles', 'Cuaderno A4', '$ 900', { imagen: '/img/abc-123.jpg' }),
+  ]);
+  assert.match(html, /<img[^>]+src="\/img\/abc-123\.jpg"/,
+    'la foto de la base tiene que salir como <img>, no como dibujito');
+});
+
+test('una foto en un hosting de afuera se sigue mostrando', async () => {
+  // El catálogo viejo tenía URLs completas y no se pueden romper.
+  const { html } = await correrConApi([
+    prod('Utiles', 'Bic', '$ 100', { imagen: 'https://ejemplo.com/bic.png' }),
+  ]);
+  assert.match(html, /<img[^>]+src="https:\/\/ejemplo\.com\/bic\.png"/);
+});
+
+test('un producto sin foto cae al dibujito', async () => {
+  const { html } = await correrConApi([prod('Utiles', 'Goma', '$ 50')]);
+  assert.ok(!/<img[\s>]/.test(html), 'sin foto no tiene que haber <img>');
+});
+
+test('una ruta que no es de fotos no se mete en un <img>', async () => {
+  // El valor sale de la base: una ruta cualquiera no tiene por qué ser
+  // una imagen, y `//evil.com` es un host de afuera disfrazado de ruta
+  // relativa. Los dos tienen que caer al dibujito.
+  for (const imagen of ['//evil.com/x.png', '/etc/passwd', 'javascript:alert(1)']) {
+    const { html } = await correrConApi([prod('Utiles', 'X', '$ 1', { imagen })]);
+    assert.ok(!/<img[\s>]/.test(html), `no debería mostrar <img> para ${imagen}`);
+  }
+});

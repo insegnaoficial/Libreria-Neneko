@@ -3171,6 +3171,24 @@ body[data-category-view="true"] section{
   const sinAcentos = s => String(s ?? '').toLowerCase()
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
+  // ¿El producto trae una foto que se pueda mostrar?
+  //
+  // Antes esto era `p.imagen.startsWith('http')`, escrito cuando las
+  // fotos vivían todas en un hosting de afuera. El panel guarda las que
+  // sube la dueña en la misma base y las sirve desde `/img/<clave>`:
+  // con la condición vieja ninguna de esas se mostraba nunca, la
+  // tarjeta caía al dibujito y no había forma de darse cuenta.
+  //
+  // Se acepta `/img/` y nada más de lo que empiece con `/`: el valor
+  // viene de la base y una ruta cualquiera no tiene por qué ser una
+  // imagen. `//evil.com` tampoco entra, que es un host de afuera
+  // disfrazado de ruta relativa.
+  const tieneFoto = (p) => {
+    const src = p && p.imagen ? String(p.imagen) : '';
+    return src.startsWith('http://') || src.startsWith('https://')
+        || src.startsWith('/img/');
+  };
+
   function iconoDe(nombre){
     const n = sinAcentos(nombre);
     const regla = REGLAS_ICONO.find(([re]) => re.test(n));
@@ -3214,13 +3232,13 @@ body[data-category-view="true"] section{
         const detalle = p.detalle
           ? `<p class="product-detalle">${esc(p.detalle)}</p>` : '';
 
-        const toneClass = (p.imagen && p.imagen.startsWith('http')) ? '' : ` tone-${tone}`;
+        const toneClass = tieneFoto(p) ? '' : ` tone-${tone}`;
 
         // Preload primeras 8 tarjetas, lazy load el resto
         const shouldPreload = globalCardIndex < 8;
         const loading = shouldPreload ? '' : 'loading="lazy"';
 
-        const thumbContent = (p.imagen && p.imagen.startsWith('http'))
+        const thumbContent = tieneFoto(p)
           ? `<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" data-loading="true" ${loading} referrerpolicy="no-referrer" onload="this.dataset.loading='false';this.closest('.product-thumb').dataset.loading='false'" onerror="this.dataset.loading='false';this.closest('.product-thumb').dataset.loading='false'">`
           : iconoDe(p.nombre);
 
@@ -3231,7 +3249,7 @@ body[data-category-view="true"] section{
           .join(' ');
         const searchText = normalize(`${p.nombre} ${p.detalle || ''} ${categoria} ${keywordsList}`);
 
-        const thumb = `<div class="product-thumb${toneClass}" data-loading="${p.imagen && p.imagen.startsWith('http') ? 'true' : 'false'}">${thumbContent}</div>`;
+        const thumb = `<div class="product-thumb${toneClass}" data-loading="${tieneFoto(p) ? 'true' : 'false'}">${thumbContent}</div>`;
         globalCardIndex++;
 
         const waIcon = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -3313,13 +3331,13 @@ body[data-category-view="true"] section{
         const detalle = p.detalle
           ? `<p class="product-detalle">${esc(p.detalle)}</p>` : '';
 
-        const toneClass = (p.imagen && p.imagen.startsWith('http')) ? '' : ` tone-${tone}`;
+        const toneClass = tieneFoto(p) ? '' : ` tone-${tone}`;
 
         // Preload first 8 cards in category view, lazy load the rest
         const shouldPreload = p.index < 8;
         const loading = shouldPreload ? '' : 'loading="lazy"';
 
-        const thumbContent = (p.imagen && p.imagen.startsWith('http'))
+        const thumbContent = tieneFoto(p)
           ? `<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" data-loading="true" ${loading} referrerpolicy="no-referrer" onload="this.dataset.loading='false';this.closest('.product-thumb').dataset.loading='false'" onerror="this.dataset.loading='false';this.closest('.product-thumb').dataset.loading='false'">`
           : iconoDe(p.nombre);
 
@@ -3330,7 +3348,7 @@ body[data-category-view="true"] section{
           .join(' ');
         const searchText = normalize(`${p.nombre} ${p.detalle || ''} ${categoryName} ${keywordsList}`);
 
-        const thumb = `<div class="product-thumb${toneClass}" data-loading="${p.imagen && p.imagen.startsWith('http') ? 'true' : 'false'}">${thumbContent}</div>`;
+        const thumb = `<div class="product-thumb${toneClass}" data-loading="${tieneFoto(p) ? 'true' : 'false'}">${thumbContent}</div>`;
 
         const waIcon = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
