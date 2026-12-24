@@ -52,15 +52,19 @@ el panel sin pedir identificación, cosa que solo funciona desde localhost
 Las imágenes de los productos las sube la dueña desde el panel (`src/admin.html`) y se
 guardan en la misma base (D1), en la tabla `imagenes`. Para mantener la página rápida:
 
-- **Tamaño máximo por imagen: 500 KB.** Las imágenes más grandes ralentizan la carga,
-  especialmente en móvil con conexión 3G/4G. **El panel y el Worker rechazan las que pasan
-  ese límite**, así que no es una recomendación: si hace falta subir una foto más grande,
-  hay que reducir resolución o comprimirla en un editor antes.
-- **Formato preferido: JPEG.** PNG funciona pero es más pesado para fotos; WebP es ideal pero
-  no todos los navegadores lo soportan todavía.
-- **Resolución mínima: 200×200 px.** Menos que eso se pixela; 400×400 es suficiente para casi
-  todos los casos. No usar imágenes de 3000×3000 px: se reducen a 200×200 en la tarjeta y el
-  peso extra es al pedo.
+- **El panel achica la foto solo, antes de subirla.** La dueña elige la que sacó con el
+  celular y listo: `achicarFoto()` en `admin.html` la baja a 900 px de lado largo y la
+  recomprime en JPEG hasta entrar, respetando la orientación del EXIF. Medido con una foto
+  de 4032×3024 y 11,2 MB: queda en 900×675 y 291 KB.
+- **Tamaño máximo por imagen: 500 KB.** Lo sigue validando el Worker, y el panel también
+  antes de subir. El achicado automático es comodidad; **el límite es la defensa y no se
+  toca**. Si una foto no se puede achicar (un HEIC que el navegador no abre, un archivo
+  roto) se sube tal cual y la rechaza el servidor con el mismo mensaje de siempre.
+- **Formato preferido: JPEG.** Es a lo que convierte el achicado. PNG entra, pero si tiene
+  transparencia se aplana sobre blanco, porque el JPEG no tiene canal alfa.
+- **Resolución mínima: 200×200 px.** Menos que eso se pixela. El achicado nunca baja de ahí
+  el lado corto, ni para entrar en el límite de peso: si lo hiciera, el servidor la
+  rechazaría igual y la dueña no entendería por qué.
 - **Lazy loading:** Ya está configurado automáticamente (`loading="lazy"` y `IntersectionObserver`).
   Cada tarjeta se carga solo cuando entra en pantalla.
 - **Aspect ratio:** Las tarjetas son cuadradas (1:1) por diseño. Si la imagen es rectangular,

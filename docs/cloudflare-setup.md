@@ -51,8 +51,8 @@ R2 es el almacenamiento de archivos de Cloudflare y sería el lugar natural para
 activarse, aunque después no cobre nada dentro del tier gratuito.
 
 Guardarlas en D1 evita eso del todo. Entran holgadas: D1 admite hasta 2 MB por fila, el
-panel rechaza cualquier foto de más de 500 KB, y en los 500 MB de una base entran más de
-mil fotos.
+panel achica cada foto antes de subirla y rechaza cualquiera que supere los 500 KB, y en
+los 500 MB de una base entran más de mil fotos.
 
 ### La única pieza que pide datos de pago
 

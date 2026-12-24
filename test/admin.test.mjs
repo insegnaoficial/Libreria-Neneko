@@ -338,3 +338,115 @@ test('los botones del tutorial quedan dentro de la pantalla', () => {
     }
   }
 });
+
+// ------------------------------------------------------------------
+// Achicado de fotos
+//
+// Se ejecuta la función de verdad con un canvas y un decodificador de
+// mentira. Lo que se afirma es la decisión: cuánto achica, qué deja en
+// paz y qué hace cuando no puede.
+// ------------------------------------------------------------------
+const achicador = (() => {
+  const consts = html.match(/const MAX_BYTES = [\s\S]*?const CALIDADES = \[[^\]]*\];/)[0];
+  const aBlob = html.match(/const aBlob = [\s\S]*?;\n/)[0];
+  const nombreJpg = html.match(/const nombreJpg = [\s\S]*?;\n/)[0];
+  const fn = html.match(/async function achicarFoto\(archivo\) \{[\s\S]*?\n  \}/)[0];
+
+  return ({ ancho, alto, peso, bytesPorPixel = 0.12, decodifica = true }) => {
+    const dibujado = [];
+    const ambito = {
+      createImageBitmap: async () => {
+        if (!decodifica) throw new Error('no se puede abrir');
+        return { width: ancho, height: alto, close() {} };
+      },
+      document: {
+        createElement: () => ({
+          width: 0, height: 0,
+          getContext: () => ({ fillRect() {}, drawImage() {}, fillStyle: '' }),
+          toBlob(listo, tipo, calidad) {
+            dibujado.push({ ancho: this.width, alto: this.height, calidad });
+            // Tamaño verosímil: proporcional a los píxeles y a la calidad.
+            listo({ size: Math.round(this.width * this.height * bytesPorPixel * calidad) });
+          },
+        }),
+      },
+      File: class { constructor(partes, nombre, op) {
+        this.size = partes[0].size; this.name = nombre; this.type = op.type; } },
+    };
+    const correr = new Function(...Object.keys(ambito),
+      `${consts}\n${aBlob}\n${nombreJpg}\n${fn}\nreturn achicarFoto;`)(...Object.values(ambito));
+    return correr({ size: peso, name: 'IMG_2024.HEIC' }).then((r) => ({ r, dibujado }));
+  };
+})();
+
+test('una foto de celular se achica sola hasta entrar', async () => {
+  // El caso real: 4032×3024 y 11 MB es lo que sale de cualquier celular
+  // y el maximo son 500 KB. Sin esto, el panel se las rechazaba todas.
+  const { r, dibujado } = await achicador({ ancho: 4032, alto: 3024, peso: 11.2 * 1024 * 1024 });
+  assert.ok(r.size <= 500 * 1024, `quedo en ${Math.round(r.size / 1024)} KB, no entra`);
+  assert.equal(r.type, 'image/jpeg');
+  assert.equal(r.name, 'IMG_2024.jpg', 'tiene que quedar con nombre .jpg');
+  assert.equal(dibujado[0].ancho, 900, 'el lado largo tiene que bajar a 900');
+  assert.equal(dibujado[0].alto, 675, 'tiene que mantener la proporcion');
+});
+
+test('una foto vertical no se acuesta al achicarse', async () => {
+  const { dibujado } = await achicador({ ancho: 3024, alto: 4032, peso: 11.2 * 1024 * 1024 });
+  assert.ok(dibujado[0].alto > dibujado[0].ancho,
+    `quedo ${dibujado[0].ancho}×${dibujado[0].alto}: se acosto`);
+});
+
+test('una foto que ya estaba bien no se recomprime', async () => {
+  // Recomprimir lo que ya entraba solo le saca calidad sin ganar nada.
+  const original = 180 * 1024;
+  const { r, dibujado } = await achicador({ ancho: 600, alto: 600, peso: original });
+  assert.equal(r.size, original, 'la toco cuando no hacia falta');
+  assert.equal(dibujado.length, 0, 'la dibujo en un canvas sin necesidad');
+});
+
+test('el lado corto nunca baja del minimo que pide el servidor', async () => {
+  // Si para entrar hubiera que achicarla por debajo de 200px, el
+  // servidor la rechazaria igual y ella no entenderia por que.
+  const { dibujado } = await achicador({
+    ancho: 6000, alto: 300, peso: 9 * 1024 * 1024, bytesPorPixel: 4,
+  });
+  for (const d of dibujado) {
+    assert.ok(Math.min(d.ancho, d.alto) >= 200,
+      `dibujo ${d.ancho}×${d.alto}: el lado corto quedo abajo de 200`);
+  }
+});
+
+test('una foto mas chica que el minimo se deja intacta', async () => {
+  // Para que el aviso diga su medida real y no la de un recorte nuestro.
+  const { r, dibujado } = await achicador({ ancho: 150, alto: 150, peso: 20 * 1024 });
+  assert.equal(r.size, 20 * 1024);
+  assert.equal(dibujado.length, 0);
+});
+
+test('si el navegador no puede abrir la foto, la sube igual', async () => {
+  // Un HEIC que Safari no convirtio, un archivo roto. Que conteste el
+  // servidor, que valida igual, en vez de romperse acá.
+  const { r } = await achicador({ ancho: 0, alto: 0, peso: 8 * 1024 * 1024, decodifica: false });
+  assert.equal(r.size, 8 * 1024 * 1024, 'se tiene que devolver el original tal cual');
+});
+
+test('el objetivo del achicado deja margen contra el limite del servidor', () => {
+  const max = Number(html.match(/const MAX_BYTES = (\d+) \* 1024/)[1]);
+  const obj = Number(html.match(/const OBJETIVO = (\d+) \* 1024/)[1]);
+  assert.ok(obj < max, `el objetivo (${obj} KB) tiene que ser menor que el maximo (${max} KB)`);
+});
+
+test('el achicado respeta la orientacion que trae la foto', () => {
+  // Las fotos de celular vienen derechas pero con una marca EXIF que
+  // dice cómo rotarlas. Sin imageOrientation, createImageBitmap la
+  // ignora y las verticales se suben acostadas.
+  //
+  // Esto se afirma sobre el código y no ejecutando, a diferencia de los
+  // tests de acá arriba: hacen falta los bytes de una foto real con su
+  // EXIF para que la diferencia se note, y el canvas de mentira no la
+  // puede mostrar. El test de la foto vertical comprueba la proporción,
+  // no esto.
+  const fn = html.match(/async function achicarFoto\(archivo\) \{[\s\S]*?\n  \}/)[0];
+  assert.match(fn, /createImageBitmap\(archivo, \{ imageOrientation: 'from-image' \}\)/,
+    'se decodifica sin pedir la orientación del EXIF: las verticales van a salir acostadas');
+});

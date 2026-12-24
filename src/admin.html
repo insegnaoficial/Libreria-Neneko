@@ -538,7 +538,8 @@ img.mini{ display:block; }
 
     <div class="campo">
       <label>Foto</label>
-      <p class="ayuda">Cuadrada queda mejor. Si no ponés, se ve un dibujito.</p>
+      <p class="ayuda">Cuadrada queda mejor. Sacala con el celular tranquila, que se
+        achica sola. Si no ponés, se ve un dibujito.</p>
       <div class="foto-zona">
         <img class="foto-previa" id="f-previa" alt="" hidden>
         <div class="foto-vacia" id="f-sin-foto">
@@ -960,12 +961,22 @@ img.mini{ display:block; }
   // ============================================================
   // Foto
   //
-  // El Worker también valida, pero chequear acá primero le ahorra subir
-  // medio megabyte por red de celular para que recién entonces le digan
-  // que no. El mensaje es el mismo en los dos lados.
+  // La foto se achica acá, en el navegador, antes de subirla. Sin esto
+  // la función no le servía a nadie: una foto sacada con el celular
+  // pesa entre 2 y 6 MB y el máximo son 500 KB, así que el panel se las
+  // rechazaba casi todas y el aviso le decía "achicala" sin decirle
+  // cómo. Ahora elige la foto y ya está.
+  //
+  // El Worker igual valida peso, tipo y medidas: esto es comodidad, no
+  // la defensa. Si el navegador no puede abrir la imagen —un HEIC de
+  // iPhone que Safari no convirtió, un archivo roto— se sube tal cual y
+  // contesta el servidor con el mismo mensaje de siempre.
   // ============================================================
   const MAX_BYTES = 500 * 1024;
   const MIN_LADO = 200;
+  const MAX_LADO = 900;          // la tarjeta mide 200px: 900 alcanza hasta en pantallas retina
+  const OBJETIVO = 440 * 1024;   // margen contra MAX_BYTES, por si el servidor cuenta distinto
+  const CALIDADES = [0.85, 0.75, 0.65, 0.55, 0.45];
 
   async function medir(archivo) {
     try {
@@ -976,20 +987,86 @@ img.mini{ display:block; }
     } catch { return null; }
   }
 
-  async function subirFoto(archivo) {
-    if (archivo.size > MAX_BYTES) {
-      throw new Error(
-        `La foto pesa ${Math.round(archivo.size / 1024)} KB y el máximo es 500 KB. ` +
-        'Sacale calidad o achicala antes de subirla: una foto muy pesada hace que ' +
-        'la página tarde en cargar en el celular.');
+  const aBlob = (lienzo, calidad) =>
+    new Promise((listo) => lienzo.toBlob(listo, 'image/jpeg', calidad));
+
+  const nombreJpg = (nombre) =>
+    `${String(nombre || 'foto').replace(/\.[^.]+$/, '') || 'foto'}.jpg`;
+
+  async function achicarFoto(archivo) {
+    let bitmap;
+    try {
+      // from-image respeta el EXIF: sin eso las fotos verticales de
+      // celular se suben acostadas.
+      bitmap = await createImageBitmap(archivo, { imageOrientation: 'from-image' });
+    } catch { return archivo; }
+
+    const { width: w, height: h } = bitmap;
+    const soltar = () => bitmap.close?.();
+
+    // Más chica que el mínimo: se deja como está para que el aviso diga
+    // la medida de verdad y no la de un recorte nuestro.
+    if (w < MIN_LADO || h < MIN_LADO) { soltar(); return archivo; }
+
+    // Ya entra y no es enorme: no se toca. Recomprimir algo que estaba
+    // bien solo le saca calidad.
+    if (archivo.size <= OBJETIVO && Math.max(w, h) <= MAX_LADO) { soltar(); return archivo; }
+
+    // El lado corto nunca baja del mínimo que pide el servidor.
+    const escalaMinima = MIN_LADO / Math.min(w, h);
+    let escala = Math.max(escalaMinima, Math.min(1, MAX_LADO / Math.max(w, h)));
+    let mejor = null;
+
+    for (let intento = 0; intento < 3; intento++) {
+      const lienzo = document.createElement('canvas');
+      lienzo.width = Math.round(w * escala);
+      lienzo.height = Math.round(h * escala);
+      const ctx = lienzo.getContext('2d');
+      // Los PNG con transparencia se aplanan sobre blanco: el JPEG no
+      // tiene canal alfa y sin esto el fondo sale negro.
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+      ctx.drawImage(bitmap, 0, 0, lienzo.width, lienzo.height);
+
+      for (const calidad of CALIDADES) {
+        const blob = await aBlob(lienzo, calidad);
+        if (!blob) continue;
+        if (!mejor || blob.size < mejor.size) mejor = blob;
+        if (blob.size <= OBJETIVO) {
+          soltar();
+          return new File([blob], nombreJpg(archivo.name), { type: 'image/jpeg' });
+        }
+      }
+      if (escala <= escalaMinima) break;
+      escala = Math.max(escalaMinima, escala * 0.75);
     }
-    const m = await medir(archivo);
+
+    soltar();
+    // No se llegó al objetivo. Igual sirve lo más liviano que salió, si
+    // pesa menos que lo original; si no, que conteste el servidor.
+    return mejor && mejor.size < archivo.size
+      ? new File([mejor], nombreJpg(archivo.name), { type: 'image/jpeg' })
+      : archivo;
+  }
+
+  async function subirFoto(archivo, avisar) {
+    avisar?.('Preparando la foto…');
+    const listo = await achicarFoto(archivo);
+
+    if (listo.size > MAX_BYTES) {
+      throw new Error(
+        `La foto pesa ${Math.round(listo.size / 1024)} KB y el máximo es 500 KB. ` +
+        'Probá con otra: esta no se pudo achicar sola y una foto muy pesada hace ' +
+        'que la página tarde en cargar en el celular.');
+    }
+    const m = await medir(listo);
     if (m && (m.ancho < MIN_LADO || m.alto < MIN_LADO)) {
       throw new Error(`La foto es de ${m.ancho}×${m.alto} y queda pixelada. ` +
         `Tiene que medir al menos ${MIN_LADO}×${MIN_LADO}.`);
     }
+    avisar?.('Subiendo…');
     const form = new FormData();
-    form.set('archivo', archivo);
+    form.set('archivo', listo);
     const { url } = await api('/api/imagenes', { method: 'POST', body: form });
     return url;
   }
@@ -1128,7 +1205,7 @@ img.mini{ display:block; }
     boton.disabled = true;
     boton.textContent = 'Subiendo…';
     errorEnFicha(null);
-    try { ponerFoto(await subirFoto(archivo)); }
+    try { ponerFoto(await subirFoto(archivo, (t) => { boton.textContent = t; })); }
     catch (err) { errorEnFicha(err.message, err.detalles); }
     finally {
       boton.disabled = false;
