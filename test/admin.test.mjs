@@ -681,3 +681,40 @@ test('el color de aviso del resumen es un token', () => {
   assert.match(css, /\[data-tono="aviso"\]\{ background:var\(--aviso\)/,
     'el punto de aviso no usa el token');
 });
+
+test('el Resumen también existe en el celular, y es el mismo botón', () => {
+  // Un solo #btn-resumen: en la computadora sube a la barra lateral y
+  // en el celular baja a un atajo arriba de las solapas. Dos botones
+  // distintos significarían dos estados de "activo" que se
+  // contradicen.
+  assert.equal(html.split('id="btn-resumen"').length - 1, 1,
+    'hay más de un botón de Resumen');
+  for (const hueco of ['hueco-resumen-ancho', 'hueco-resumen-angosto']) {
+    assert.ok(html.includes(`id="${hueco}"`), `falta el hueco ${hueco}`);
+  }
+  // Su casa angosta NO puede estar adentro de la barra lateral, que en
+  // el celular está apagada.
+  const lateral = html.slice(html.indexOf('<aside class="lateral"'), html.indexOf('</aside>'));
+  assert.ok(!lateral.includes('hueco-resumen-angosto'),
+    'el atajo del celular quedó adentro de la barra lateral, que ahí no se muestra');
+});
+
+test('el handler de las solapas no agarra al botón de Resumen', () => {
+  // "Resumen" también es un .segmento. Con el selector suelto
+  // (.segmento a secas) este handler le ponía estado.seccion =
+  // undefined cada vez que se tocaba el resumen.
+  assert.ok(!/querySelectorAll\('\.segmento'\)\.forEach\(\(b\) => \{\s*b\.addEventListener/.test(script),
+    'el handler de secciones tiene que filtrar por [data-seccion]');
+  assert.match(script, /querySelectorAll\('\.segmento\[data-seccion\]'\)\.forEach/,
+    'falta el handler de secciones acotado por data-seccion');
+});
+
+test('al volver a una sección se sale del resumen', () => {
+  // Tiene que pasar DENTRO del handler de la solapa. En un listener
+  // aparte se registraba después y corría una vez ya redibujado, así
+  // que la lista no volvía a aparecer.
+  const h = script.match(/querySelectorAll\('\.segmento\[data-seccion\]'\)\.forEach[\s\S]*?\n  \}\);/);
+  assert.ok(h, 'no encontré el handler de secciones');
+  assert.match(h[0], /estado\.vista = 'productos'/,
+    'tocar una solapa no sale del resumen');
+});

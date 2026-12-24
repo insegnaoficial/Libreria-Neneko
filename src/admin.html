@@ -253,6 +253,26 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 .btn-grupo-nuevo:hover{ border-color:var(--brand); background:var(--surface); }
 .btn-grupo-nuevo svg{ width:18px; height:18px; flex:none; }
 
+/* En el celular el Resumen es un atajo, no una solapa: las solapas
+   dicen qué parte de la página estás editando, y el resumen no es una
+   parte de la página. Tres segmentos tampoco entran: a 390px
+   "Catálogo completo" se parte en dos renglones. */
+.atajos{ display:flex; margin-bottom:var(--s3); }
+.atajos .segmento{
+  flex:none; display:inline-flex; align-items:center; gap:var(--s2);
+  min-height:44px; padding:0 var(--s4);
+  border:1px solid var(--border); border-radius:var(--r-full);
+  background:var(--surface); color:var(--brand);
+  font-size:.9375rem; font-weight:500;
+}
+.atajos .segmento:hover{ background:var(--surface-2); }
+.atajos .segmento[aria-selected="true"]{
+  background:var(--brand); border-color:var(--brand); color:var(--surface);
+}
+/* El hueco del celular se vacía cuando el botón sube a la barra: sin
+   esto queda un renglón de margen en blanco en la computadora. */
+.atajos:empty{ display:none; }
+
 .resumen-cifras{
   display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr));
   gap:var(--s4); margin-bottom:var(--s5);
@@ -783,7 +803,7 @@ img.mini{ display:block; }
     </div>
     <div class="lateral-hueco" id="hueco-buscador"></div>
     <nav class="lateral-nav" aria-label="Secciones del panel">
-      <button class="segmento" id="btn-resumen" type="button">Resumen</button>
+      <span id="hueco-resumen-ancho"></span>
       <p class="lateral-rotulo">La página</p>
       <span id="hueco-secciones"></span>
     </nav>
@@ -833,6 +853,12 @@ img.mini{ display:block; }
       Ver mi página
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
     </a>
+
+    <!-- Casa del botón "Resumen" en el celular. En la computadora se
+         va a la barra lateral: es el mismo botón, movido, no otro. -->
+    <div class="atajos" id="hueco-resumen-angosto">
+      <button class="segmento" id="btn-resumen" type="button">Resumen</button>
+    </div>
 
     <div class="segmentos" role="tablist" aria-label="Qué parte de la página">
       <button class="segmento" role="tab" data-seccion="novedades" aria-selected="true">Novedades</button>
@@ -1177,8 +1203,13 @@ img.mini{ display:block; }
     $('#vista-resumen').hidden = !enResumen;
     $('#contenido').hidden = enResumen;
     $('#btn-resumen').setAttribute('aria-selected', String(enResumen));
-    for (const b of document.querySelectorAll('#hueco-secciones .segmento')) {
-      if (enResumen) b.setAttribute('aria-selected', 'false');
+    // Por data-seccion y no por el hueco de la barra lateral: en el
+    // celular las solapas no viven ahí, y con el selector viejo
+    // quedaba "Novedades" marcada mientras mirabas el resumen.
+    if (enResumen) {
+      for (const b of document.querySelectorAll('.segmento[data-seccion]')) {
+        b.setAttribute('aria-selected', 'false');
+      }
     }
     if (enResumen) {
       $('#encabezado').querySelector('h1').textContent = 'Resumen';
@@ -1967,10 +1998,17 @@ img.mini{ display:block; }
   // ============================================================
   // Eventos
   // ============================================================
-  document.querySelectorAll('.segmento').forEach((b) => {
+  // Ojo con el selector: tiene que ser .segmento[data-seccion].
+  // "Resumen" también es un .segmento y con el selector suelto este
+  // handler le ponía estado.seccion = undefined al tocarlo.
+  document.querySelectorAll('.segmento[data-seccion]').forEach((b) => {
     b.addEventListener('click', () => {
       estado.seccion = b.dataset.seccion;
       estado.categoria = null;
+      // Salir del resumen acá y no en un listener aparte: el otro se
+      // registraba después y corría una vez ya redibujado, así que la
+      // lista no volvía a aparecer.
+      estado.vista = 'productos';
       document.querySelectorAll('.segmento').forEach((o) =>
         o.setAttribute('aria-selected', String(o === b)));
       dibujar();
@@ -2025,10 +2063,6 @@ img.mini{ display:block; }
   $('#btn-guardar').addEventListener('click', guardar);
   $('#btn-borrar').addEventListener('click', borrar);
   $('#form').addEventListener('submit', (e) => { e.preventDefault(); guardar(); });
-  for (const b of document.querySelectorAll('.segmento[data-seccion]')) {
-    b.addEventListener('click', () => { estado.vista = 'productos'; });
-  }
-
   $('#f-categoria').addEventListener('change', () => {
     mostrarCampoNuevo();
     // Los subgrupos dependen del grupo: al cambiarlo, la lista de antes
@@ -2055,29 +2089,47 @@ img.mini{ display:block; }
     if (!lateral) return;
     const ancha = window.matchMedia('(min-width:1024px)');
 
-    // De dónde salió cada uno, para poder devolverlo al achicar.
-    const piezas = ['#buscador', '.segmentos', '#ver-pagina'].map((sel) => {
+    // Cada pieza tiene dos casas: una en la barra lateral y otra en la
+    // columna del celular. Se mueve entre ellas, no se duplica.
+    //
+    // Con dos juegos de elementos habría dos buscadores con estados
+    // distintos y dos solapas que se contradicen, y todo el código que
+    // los busca por id dejaría de saber a cuál le habla. Los listeners
+    // sobreviven a appendChild, así que moverlos no rompe nada.
+    const piezas = [
+      ['#buscador',   '#hueco-buscador'],
+      ['.segmentos',  '#hueco-secciones'],
+      ['#ver-pagina', '#hueco-ver'],
+      // El resumen va al revés que el resto: su casa en el celular es
+      // un atajo arriba de las solapas, y en la computadora sube a ser
+      // el primer item de la barra.
+      ['#btn-resumen', '#hueco-resumen-ancho', '#hueco-resumen-angosto'],
+    ].map(([sel, ancho, angosto]) => {
       const el = document.querySelector(sel);
-      return el ? { el, padre: el.parentNode, antes: el.nextSibling } : null;
+      if (!el) return null;
+      return {
+        el,
+        ancho,
+        // Sin casa angosta declarada, vuelve a donde estaba en el HTML.
+        padre: angosto ? null : el.parentNode,
+        antes: angosto ? null : el.nextSibling,
+        angosto: angosto || null,
+      };
     }).filter(Boolean);
-    const huecos = ['#hueco-buscador', '#hueco-secciones', '#hueco-ver'];
 
     function acomodar() {
-      if (ancha.matches) {
-        lateral.hidden = false;
-        piezas.forEach((p, i) => {
-          const hueco = $(huecos[i]);
-          if (hueco && p.el.parentNode !== hueco) hueco.appendChild(p.el);
-        });
-      } else {
-        lateral.hidden = true;
-        // insertBefore con un `antes` que ya no está en ese padre
-        // tiraría; por eso se comprueba antes de usarlo.
-        piezas.forEach((p) => {
-          if (p.el.parentNode === p.padre) return;
+      lateral.hidden = !ancha.matches;
+      for (const p of piezas) {
+        const destino = ancha.matches ? $(p.ancho) : (p.angosto ? $(p.angosto) : p.padre);
+        if (!destino || p.el.parentNode === destino) continue;
+        if (!ancha.matches && !p.angosto) {
+          // insertBefore con un `antes` que ya no está en ese padre
+          // tiraría; por eso se comprueba antes de usarlo.
           const ref = p.antes && p.antes.parentNode === p.padre ? p.antes : null;
           p.padre.insertBefore(p.el, ref);
-        });
+        } else {
+          destino.appendChild(p.el);
+        }
       }
     }
     acomodar();
