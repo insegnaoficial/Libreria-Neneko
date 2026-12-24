@@ -434,9 +434,12 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 }
 
 .barra-orden{
-  display:flex; align-items:center; gap:var(--s3);
-  flex-wrap:wrap; margin-bottom:var(--s3);
+  display:flex; align-items:center; justify-content:flex-end;
+  gap:var(--s3); flex-wrap:wrap; margin-bottom:var(--s3);
 }
+/* El texto de "arrastrá para ordenar" va al principio del renglón y
+   empuja los botones a la derecha. */
+.barra-orden #orden-texto{ margin:0; margin-right:auto; }
 .orden-texto{ flex:1; margin:0; font-size:.875rem; color:var(--text-2); }
 .btn-orden{
   min-height:44px; padding:0 var(--s4); margin-left:auto;
@@ -450,21 +453,32 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
    tiene que quedar pegado a su lado, no empujado otra vez. */
 .btn-orden + .btn-orden{ margin-left:0; }
 
+/* Atajo opcional, no el centro de la pantalla: el centro son los
+   precios. Antes era un bloque gris con un párrafo adentro que pesaba
+   más que la lista misma. */
 .subir-precios{
   display:flex; align-items:center; gap:var(--s3); flex-wrap:wrap;
-  margin-bottom:var(--s4); padding:var(--s4);
-  background:var(--surface-2); border-radius:var(--r-md);
+  margin-bottom:var(--s4); padding:var(--s3) var(--s4);
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--r-md);
 }
-.subir-precios label{ font-size:.9375rem; font-weight:500; }
+.subir-precios label{ font-size:.9375rem; color:var(--text-2); }
 .subir-precios .pct{ display:flex; align-items:center; gap:var(--s2); }
-.subir-precios .pct input{ width:5.5rem; text-align:right; }
+.subir-precios .pct input{ width:4.5rem; min-height:44px; text-align:right; }
 .subir-precios .pct span{ font-size:1rem; color:var(--text-2); }
-.subir-precios .ayuda{ flex-basis:100%; margin:0; }
+/* La aclaración va chiquita y al final del renglón, no en un párrafo
+   aparte: es una tranquilidad, no una instrucción. */
+.subir-precios .ayuda{
+  margin:0; margin-left:auto; font-size:.8125rem; color:var(--text-3);
+}
+@media (max-width:620px){
+  .subir-precios .ayuda{ margin-left:0; flex-basis:100%; }
+}
 
-.grupo:has(.fila-precio){ padding-bottom:var(--s7); }
+.grupo:has(.fila-precio){ padding-bottom:0; }
 .fila-precio{
-  display:flex; align-items:center; gap:var(--s3);
-  min-height:60px; padding:var(--s3) var(--s4);
+  display:flex; align-items:center; gap:var(--s4);
+  min-height:56px; padding:var(--s2) var(--s4);
 }
 .fila-precio + .fila-precio{ border-top:1px solid var(--border); }
 .fila-precio .nombre-precio{
@@ -476,7 +490,11 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
 .fila-precio input{
-  width:9.5rem; min-height:44px; text-align:right;
+  /* 7.5rem entra "$ 999.999" con aire. Antes eran 9,5rem y el precio
+     quedaba pegado al borde derecho de una caja casi vacía. */
+  width:7.5rem; min-height:44px; padding-inline:var(--s3);
+  text-align:right;
+  font-variant-numeric:tabular-nums;
 }
 /* Marca las que ella tocó: con veinte filas en pantalla, sin esto no
    hay forma de saber qué está por guardarse. */
@@ -486,15 +504,33 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 }
 .barra-guardar-precios{
   position:sticky; bottom:0; z-index:2;
-  /* El margen negativo compensa el padding que se le agrega abajo a la
-     lista: sin ese padding la barra tapa la última fila cuando se
-     llega al final y no hay forma de ver el precio que se está por
-     guardar. */
-  display:flex; align-items:center; gap:var(--s3); flex-wrap:wrap;
+  display:flex; align-items:center; justify-content:space-between;
+  gap:var(--s3); flex-wrap:wrap;
   margin-top:var(--s4); padding:var(--s4);
-  background:var(--surface); border-top:1px solid var(--border);
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--r-md);
+  box-shadow:var(--shadow-sm);
 }
-.barra-guardar-precios .ayuda{ flex:1; margin:0; }
+.barra-guardar-precios .ayuda{ margin:0; font-size:.875rem; }
+/* Cuando hay algo sin guardar la barra tiene que pedir que la toques,
+   no quedarse del mismo gris que todo lo demás. */
+.barra-guardar-precios[data-hay-cambios="si"]{ border-color:var(--brand); }
+.barra-guardar-precios[data-hay-cambios="si"] .ayuda{
+  color:var(--text); font-weight:500;
+}
+
+/* Guardar es LA acción de esta pantalla, no un botón secundario más.
+   Con el estilo de botón chico quedaba igual que "Ver cómo queda", y
+   en el celular además arrinconado a la izquierda. */
+#btn-guardar-precios:not(:disabled){
+  background:var(--brand); border-color:var(--brand); color:var(--surface);
+}
+#btn-guardar-precios:not(:disabled):hover{ filter:brightness(1.08); }
+@media (max-width:620px){
+  .barra-guardar-precios{ flex-direction:column; align-items:stretch; }
+  .barra-guardar-precios .ayuda{ text-align:center; }
+  #btn-guardar-precios{ width:100%; min-height:52px; }
+}
 .btn-orden[data-activo="true"]{
   background:var(--brand); color:var(--surface); border-color:var(--brand);
 }
@@ -888,8 +924,8 @@ img.mini{ display:block; }
       <label for="f-porcentaje">Subir todos un</label>
       <div class="pct"><input type="text" id="f-porcentaje" inputmode="decimal"
              autocomplete="off" placeholder="10" aria-label="Porcentaje de aumento"><span>%</span></div>
-      <button class="btn-chico" id="btn-aplicar-pct">Calcular</button>
-      <p class="ayuda" id="pct-ayuda">Te muestra cómo quedarían. No se guarda hasta que toques Guardar.</p>
+      <button class="btn-chico" id="btn-aplicar-pct">Ver cómo queda</button>
+      <p class="ayuda" id="pct-ayuda">No se guarda nada hasta que toques Guardar.</p>
     </div>
 
     <div id="vista-resumen" hidden></div>
@@ -1254,6 +1290,34 @@ img.mini{ display:block; }
     $('#btn-precios').dataset.activo = String(estado.precios);
     $('#subir-precios').hidden = !estado.precios;
 
+    // Actualizar precios es una pantalla, no un modo pegado encima de
+    // la lista. Mientras estás acá no tiene nada que hacer ni
+    // "Agregar un producto", ni los filtros, ni "Ver mi página", ni
+    // "Cambiar el orden": estás escribiendo números, no armando el
+    // catálogo. Quedaban todos y era lo que la hacía ver desprolija.
+    if (estado.precios) {
+      $('#encabezado').hidden = false;
+      $('#encabezado').querySelector('h1').textContent = 'Precios';
+      $('#encabezado-sub').textContent = estado.categoria;
+      $('#btn-nuevo').hidden = true;
+      $('#buscador').hidden = true;
+      $('#filtros').hidden = true;
+      $('#btn-ordenar').hidden = true;
+      const atajos = document.querySelector('.atajos');
+      if (atajos) atajos.hidden = true;
+      const ver = $('#ver-pagina');
+      if (ver) ver.hidden = true;
+      // Las solapas no se tocan acá: ya se apagan solas al entrar a un
+      // grupo, y precios siempre es adentro de uno. Apagarlas también
+      // acá significaría prenderlas en el else, y ahí se verían
+      // adentro del grupo, que es justo lo que no tiene que pasar.
+    } else {
+      const atajos = document.querySelector('.atajos');
+      if (atajos) atajos.hidden = false;
+      const ver = $('#ver-pagina');
+      if (ver) ver.hidden = false;
+    }
+
     if (estado.cargando) {
       cont.className = 'cargando';
       cont.textContent = 'Cargando…';
@@ -1500,6 +1564,16 @@ img.mini{ display:block; }
       btn.disabled = n === 0;
       btn.textContent = n === 0 ? 'Guardar los precios'
         : (n === 1 ? 'Guardar 1 precio' : `Guardar ${n} precios`);
+    }
+    // El pie dice en qué estado estás. Con "Escribí el número nomás."
+    // fijo no había forma de saber si quedaba algo sin guardar.
+    const pie = document.querySelector('.barra-guardar-precios');
+    const estadoTxt = $('#precios-estado');
+    if (pie) pie.dataset.hayCambios = n ? 'si' : 'no';
+    if (estadoTxt) {
+      estadoTxt.textContent = n === 0
+        ? 'Escribí el número nomás.'
+        : (n === 1 ? 'Hay 1 precio sin guardar.' : `Hay ${n} precios sin guardar.`);
     }
     return n;
   }
@@ -2152,7 +2226,7 @@ img.mini{ display:block; }
   $('#btn-precios').addEventListener('click', () => {
     estado.precios = !estado.precios;
     $('#f-porcentaje').value = '';
-    $('#pct-ayuda').textContent = 'Te muestra cómo quedarían. No se guarda hasta que toques Guardar.';
+    $('#pct-ayuda').textContent = 'No se guarda nada hasta que toques Guardar.';
     dibujar();
   });
   $('#btn-aplicar-pct').addEventListener('click', aplicarPorcentaje);

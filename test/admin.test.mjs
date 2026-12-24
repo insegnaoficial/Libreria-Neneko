@@ -718,3 +718,35 @@ test('al volver a una sección se sale del resumen', () => {
   assert.match(h[0], /estado\.vista = 'productos'/,
     'tocar una solapa no sale del resumen');
 });
+
+test('la pantalla de precios apaga lo que no es de precios', () => {
+  // Era la lista con cosas pegadas encima: quedaban "Agregar un
+  // producto" en grande, los filtros, "Ver mi página" y "Cambiar el
+  // orden" mientras escribías números. Eso la hacía ver desprolija.
+  const bloque = script.slice(script.indexOf('if (estado.precios) {'));
+  const fin = bloque.indexOf('} else {');
+  const dentro = bloque.slice(0, fin);
+  for (const sel of ['#btn-nuevo', '#filtros', '#btn-ordenar', '#ver-pagina']) {
+    assert.ok(dentro.includes(sel), `precios no apaga ${sel}`);
+  }
+  assert.match(dentro, /\$\('#encabezado'\)\.hidden = false/,
+    'sin esto el título "Precios" se escribe pero no se ve: #encabezado está apagado adentro de un grupo');
+});
+
+test('precios no toca las solapas', () => {
+  // Apagarlas acá obligaría a prenderlas en el else, y ahí se verían
+  // adentro de un grupo, que es justo lo que no tiene que pasar.
+  const bloque = script.slice(script.indexOf('if (estado.precios) {'));
+  const dentro = bloque.slice(0, bloque.indexOf('dibujar();'));
+  assert.ok(!dentro.includes(".querySelector('.segmentos')"),
+    'precios no debería tocar .segmentos: ya se apagan solas adentro de un grupo');
+});
+
+test('el pie de precios dice si queda algo sin guardar', () => {
+  assert.match(script, /dataset\.hayCambios = n \? 'si' : 'no'/,
+    'el pie no marca que hay cambios pendientes');
+  assert.match(script, /precios sin guardar/,
+    'el pie no dice cuántos precios quedan sin guardar');
+  assert.match(css, /\[data-hay-cambios="si"\]/,
+    'el pie no cambia de aspecto cuando hay algo sin guardar');
+});
