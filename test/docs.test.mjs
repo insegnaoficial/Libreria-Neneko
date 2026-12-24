@@ -75,6 +75,70 @@ test('la documentación no manda a configurar el catálogo por Google Sheets', (
     `quedó maquinaria de la configuración vieja:\n  ${sospechosas.join('\n  ')}`);
 });
 
+// ------------------------------------------------------------
+// La planilla está jubilada
+//
+// El catálogo vivía en una hoja de Google publicada como CSV. Se migró
+// a la base y ahí se le corrigieron seis erratas, se ocultaron 54 filas
+// que la dueña había dejado sin terminar y se pasaron las 16 fotos de
+// un hosting de afuera a la misma base.
+//
+// Nada de eso está en la planilla, que no se puede editar desde acá.
+// Así que reimportarla no es "refrescar el catálogo": es revertir las
+// tres cosas de un saque. El camino de importación se borró por eso, y
+// estos tests existen para que no vuelva sin que alguien lo decida.
+// ------------------------------------------------------------
+
+test('no quedó herramienta que importe la planilla', () => {
+  assert.ok(!existsSync(join(raiz, 'tools', 'migrar-csv.mjs')),
+    'volvió el importador de CSV; la planilla está jubilada');
+});
+
+test('ningún archivo vivo trae la maquinaria del Sheet', () => {
+  // `para-descargar/` queda afuera a propósito: es una copia congelada
+  // del sitio viejo, con las URLs adentro, y su README avisa que no se
+  // publica. Congelarla es el punto; limpiarla la volvería mentira.
+  const marcas = [/SHEET_CSV_URL/, /SHEET_MENU_URL/, /SHEET_NOVEDADES_URL/,
+                  /output=csv/, /spreadsheets\/d\//];
+  const mirar = (dir) => {
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) return mirar(p);
+      return /\.(html|js|mjs|sql|json)$/.test(e.name) ? [p] : [];
+    });
+  };
+  const sospechosos = [];
+  for (const archivo of [...mirar(join(raiz, 'src')), ...mirar(join(raiz, 'functions')),
+                         ...mirar(join(raiz, 'db')), ...mirar(join(raiz, 'tools'))]) {
+    const txt = readFileSync(archivo, 'utf8');
+    txt.split('\n').forEach((linea, i) => {
+      if (marcas.some((re) => re.test(linea))) {
+        sospechosos.push(`${relative(raiz, archivo)}:${i + 1}  ${linea.trim().slice(0, 90)}`);
+      }
+    });
+  }
+  assert.deepEqual(sospechosos, [],
+    `volvió la planilla al código vivo:\n  ${sospechosos.join('\n  ')}`);
+});
+
+test('la copia congelada avisa que no se publica', () => {
+  // Es un sitio entero que anda y que lee la planilla jubilada. Sin el
+  // aviso, alguien la sube pensando que es el sitio y revierte todo.
+  const readme = readFileSync(join(raiz, 'para-descargar', 'README.md'), 'utf8');
+  assert.match(readme.slice(0, 900), /No publicar/i,
+    'el aviso tiene que estar arriba de todo, no al final');
+  assert.match(readme, /jubilada/i, 'no dice que la planilla está jubilada');
+});
+
+test('la guía de entrega no manda a reimportar la planilla', () => {
+  const entrega = readFileSync(join(raiz, 'docs/entrega.md'), 'utf8');
+  assert.ok(!/migrar-csv/.test(entrega),
+    'la guía de entrega todavía manda a correr el importador, que ya no existe');
+  assert.match(entrega, /d1 export/,
+    'tiene que decir que los productos se copian de la base, no de la planilla');
+});
+
 test('la guía de deploy dice cómo no perder el portón de los tests', () => {
   // El deploy estuvo seis semanas sin publicar porque los tests estaban
   // en rojo y nadie lo miraba. Al mudarse a Cloudflare ese portón hay

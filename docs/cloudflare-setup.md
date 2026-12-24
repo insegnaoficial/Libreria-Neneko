@@ -255,14 +255,18 @@ Después, en el navegador:
 
 Una vez que los cuatro puntos del paso 6 dan bien:
 
-1. Cargá los productos en D1 (el SQL de migración sale de los CSV exportados).
+1. Cargá los productos en D1. Si venís de otra base, con `wrangler d1 export` de un lado y
+   `wrangler d1 execute --file` del otro: el export arrastra también las fotos, que viven
+   en la tabla `imagenes`.
 2. Verificá que `/api/productos` devuelva el catálogo real, no la lista vacía.
 3. Entrá al sitio y confirmá que los precios son los correctos.
 4. Recién ahora, apagá el workflow viejo de GitHub Pages
    (`.github/workflows/deploy.yml`), para que no haya dos sitios publicados diciendo cosas
    distintas.
-5. El archivo de origen se puede archivar. No lo borres el mismo día: si algo sale mal, es
-   el único lugar donde están los datos originales.
+5. La planilla de Google ya está jubilada y no hay que volver a importarla: la base tiene
+   erratas corregidas, filas ocultas y fotos propias que la planilla no tiene. Conservala
+   archivada como registro histórico, no como respaldo — el respaldo es
+   `wrangler d1 export`.
 
 ---
 

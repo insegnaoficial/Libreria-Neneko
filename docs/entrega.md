@@ -61,19 +61,20 @@ Al llegar a Access, usar **el mail de la dueña**, no el del proveedor.
 
 ### 3. Cargar los productos
 
-Acá está el motivo de haber usado datos de mentira en el demo: **los productos reales se
-cargan una sola vez, directo en la cuenta final.**
+El demo ya tiene el catálogo real, así que los productos se copian **de la base del demo a
+la base nueva**, no de la planilla:
 
 ```bash
-node tools/migrar-csv.mjs novedades=Novedades.csv menu=Menu.csv > migracion.sql
-npx wrangler d1 execute neneko --remote --file=migracion.sql
+npx wrangler d1 export neneko --remote --output=respaldo.sql      # desde la cuenta del demo
+npx wrangler d1 execute neneko --remote --file=respaldo.sql       # en la cuenta de la dueña
 ```
 
-Si por lo que sea hay que sacar datos del demo en vez de la planilla:
+El export arrastra las fotos, que viven en la misma base (tabla `imagenes`).
 
-```bash
-npx wrangler d1 export neneko --remote --output=respaldo.sql
-```
+**No volver a importar la planilla de Google.** Está jubilada: quedó con las erratas que ya
+se corrigieron en la base, con filas sin terminar que están ocultas, y con las fotos
+apuntando a un hosting de afuera en vez de a `/img/`. Reimportarla revierte las tres cosas.
+Por eso la herramienta que la leía se borró del repo.
 
 ### 4. Cambiar la dirección del sitio
 

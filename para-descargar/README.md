@@ -1,5 +1,18 @@
 # Librería Neneko — Sitio Web
 
+> ## ⚠️ Copia congelada de septiembre de 2026. No publicar.
+>
+> Este `index.html` lee el catálogo de una **planilla de Google que está jubilada**, con
+> las URLs de publicación escritas adentro (`SHEET_CSV_URL` y compañía).
+>
+> El sitio que está en el aire es `src/index.html`, en la raíz del repo, y saca los
+> productos de una base (Cloudflare D1) que la dueña carga desde `src/admin.html`.
+> Comparado con esa base, la planilla tiene erratas que ya se corrigieron, filas sin
+> terminar que están ocultas y fotos en un hosting de afuera.
+>
+> Si se publica esta carpeta, el catálogo vuelve atrás. Se conserva solo como registro de
+> cómo era el sitio antes de la mudanza; todo lo que sigue describe ese sistema viejo.
+
 Sitio web de Librería Neneko. Una sola página HTML, sin dependencias, sin complicaciones.
 
 ## 📁 Estructura

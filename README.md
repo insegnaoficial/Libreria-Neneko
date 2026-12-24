@@ -24,7 +24,6 @@ lo demás está al servicio de eso.
 │   ├── api/                        #   /api/productos y /api/imagenes
 │   └── img/                        #   Sirve las fotos desde la base
 ├── db/schema.sql                   # El esquema del catálogo (D1)
-├── tools/migrar-csv.mjs            # Migración de la planilla a la base (una sola vez)
 ├── test/                           # Tests (node --test, sin dependencias)
 ├── docs/
 │   ├── concepto-landing.md         # Qué es el sitio, datos del negocio, pendientes
@@ -114,6 +113,15 @@ la página muestra productos de ejemplo sin romperse.
 Hasta noviembre de 2026 los productos salían de una hoja de Google Sheets publicada como
 CSV. Se cambió para que la dueña tuviera un solo lugar donde cargar todo, con fotos subidas
 desde el teléfono.
+
+**Esa planilla está jubilada.** El catálogo se migró entero a la base, se corrigieron
+erratas que la planilla todavía tiene y las fotos se pasaron de un hosting de afuera a la
+misma base. Volver a importarla revertiría las tres cosas, así que la herramienta que la
+leía se borró. Lo único que sale de la base es un respaldo:
+
+```bash
+npx wrangler d1 export neneko --remote --output=respaldo.sql
+```
 
 Puesta en marcha en [`docs/cloudflare-setup.md`](docs/cloudflare-setup.md).
 
