@@ -256,3 +256,85 @@ test('el tutorial aguanta que localStorage falle', () => {
     assert.match(alrededor, /try\s*\{/, `sin try/catch: ${m[0]}`);
   }
 });
+
+test('la tarjeta del tutorial nunca se dibuja encima de lo que pide tocar', () => {
+  // Esto se rompió de verdad. La tarjeta se ubicaba con dos números
+  // fijos (240 y 232) que suponían su alto; con la línea de «probalo»
+  // mide 294, así que en el paso de los grupos quedaba dibujada sobre
+  // la fila que pedía tocar. El toque lo recibía la tarjeta, el paso no
+  // avanzaba y el tutorial se trababa en el 3 de 9 sin forma de seguir.
+  //
+  // No se afirma que no haya números fijos, se ejecuta la función con
+  // geometrías reales y se mira dónde termina la tarjeta.
+  const cuerpo = html.match(/function ubicar\(p\) \{[\s\S]*?\n  \}/)[0];
+
+  const correr = ({ pantalla, fila, alto }) => {
+    let caja = { ...fila, bottom: fila.top + fila.height, right: fila.left + fila.width };
+    const el = {
+      scrollIntoView() {},
+      getBoundingClientRect: () => caja,
+    };
+    const tarjeta = { offsetHeight: alto, style: {}, };
+    const foco = { style: {}, dataset: {}, hidden: true };
+    const ambito = {
+      tute: { foco, tarjeta },
+      document: { querySelector: () => el },
+      window: {
+        innerHeight: pantalla.alto,
+        innerWidth: pantalla.ancho,
+        scrollBy: ({ top }) => {
+          caja = { ...caja, top: caja.top - top, bottom: caja.bottom - top };
+        },
+      },
+    };
+    const fn = new Function(...Object.keys(ambito), `${cuerpo}; return ubicar;`)
+      (...Object.values(ambito));
+    fn({ sel: '.fila', tocable: true });
+    const arriba = parseFloat(tarjeta.style.top);
+    return { arriba, abajo: arriba + alto, fila: caja };
+  };
+
+  const casos = [
+    { nombre: 'iPhone, fila abajo',  pantalla: { alto: 844, ancho: 390 }, fila: { top: 536, left: 32, width: 326, height: 83 }, alto: 294 },
+    { nombre: 'teléfono chico',      pantalla: { alto: 640, ancho: 360 }, fila: { top: 400, left: 16, width: 328, height: 83 }, alto: 294 },
+    { nombre: 'con barra del navegador', pantalla: { alto: 664, ancho: 390 }, fila: { top: 430, left: 32, width: 326, height: 83 }, alto: 294 },
+    { nombre: 'fila arriba de todo', pantalla: { alto: 844, ancho: 390 }, fila: { top: 90,  left: 32, width: 326, height: 83 }, alto: 294 },
+    { nombre: 'tarjeta muy alta',    pantalla: { alto: 640, ancho: 360 }, fila: { top: 300, left: 16, width: 328, height: 83 }, alto: 380 },
+  ];
+
+  for (const c of casos) {
+    const { arriba, abajo, fila } = correr(c);
+    assert.ok(Number.isFinite(arriba), `${c.nombre}: la tarjeta quedó sin posición`);
+    const seSolapan = !(abajo <= fila.top || arriba >= fila.bottom);
+    assert.ok(!seSolapan,
+      `${c.nombre}: la tarjeta (${arriba}→${abajo}) tapa la fila señalada ` +
+      `(${fila.top}→${fila.bottom}); el toque no le llegaría`);
+  }
+});
+
+test('los botones del tutorial quedan dentro de la pantalla', () => {
+  // El mismo número fijo dejaba el pie de la tarjeta, con Siguiente,
+  // abajo del borde en pantallas bajas.
+  const cuerpo = html.match(/function ubicar\(p\) \{[\s\S]*?\n  \}/)[0];
+  for (const alto of [260, 294, 340]) {
+    for (const pantalla of [844, 740, 664, 640]) {
+      let caja = { top: 400, left: 16, width: 328, height: 83, bottom: 483, right: 344 };
+      const tarjeta = { offsetHeight: alto, style: {} };
+      const ambito = {
+        tute: { foco: { style: {}, dataset: {}, hidden: true }, tarjeta },
+        document: { querySelector: () => ({ scrollIntoView() {}, getBoundingClientRect: () => caja }) },
+        window: {
+          innerHeight: pantalla, innerWidth: 390,
+          scrollBy: ({ top }) => { caja = { ...caja, top: caja.top - top, bottom: caja.bottom - top }; },
+        },
+      };
+      new Function(...Object.keys(ambito), `${cuerpo}; return ubicar;`)
+        (...Object.values(ambito))({ sel: '.fila', tocable: true });
+      const arriba = parseFloat(tarjeta.style.top);
+      assert.ok(arriba >= 0,
+        `tarjeta de ${alto}px en pantalla de ${pantalla}px: empieza en ${arriba}, fuera de la pantalla`);
+      assert.ok(arriba + alto <= pantalla,
+        `tarjeta de ${alto}px en pantalla de ${pantalla}px: termina en ${arriba + alto}, el pie con Siguiente queda afuera`);
+    }
+  }
+});

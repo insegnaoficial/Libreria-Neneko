@@ -1271,7 +1271,28 @@ img.mini{ display:block; }
     }
 
     el.scrollIntoView({ block: 'center', behavior: 'instant' });
-    const r = el.getBoundingClientRect();
+
+    // El alto de la tarjeta se mide, no se supone. Antes había dos
+    // números fijos (240 y 232) que daban por sentado un alto que la
+    // tarjeta no tiene cuando el paso trae la línea de «probalo»: mide
+    // 294. En el paso de los grupos quedaba dibujada encima de la fila
+    // que pedía tocar, el toque lo recibía la tarjeta y el tutorial no
+    // avanzaba nunca. Se quedaba trabada en el paso 3 de 9.
+    const altoTarjeta = tarjeta.offsetHeight;
+    const hueco = 16;
+    let r = el.getBoundingClientRect();
+
+    // Si no entra de ningún lado, se corre la página para abrirle lugar
+    // abajo en vez de encimarla.
+    if (window.innerHeight - r.bottom - hueco * 2 < altoTarjeta &&
+        r.top - hueco * 2 < altoTarjeta) {
+      window.scrollBy({
+        top: altoTarjeta + hueco * 2 - (window.innerHeight - r.bottom),
+        behavior: 'instant',
+      });
+      r = el.getBoundingClientRect();
+    }
+
     const m = 6;
     // Recortado contra la pantalla: las filas ocupan todo el ancho y el
     // margen las empujaba afuera, así que el recuadro quedaba cortado.
@@ -1284,13 +1305,16 @@ img.mini{ display:block; }
     foco.style.height = `${Math.min(r.height + m * 2, window.innerHeight - arr - 4)}px`;
     foco.dataset.tocable = String(!!p.tocable);
 
-    // La tarjeta va del lado donde haya más aire.
+    // La tarjeta va donde entre entera sin tapar lo señalado: primero
+    // abajo, si no arriba. Nunca encima, porque en los pasos que esperan
+    // un toque eso deja el tutorial sin salida.
     tarjeta.style.transform = 'none';
-    const abajo = window.innerHeight - r.bottom;
-    if (abajo > 260 || abajo > r.top) {
-      tarjeta.style.top = `${Math.min(r.bottom + 16, window.innerHeight - 240)}px`;
+    const aireAbajo = window.innerHeight - r.bottom - hueco * 2;
+    const aireArriba = r.top - hueco * 2;
+    if (aireAbajo >= altoTarjeta || aireAbajo >= aireArriba) {
+      tarjeta.style.top = `${r.bottom + hueco}px`;
     } else {
-      tarjeta.style.top = `${Math.max(16, r.top - 232)}px`;
+      tarjeta.style.top = `${Math.max(hueco / 2, r.top - altoTarjeta - hueco)}px`;
     }
   }
 
