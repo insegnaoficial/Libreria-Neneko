@@ -1183,6 +1183,18 @@ section{ padding-block:var(--s8); }
   min-height:calc(100svh - var(--nav-h));
   display:flex; flex-direction:column; justify-content:center;
 }
+/* En el celular el hero de pantalla entera dejaba 176px de aire entre
+   la barra y el primer texto, y empujaba la reseña y el "abierto
+   ahora" fuera de la primera pantalla. Son justo las dos cosas que
+   convencen a alguien de escribir. Acá el hero ocupa lo que necesita
+   y arranca arriba, en vez de centrarse en una pantalla entera. */
+@media (max-width:640px){
+  .hero{
+    min-height:0;
+    justify-content:flex-start;
+    padding-block:var(--s6) var(--s7);
+  }
+}
 .hero-grid{
   display:grid; grid-template-columns:1.05fr .95fr;
   gap:var(--s8); align-items:center;
@@ -1650,12 +1662,27 @@ section{ padding-block:var(--s8); }
 }
 .product-footer{
   display:flex;
+  flex-wrap:wrap;
   align-items:center;
   justify-content:space-between;
-  gap:var(--s4);
+  gap:var(--s2) var(--s3);
   margin-top:auto;
   padding-top:var(--s3);
   border-top:1px solid var(--border);
+}
+/* En la grilla de dos columnas la tarjeta mide unos 165px: precio,
+   "Sumar" y "Pedir" no entran en un renglón. Sumar baja a uno propio,
+   ancho completo, en vez de exprimir a los otros dos. */
+.product-footer .sumar-pedido{
+  flex:1 0 100%;
+  /* Va último aunque en el HTML esté antes del link de "Pedir". Sin
+     esto parte el renglón al envolver y "Pedir" cae suelto abajo a la
+     izquierda, separado del precio. Arriba queda precio + Pedir, que
+     es el par que venía de antes, y Sumar abajo. */
+  order:3;
+}
+@media (min-width:760px){
+  .product-footer .sumar-pedido{ flex:none; }
 }
 
 /* ====== Lista de pedido ======================================
@@ -1803,6 +1830,9 @@ body[data-pedido-abierto="true"] #stickyCta{ display:none; }
   display:flex;
   align-items:center;
   gap:4px;
+  /* Un precio no se parte en dos renglones: "$ 600 c/u" quedaba como
+     "$" / "600" / "c/u", tres renglones, y parecía otra cosa. */
+  white-space:nowrap;
   color:var(--text);
   font-family:'IBM Plex Mono', monospace;
   font-size:.8125rem;
@@ -1810,12 +1840,10 @@ body[data-pedido-abierto="true"] #stickyCta{ display:none; }
   letter-spacing:-.015em;
   transition:all .25s cubic-bezier(0.4, 0, 0.2, 1);
 }
-.product-info .price::before{
-  content:'$';
-  color:var(--brand);
-  font-weight:700;
-  font-size:.875rem;
-}
+/* Acá iba un ::before con content:'$'. Se sacó: desde que el Worker
+   normaliza los precios al formato argentino, el dato ya viene con su
+   signo ("$ 1.200"), así que el pseudo-elemento ponía un segundo y se
+   leía "$ $ 1.200". Encima se lo ponía también a "Consultar". */
 .product-card:hover .product-info .price{
   color:var(--brand);
   transition:all 0.3s cubic-bezier(0.4, 0, 0.2, 1);

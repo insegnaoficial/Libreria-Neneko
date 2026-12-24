@@ -434,3 +434,39 @@ test('el velo del pedido es un token con par en modo oscuro', () => {
   assert.match(css, /background:var\(--velo-pedido\)/,
     'el velo no usa el token');
 });
+
+test('el precio no lleva dos signos pesos', () => {
+  // El Worker normaliza los precios al formato argentino, así que el
+  // dato ya viene con su signo ("$ 1.200"). Un ::before con '$' en el
+  // CSS ponía un segundo y se leía "$ $ 1.200" en los ocho productos
+  // con precio. Encima se lo ponía también a "Consultar".
+  assert.ok(!/\.price::before\{[^}]*content:\s*'\$'/.test(css),
+    'el CSS vuelve a agregar un $ que el dato ya trae');
+});
+
+test('el precio no se parte en varios renglones', () => {
+  // "$ 600 c/u" quedaba como "$" / "600" / "c/u": tres renglones en
+  // una tarjeta de dos columnas, y parecía otra cosa.
+  assert.match(css, /\.product-info \.price\{[^}]*white-space:nowrap/,
+    'sin nowrap el precio se parte cuando la tarjeta es angosta');
+});
+
+test('"Sumar" no parte el renglón del precio', () => {
+  // En la grilla de dos columnas la tarjeta mide unos 165px: precio,
+  // "Sumar" y "Pedir" no entran juntos. Sumar baja a su propio
+  // renglón, pero en el HTML va antes de "Pedir", así que sin order
+  // partía el renglón y "Pedir" caía suelto abajo a la izquierda.
+  assert.match(css, /\.product-footer\{[^}]*flex-wrap:wrap/,
+    'el pie de la tarjeta no envuelve: los tres se exprimen');
+  assert.match(css, /\.product-footer \.sumar-pedido\{[^}]*order:3/,
+    'sin order, "Pedir" se separa del precio');
+});
+
+test('en el celular el hero no ocupa una pantalla entera', () => {
+  // Dejaba 176px de aire entre la barra y el primer texto, y empujaba
+  // la reseña y el "abierto ahora" fuera de la primera pantalla. Son
+  // las dos cosas que convencen a alguien de escribir.
+  const chico = css.slice(css.indexOf('@media (max-width:640px)'));
+  assert.match(chico, /\.hero\{[^}]*min-height:0/,
+    'el hero sigue reservando la pantalla entera en el celular');
+});
