@@ -453,3 +453,53 @@ test('el botón primario tiene contraste suficiente entre su fondo y su texto', 
     assert.ok(ratio >= 4.5, `botón primario en modo ${modo}: ${ratio.toFixed(2)}:1`);
   });
 });
+
+// ============================================================
+// El borde de un control tiene que dibujarse contra su fondo
+//
+// El botón "Ver las otras notas" del blog no tiene relleno: lo único que
+// lo dibuja es el borde. Con el valor que tenía daba 1,7:1 contra la
+// banda y la WCAG pide 3:1 para el contorno de un control (1.4.11).
+//
+// Va acá y no en un test aparte porque es la misma clase de bug que el
+// resto de este archivo: un token calibrado de ojo contra una superficie
+// que no es la que termina abajo.
+// ============================================================
+
+test('--border-inv-strong llega a 3:1 sobre las bandas oscuras, en los dos modos', () => {
+  for (const [modo, t] of [['claro', rootClaro], ['oscuro', rootOscuro]]) {
+    const borde = t['--border-inv-strong'];
+    assert.ok(borde, `falta --border-inv-strong en modo ${modo}`);
+    // Contra la banda donde se apoya el botón, que es la más clara:
+    // si pasa ahí, pasa sobre las demás.
+    const peor = SUPERFICIES_OSCURAS
+      .map((s) => ({ s, r: contraste(borde, t[s]) }))
+      .sort((a, b) => a.r - b.r)[0];
+    assert.ok(peor.r >= 3,
+      `--border-inv-strong sobre ${peor.s} en modo ${modo}: ${peor.r.toFixed(2)}:1, hace falta 3:1`);
+  }
+});
+
+test('una tarjeta con hidden no se sigue viendo', () => {
+  // `.blog-card` es `display:flex`, que le gana al `[hidden]{display:none}`
+  // del navegador. Sin la regla explícita el botón "Ver las otras notas"
+  // ponía el atributo, decía que las plegaba, y la sección medía lo mismo
+  // con dos notas que con cuatro.
+  const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  assert.match(css, /\.blog-card\[hidden\]\s*\{\s*display:\s*none/,
+    'falta .blog-card[hidden]{display:none}; el atributo hidden no alcanza con display:flex');
+});
+
+test('los links adentro de un párrafo no se inflan a 44px', () => {
+  // La regla de área de tap agarraba cualquier link con "maps" en la URL,
+  // incluso el que va en medio de una oración del FAQ. Un inline-block de
+  // 44px no entra en el renglón: se iba solo a una línea y dejaba el punto
+  // final suelto ("Google Maps ."). La WCAG exime a los links en línea.
+  const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  const regla = css.match(/a\[href\*="wa\.me"\][^{]*\{[^}]*\}/s);
+  assert.ok(regla, 'no encontré la regla de área de tap');
+  assert.match(regla[0], /:not\(\.link-en-texto\)/,
+    'la regla de 44px no exime a los links en línea');
+  assert.match(css, /\.link-en-texto\{[^}]*text-decoration:\s*underline/,
+    'un link en medio de un texto tiene que ir subrayado siempre, no solo en hover');
+});

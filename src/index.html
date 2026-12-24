@@ -303,19 +303,38 @@
   --surface-2:     #E9ECEF;   /* bloques hundidos / thumbs */
   --surface-inv:   #243C54;   /* bandas oscuras: el navy del logo */
   --surface-inv-2: #34556B;   /* tono oscuro secundario más claro para contraste */
+  --surface-inv-3: #446377;   /* tarjetas apoyadas sobre --surface-inv-2 (blog).
+                                 Antes era un rgba(255,255,255,.08) escrito a mano
+                                 en .blog-card. Como no era un token, el test de
+                                 contraste no lo veía, y el texto encima quedaba
+                                 en 3,7:1. Es la superficie más clara que hay. */
 
   /* --- Bordes: el token crítico --- */
   --border:        #CBD3DA;   /* divisiones finas — 1.5:1 sobre --surface */
   --border-strong: #A6B1BA;   /* bordes de énfasis y de tarjetas */
+  /* Bordes sobre las bandas oscuras. Eran rgba(255,255,255,.12) y .2 escritos
+     a mano en .blog-card; acá son el color que de verdad se ve, compuesto. */
+  --border-inv:        #4C697D;   /* hairline que separa una tarjeta de la banda */
+  --border-inv-strong: #A8B6C0;   /* 3,1:1 sobre --surface-inv-3, la banda oscura más
+                                     clara: lo pide WCAG 1.4.11 para el contorno de un
+                                     control. El botón "Ver las otras notas" no tiene
+                                     relleno, así que el borde es lo único que lo dibuja,
+                                     y con #5D7789 daba 1,7:1. Calibrado contra la más
+                                     clara y no contra la banda donde hoy se apoya: si
+                                     mañana el botón se mueve, sigue estando bien. */
 
   /* --- Texto --- */
   --text:          #333333;   /* 12.0:1 sobre --bg */
   --text-2:        #5A6169;   /*  6.0:1 sobre --bg */
   --text-3:        #696F77;   /*  4.8:1 sobre --bg — mínimo AA */
   --text-inv:      #F2F5F6;
-  --text-inv-2:    #BAC6CE;   /*  6.5:1 sobre --surface-inv; 4.5:1 sobre --surface-inv-2,
-                                  que es la superficie más clara donde se apoya y por eso
-                                  la que manda: con #A9B8C2 daba 3.9:1 y no llegaba a AA. */
+  --text-inv-2:    #D4DBE0;   /*  8.1:1 sobre --surface-inv; 5.7:1 sobre --surface-inv-2;
+                                  4.6:1 sobre --surface-inv-3, que es la superficie más
+                                  clara donde se apoya y por eso la que manda. Con
+                                  #A9B8C2 daba 3.9:1 sobre la segunda, y con #BAC6CE
+                                  daba 3.7:1 sobre la tercera: las dos veces el token se
+                                  había calibrado contra la superficie documentada en vez
+                                  de contra la más clara que existe de verdad. */
 
   /* --- Marca y estados --- */
   /* El turquesa de marca es #6BC2C2. Como TEXTO sobre el fondo claro da
@@ -371,6 +390,7 @@
     --surface-2:     #232932;
     --surface-inv:   #16283A;
     --surface-inv-2: #25394D;
+    --surface-inv-3: #36495B;
 
     /* 1.7:1 sobre --surface y 2.1:1 sobre --bg: hairline claramente visible.
        El de antes (#3A3428 sobre #1A202C) daba 1.4:1 y encima era marrón
@@ -378,11 +398,14 @@
     --border:        #39434F;
     --border-strong: #4E5B6C;
 
+    --border-inv:        #3F5162;
+    --border-inv-strong: #8B96A1;
+
     --text:          #E8ECEF;   /* 15.3:1 */
     --text-2:        #B0B7BE;   /*  9.0:1 */
     --text-3:        #8A9199;   /*  5.7:1 */
     --text-inv:      #E8ECEF;
-    --text-inv-2:    #9AA5B3;
+    --text-inv-2:    #AEB7C2;
 
     /* Acá el turquesa de marca sí puede ir como texto: sobre el fondo
        oscuro da 8,8:1. --brand-bright se aclara un paso más porque encima
@@ -415,15 +438,19 @@
   --surface-2:     #232932;
   --surface-inv:   #16283A;
   --surface-inv-2: #25394D;
+  --surface-inv-3: #36495B;
 
   --border:        #39434F;
   --border-strong: #4E5B6C;
+
+  --border-inv:        #3F5162;
+  --border-inv-strong: #8B96A1;
 
   --text:          #E8ECEF;
   --text-2:        #B0B7BE;
   --text-3:        #8A9199;
   --text-inv:      #E8ECEF;
-  --text-inv-2:    #9AA5B3;
+  --text-inv-2:    #AEB7C2;
 
   --brand:         #6BC2C2;
   --brand-bright:  #8AD3D3;
@@ -494,10 +521,31 @@ a:not(.btn):not([class*="wa"]):hover{
   text-underline-offset:2px;
 }
 
-/* Touch target sizing for small links (WCAG 2.5.5) */
-a[href*="wa.me"],
-a[href*="maps"],
-.faq-content a {
+/* Un link adentro de un párrafo. Va subrayado siempre, no solo al pasar
+   el mouse: en medio de un texto el subrayado es lo único que lo
+   distingue, y en un celular no hay hover que lo revele. */
+.link-en-texto{
+  color:var(--brand);
+  text-decoration:underline;
+  text-decoration-thickness:1.5px;
+  text-underline-offset:2px;
+}
+.link-en-texto:hover{ text-decoration-thickness:2px; }
+
+/* Área de tap de 44px para los links sueltos (WCAG 2.5.5).
+ *
+ * `:not(.link-en-texto)` existe porque esta regla también agarraba los
+ * links metidos adentro de un párrafo. Un inline-block de 44px de alto
+ * con padding no entra en el renglón: el de Google Maps en el FAQ se iba
+ * solo a una línea, sangrado, y el punto final quedaba suelto a un
+ * espacio de distancia ("Google Maps .").
+ *
+ * No es que falte área de tap: la WCAG exime explícitamente a los links
+ * que son parte de una oración (excepción "inline"). Lo que se agranda
+ * son los links sueltos, no las palabras adentro de un texto. */
+a[href*="wa.me"]:not(.link-en-texto),
+a[href*="maps"]:not(.link-en-texto),
+.faq-content a:not(.link-en-texto) {
   display:inline-block;
   padding:var(--s2) var(--s3);
   min-height:44px;
@@ -624,6 +672,26 @@ section{ padding-block:var(--s8); }
 .about-history p:last-child{ margin-bottom:0; }
 /* En el celular los cinco párrafos son tres pantallas: mostramos dos y el
    resto queda detrás de un botón. En escritorio el botón no existe. */
+/* "Ver las otras notas" del blog.
+   La sección medía 1402 px en móvil, más de un scroll y medio, con cuatro
+   notas que no llevan a WhatsApp. Se muestran dos y las demás quedan a un
+   tap. Siguen en el HTML, así que Google las sigue leyendo. */
+.blog-ver-mas{
+  /* flex + width:fit-content y no inline-flex: a un inline-flex los
+     márgenes automáticos no lo centran y quedaba pegado a la izquierda. */
+  display:flex; width:fit-content;
+  align-items:center; justify-content:center; gap:var(--s2);
+  min-height:44px; padding:0 var(--s5); margin:var(--s5) auto 0;
+  background:none; cursor:pointer;
+  border:1.5px solid var(--border-inv-strong); border-radius:var(--r-full);
+  font-family:'IBM Plex Sans', system-ui, sans-serif;
+  font-size:.9375rem; font-weight:600; color:var(--text-inv);
+  transition:border-color .15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.blog-ver-mas:hover{ border-color:var(--text-inv); }
+.blog-ver-mas::after{ content:'↓'; font-size:.875rem; }
+.blog-ver-mas[aria-expanded="true"]::after{ content:'↑'; }
+
 .about-leer-mas{ display:none; }
 @media (max-width:520px){
   .about-history[data-plegado="true"] p:nth-of-type(n+3){ display:none; }
@@ -719,6 +787,12 @@ section{ padding-block:var(--s8); }
   display:flex; flex-direction:column; text-align:left;
   box-shadow:var(--shadow-sm);
 }
+/* `display:flex` de arriba le gana al `[hidden]{display:none}` del
+   navegador, así que sin esto una tarjeta con el atributo `hidden` puesto
+   se seguía viendo igual: el botón "Ver las otras notas" decía que las
+   plegaba y la sección medía lo mismo con dos que con cuatro. */
+.blog-card[hidden]{ display:none; }
+
 .blog-card:hover{
   border-color:var(--border-strong);
   transform:translateY(-4px);
@@ -754,9 +828,9 @@ section{ padding-block:var(--s8); }
 
 /* Blog en fondo oscuro: texto claro */
 #blog .blog-card{
-  background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.12);
+  background:var(--surface-inv-3); border-color:var(--border-inv);
 }
-#blog .blog-card:hover{ border-color:rgba(255,255,255,.2); }
+#blog .blog-card:hover{ border-color:var(--border-inv-strong); }
 #blog .section-head .eyebrow{ color:var(--text-inv-2); }
 #blog .section-head h2{ color:var(--text-inv); }
 #blog .section-head p{ color:var(--text-inv-2); }
@@ -2698,7 +2772,7 @@ body[data-category-view="true"] section{
           <p class="faq-content">
             Peña 3102, esquina Billinghurst, a metros de Coronel Díaz, en Recoleta. Estamos muy cerca de la estación
             de subte Pueyrredón (líneas B y D). Podés encontrarnos exactamente en
-            <a href="https://www.google.com/maps/search/?api=1&query=Librer%C3%ADa+Neneko+Pe%C3%B1a+3102+CABA" target="_blank" rel="noopener" style="color:var(--brand); text-decoration:underline;">Google Maps</a>.
+            <a class="link-en-texto" href="https://www.google.com/maps/search/?api=1&query=Librer%C3%ADa+Neneko+Pe%C3%B1a+3102+CABA" target="_blank" rel="noopener">Google Maps</a>.
           </p>
         </details>
 
@@ -4060,6 +4134,53 @@ body[data-category-view="true"] section{
         btn.setAttribute('aria-expanded', abierta ? 'false' : 'true');
         btn.querySelector('span').textContent = abierta ? 'Leer la nota' : 'Cerrar';
       });
+    });
+  })();
+
+  // El blog arranca mostrando dos notas; las demás, a un tap.
+  //
+  // Medía 1402 px en móvil, más de un scroll y medio, para cuatro notas que
+  // no llevan a WhatsApp — que es la única conversión que importa acá.
+  //
+  // Se pliega desde JS y no desde el HTML a propósito: si el script no
+  // corre, se ven las cuatro, que es el estado bueno. Al revés (ocultarlas
+  // en el HTML y mostrarlas con JS) un error de script se lleva puesta la
+  // mitad de la sección sin que nadie se entere.
+  (function(){
+    const VISIBLES = 2;
+    const grilla = document.querySelector('#blog .blog-grid');
+    if(!grilla) return;
+    const notas = [...grilla.querySelectorAll('.blog-card')];
+    const extra = notas.slice(VISIBLES);
+    if(!extra.length) return;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'blog-ver-mas';
+    btn.setAttribute('aria-expanded', 'false');
+
+    // Las notas plegadas comparten un contenedor lógico para el lector de
+    // pantalla: sin esto el botón no puede decir qué controla.
+    const ids = extra.map(function(nota, i){
+      nota.id = nota.id || ('nota-plegada-' + (i + 1));
+      return nota.id;
+    });
+    btn.setAttribute('aria-controls', ids.join(' '));
+
+    const plural = extra.length === 1 ? 'la otra nota' : ('las otras ' + extra.length + ' notas');
+    function aplicar(abierto){
+      extra.forEach(function(nota){ nota.hidden = !abierto; });
+      btn.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+      btn.textContent = abierto ? 'Ver menos' : ('Ver ' + plural);
+    }
+    aplicar(false);
+    grilla.after(btn);
+
+    btn.addEventListener('click', function(){
+      const abierto = btn.getAttribute('aria-expanded') === 'true';
+      aplicar(!abierto);
+      // Al cerrar, volver al botón: si no, quedás mirando el pie de página.
+      if(abierto) btn.scrollIntoView({ block: 'center', behavior: 'smooth' });
     });
   })();
 
