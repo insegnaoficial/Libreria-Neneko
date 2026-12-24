@@ -20,7 +20,7 @@ import { dirname, join } from 'node:path';
 import {
   validarProducto, consultaListado, consultaListadoAdmin,
   consultaAlta, consultaEdicion, consultaBaja,
-  agruparPorCategoria, SECCIONES,
+  agruparPorCategoria, SECCIONES, normalizarPrecio,
 } from '../functions/_lib/productos.js';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -246,4 +246,63 @@ test('las comillas y los acentos sobreviven el viaje', () => {
   assert.equal(f.nombre, 'Témperas Alba x12 "pack"');
   assert.equal(f.detalle, 'Apuntes, láminas y fotos');
   assert.equal(f.categoria, 'Arte y manualidades');
+});
+
+// ============================================================
+// El precio se guarda en formato argentino
+//
+// Los precios entraron desde la planilla y quedaron "1,200.00",
+// "4,300.00", "100 c/u": sin signo, y con la coma como separador de
+// miles, que es la convención inglesa. Un cliente argentino lee
+// "1,200" como uno con veinte. Los ocho precios visibles del sitio
+// estaban así.
+// ============================================================
+
+test('normalizarPrecio arregla lo que vino de la planilla', () => {
+  // Los seis formatos que estaban de verdad en la base.
+  assert.equal(normalizarPrecio('1,200.00'), '$ 1.200');
+  assert.equal(normalizarPrecio('4,300.00'), '$ 4.300');
+  assert.equal(normalizarPrecio('2,500.00'), '$ 2.500');
+  assert.equal(normalizarPrecio('6,000.00'), '$ 6.000');
+  // El sufijo es información de la dueña, no del número: se conserva.
+  assert.equal(normalizarPrecio('100 c/u'), '$ 100 c/u');
+  assert.equal(normalizarPrecio('300 c/u'), '$ 300 c/u');
+});
+
+test('normalizarPrecio entiende las dos convenciones de separador', () => {
+  assert.equal(normalizarPrecio('1200'), '$ 1.200');
+  assert.equal(normalizarPrecio('1.200'), '$ 1.200');      // argentina
+  assert.equal(normalizarPrecio('1,200.50'), '$ 1.200,50'); // inglesa
+  assert.equal(normalizarPrecio('1200,50'), '$ 1.200,50');
+  assert.equal(normalizarPrecio('12.345.678'), '$ 12.345.678');
+  // Sin centavos salvo que los tenga: "$ 1.200,00" es ruido.
+  assert.equal(normalizarPrecio('1200.00'), '$ 1.200');
+});
+
+test('normalizarPrecio no rompe un precio que no es un número', () => {
+  // "A consultar" es un precio válido en una librería. Inventarle un
+  // número sería peor que dejarlo.
+  assert.equal(normalizarPrecio('A consultar'), 'A consultar');
+  assert.equal(normalizarPrecio('Según medida'), 'Según medida');
+  assert.equal(normalizarPrecio(''), null);
+  assert.equal(normalizarPrecio(null), null);
+  assert.equal(normalizarPrecio('   '), null);
+});
+
+test('un precio ya normalizado no cambia al volver a guardarlo', () => {
+  // Importa porque la pantalla de precios y el aumento por porcentaje
+  // reescriben el mismo valor muchas veces: si cada pasada lo moviera,
+  // el precio derivaría solo.
+  for (const p of ['$ 1.200', '$ 950', '$ 100 c/u', '$ 1.200,50', '$ 15.000 el par']) {
+    assert.equal(normalizarPrecio(p), p, `${p} no es estable`);
+    assert.equal(normalizarPrecio(normalizarPrecio(p)), p, `${p} no es estable en la segunda pasada`);
+  }
+});
+
+test('validarProducto normaliza el precio al guardar', () => {
+  // Va en el servidor y no en el panel a propósito: vale para toda
+  // escritura, venga del formulario o del aumento masivo.
+  const r = validarProducto({ categoria: 'Librería', nombre: 'Cuaderno', precio: '4,300.00' });
+  assert.equal(r.ok, true);
+  assert.equal(r.producto.precio, '$ 4.300');
 });

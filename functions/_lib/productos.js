@@ -46,6 +46,62 @@ export function esImagenValida(v) {
  * tira: los errores son datos, porque van de vuelta al panel para
  * mostrárselos a la dueña en castellano.
  */
+/**
+ * Deja un precio en el formato que se usa en Argentina: "$ 1.200".
+ *
+ * Nace de un problema real. Los precios entraron desde la planilla y
+ * quedaron así: "1,200.00", "4,300.00", "100 c/u". Ninguno llevaba el
+ * signo, y la coma como separador de miles es la convención inglesa:
+ * un cliente argentino lee "1,200" como uno con veinte.
+ *
+ * Se preserva el sufijo ("c/u", "el par"), que es información de la
+ * dueña y no del número.
+ *
+ * Si no se encuentra un número, se devuelve el texto tal cual. Es a
+ * propósito: "A consultar" o "Según medida" son precios válidos acá, y
+ * romperlos sería peor que no tocarlos.
+ */
+export function normalizarPrecio(valor) {
+  const crudo = String(valor ?? '').trim();
+  if (!crudo) return null;
+
+  // El número es la primera tirada de dígitos con sus separadores. Lo
+  // que venga después se conserva como sufijo.
+  const m = crudo.match(/(\d[\d.,]*)(.*)$/s);
+  if (!m) return crudo;
+
+  const [, numero, resto] = m;
+  const sufijo = resto.trim();
+
+  let n;
+  if (/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(numero)) {
+    // Inglés: la coma separa miles. Es lo que vino de la planilla.
+    n = Number(numero.replace(/,/g, ''));
+  } else if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(numero)) {
+    // Argentino: el punto separa miles y la coma es la decimal.
+    n = Number(numero.replace(/\./g, '').replace(',', '.'));
+  } else if (/^\d+,\d{1,2}$/.test(numero)) {
+    n = Number(numero.replace(',', '.'));          // 1200,50
+  } else if (/^\d+(\.\d{1,2})?$/.test(numero)) {
+    n = Number(numero);                            // 1200 o 1200.50
+  } else {
+    // Algo con separadores que no arma ningún formato conocido. Antes
+    // que inventar un número, se deja como está.
+    return crudo;
+  }
+
+  if (!Number.isFinite(n)) return crudo;
+
+  // Sin centavos salvo que los tenga: los precios de la librería son
+  // redondos y "$ 1.200,00" es ruido.
+  const entero = Math.trunc(n);
+  const centavos = Math.round((n - entero) * 100);
+  const miles = entero.toLocaleString('es-AR');
+  const plata = centavos ? `${miles},${String(centavos).padStart(2, '0')}` : miles;
+
+  return `$ ${plata}${sufijo ? ' ' + sufijo : ''}`;
+}
+
 export function validarProducto(entrada, { parcial = false } = {}) {
   const errores = [];
   const p = {};
@@ -78,7 +134,12 @@ export function validarProducto(entrada, { parcial = false } = {}) {
   // --- opcionales de texto ---
   for (const campo of ['subcategoria', 'precio', 'detalle', 'keywords']) {
     if (parcial && entrada[campo] === undefined) continue;
-    const v = texto(entrada[campo]);
+    // El precio se normaliza acá y no en el panel: así vale para toda
+    // escritura, venga del formulario, de la pantalla de precios o del
+    // aumento por porcentaje.
+    const v = campo === 'precio'
+      ? (normalizarPrecio(entrada[campo]) || '')
+      : texto(entrada[campo]);
     if (v.length > LARGOS[campo]) {
       errores.push(`El campo ${campo} no puede pasar de ${LARGOS[campo]} caracteres.`);
     } else {

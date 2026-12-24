@@ -30,7 +30,9 @@ export async function onRequestGet({ request, env }) {
     // `dev` le avisa al panel que entró por la puerta de desarrollo, no
     // por Access. Sin eso, una pantalla de desarrollo es idéntica a la
     // real y es cuestión de tiempo que alguien las confunda.
-    return json({ productos: results, dev: permiso.dev === true });
+    // El mail es el de Access, para que el panel pueda mostrar con qué
+    // cuenta se entró. Solo sale por esta ruta, que ya exige permiso.
+    return json({ productos: results, dev: permiso.dev === true, email: permiso.email || null });
   }
 
   const seccion = url.searchParams.get('seccion') || 'novedades';

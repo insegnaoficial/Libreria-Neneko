@@ -65,6 +65,10 @@
   --brand:#3F7575; --brand-bright:#6BC2C2;
   --ok:#17795F; --closed:#A8452A;
   --btn-bg:#6BC2C2; --btn-bg-hover:#56A4A4; --btn-text:#2B2B2B;
+  /* Halo de la casilla de precio que fue tocada y está sin guardar.
+     Va como token y no literal: la regla del proyecto es que ningún
+     componente escriba un color, y el test lo verifica. */
+  --halo-marca:rgba(63,117,117,.14);
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px;
   --s6:32px; --s7:48px; --s8:64px;
   --r-sm:8px; --r-md:12px; --r-lg:18px; --r-full:999px;
@@ -86,10 +90,15 @@
     --text-inv:#E8ECEF; --text-inv-2:#9AA5B3;
     --brand:#6BC2C2; --brand-bright:#8AD3D3;
     --ok:#4ECB93; --closed:#F0846A;
+    --halo-marca:rgba(107,194,194,.20);
     /* Mismo valor en los dos modos: el turquesa con texto oscuro ya
        cumple AA en ambos. Se repiten igual porque la regla del
        proyecto es que todo color de :root tenga su par acá. */
     --btn-bg:#6BC2C2; --btn-bg-hover:#56A4A4; --btn-text:#2B2B2B;
+  /* Halo de la casilla de precio que fue tocada y está sin guardar.
+     Va como token y no literal: la regla del proyecto es que ningún
+     componente escriba un color, y el test lo verifica. */
+  --halo-marca:rgba(63,117,117,.14);
     --shadow-sm: 0 1px 2px rgba(0,0,0,.3), 0 2px 8px rgba(0,0,0,.25);
     --shadow-md: 0 4px 12px rgba(0,0,0,.35), 0 12px 32px -12px rgba(0,0,0,.5);
     --velo: rgba(0,0,0,.8);
@@ -228,6 +237,92 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 .ver-pagina:hover{ text-decoration:underline; }
 
 /* --- Cambiar el orden --- */
+/* ============ Barra lateral de escritorio ============
+   Mobile-first: acá no hay nada. Todo lo de la barra vive en el bloque
+   de 1024px de más abajo. */
+.lateral{ display:none; }
+
+@media (min-width:1024px){
+  #pantalla{
+    display:grid;
+    grid-template-columns:280px minmax(0, 1fr);
+    grid-template-areas:"lateral cabecera" "lateral principal";
+    grid-template-rows:auto 1fr;
+    min-height:100vh;
+  }
+  #pantalla > .nav{ grid-area:cabecera; }
+  #pantalla > main{ grid-area:principal; }
+
+  .lateral{
+    grid-area:lateral;
+    display:flex; flex-direction:column; gap:var(--s5);
+    position:sticky; top:0; align-self:start;
+    height:100vh; padding:var(--s5);
+    background:var(--surface);
+    border-right:1px solid var(--border);
+    overflow-y:auto;
+  }
+  .lateral[hidden]{ display:none; }
+
+  .lateral-marca{
+    display:flex; align-items:center; gap:var(--s3);
+    font-size:1.125rem; font-weight:600;
+  }
+  .lateral-marca img{ border-radius:var(--r-sm); }
+
+  .lateral-nav{ display:flex; flex-direction:column; }
+  /* Las solapas son los mismos botones que en el celular, pero acá se
+     leen como una lista de navegación, que es lo que son: en columna y
+     sin la cápsula del control segmentado, que a lo ancho de la barra
+     quedaba partida en dos renglones. */
+  .lateral .segmentos{
+    flex-direction:column; gap:var(--s1);
+    padding:0; margin:0; background:none; border-radius:0;
+  }
+  .lateral .segmento{
+    flex:none; width:100%; text-align:left;
+    min-height:44px; padding:0 var(--s4); border-radius:var(--r-sm);
+    font-weight:500;
+  }
+  .lateral .buscador{ margin:0; }
+
+  .lateral-pie{
+    margin-top:auto; padding-top:var(--s4);
+    border-top:1px solid var(--border);
+    display:flex; flex-direction:column; gap:var(--s3); align-items:flex-start;
+  }
+  .lateral-mail{
+    margin:0; font-size:.8125rem; color:var(--text-3);
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    max-width:100%;
+  }
+  .lateral .ver-pagina{ margin:0; }
+  .lateral-salir{
+    min-height:44px; display:inline-flex; align-items:center;
+    color:var(--brand); font-size:.9375rem; font-weight:500;
+    text-decoration:none;
+  }
+  .lateral-salir:hover{ text-decoration:underline; }
+
+  /* Con la barra al costado, el contenido ya no necesita ir angosto y
+     centrado: el ancho de lectura lo da la columna. */
+  /* Con la barra al costado el contenido ya no va centrado y angosto:
+     arranca pegado a la barra y usa el ancho que haya, con un tope
+     para que la línea de texto no se vuelva ilegible en un monitor
+     grande. */
+  #pantalla > main.container,
+  #pantalla > .nav .container{
+    max-width:1100px; margin-left:0; margin-right:0;
+    padding-left:var(--s6); padding-right:var(--s6);
+  }
+  #pantalla > .nav .container{ justify-content:space-between; }
+
+  /* A 1100px de ancho el botón principal queda como una franja. Sigue
+     siendo la única acción principal, pero no necesita todo el ancho
+     para demostrarlo. */
+  #pantalla > main .accion-principal{ max-width:380px; }
+}
+
 .barra-orden{
   display:flex; align-items:center; gap:var(--s3);
   flex-wrap:wrap; margin-bottom:var(--s3);
@@ -241,6 +336,55 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   transition:background .15s var(--curva);
 }
 .btn-orden:hover{ background:var(--surface-2); }
+/* El primero se empuja a la derecha con margin-left:auto; el segundo
+   tiene que quedar pegado a su lado, no empujado otra vez. */
+.btn-orden + .btn-orden{ margin-left:0; }
+
+.subir-precios{
+  display:flex; align-items:center; gap:var(--s3); flex-wrap:wrap;
+  margin-bottom:var(--s4); padding:var(--s4);
+  background:var(--surface-2); border-radius:var(--r-md);
+}
+.subir-precios label{ font-size:.9375rem; font-weight:500; }
+.subir-precios .pct{ display:flex; align-items:center; gap:var(--s2); }
+.subir-precios .pct input{ width:5.5rem; text-align:right; }
+.subir-precios .pct span{ font-size:1rem; color:var(--text-2); }
+.subir-precios .ayuda{ flex-basis:100%; margin:0; }
+
+.grupo:has(.fila-precio){ padding-bottom:var(--s7); }
+.fila-precio{
+  display:flex; align-items:center; gap:var(--s3);
+  min-height:60px; padding:var(--s3) var(--s4);
+}
+.fila-precio + .fila-precio{ border-top:1px solid var(--border); }
+.fila-precio .nombre-precio{
+  flex:1; min-width:0;
+  /* Explícito: adentro de .grupo hay reglas que ponen monoespaciada y
+     color de marca a los span, y el nombre salía con las dos. */
+  font-family:'IBM Plex Sans', system-ui, sans-serif;
+  font-size:.9375rem; font-weight:400; color:var(--text);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.fila-precio input{
+  width:9.5rem; min-height:44px; text-align:right;
+}
+/* Marca las que ella tocó: con veinte filas en pantalla, sin esto no
+   hay forma de saber qué está por guardarse. */
+.fila-precio input[data-cambiado="si"]{
+  border-color:var(--brand); background:var(--surface);
+  box-shadow:0 0 0 2px var(--halo-marca);
+}
+.barra-guardar-precios{
+  position:sticky; bottom:0; z-index:2;
+  /* El margen negativo compensa el padding que se le agrega abajo a la
+     lista: sin ese padding la barra tapa la última fila cuando se
+     llega al final y no hay forma de ver el precio que se está por
+     guardar. */
+  display:flex; align-items:center; gap:var(--s3); flex-wrap:wrap;
+  margin-top:var(--s4); padding:var(--s4);
+  background:var(--surface); border-top:1px solid var(--border);
+}
+.barra-guardar-precios .ayuda{ flex:1; margin:0; }
 .btn-orden[data-activo="true"]{
   background:var(--brand); color:var(--surface); border-color:var(--brand);
 }
@@ -496,6 +640,29 @@ img.mini{ display:block; }
 
 <!-- ============ Pantalla de lista ============ -->
 <div id="pantalla">
+  <!-- ============ Barra lateral (solo en pantalla grande) ============
+       En el celular no existe: la dueña usa el panel del teléfono y ahí
+       una columna sola es lo correcto. Aparece de 1024px para arriba,
+       que es cuando sobra ancho al costado y la navegación en la
+       cabecera empieza a desperdiciarlo.
+
+       El buscador, las solapas y el link a la página NO se duplican:
+       son los mismos elementos, movidos acá por JS cuando hay lugar.
+       Duplicarlos querría decir dos buscadores con estados distintos. -->
+  <aside class="lateral" id="lateral" hidden>
+    <div class="lateral-marca">
+      <img src="logo.png" alt="" width="34" height="34" onerror="this.remove()">
+      <span>Panel</span>
+    </div>
+    <div class="lateral-hueco" id="hueco-buscador"></div>
+    <nav class="lateral-nav" id="hueco-secciones" aria-label="Partes de la página"></nav>
+    <div class="lateral-pie">
+      <p class="lateral-mail" id="lateral-mail" hidden></p>
+      <div class="lateral-hueco" id="hueco-ver"></div>
+      <a class="lateral-salir" href="/cdn-cgi/access/logout">Salir</a>
+    </div>
+  </aside>
+
   <nav class="nav">
     <div class="container">
       <button class="volver" id="btn-volver" hidden>
@@ -553,6 +720,19 @@ img.mini{ display:block; }
     <div class="barra-orden" id="barra-orden" hidden>
       <p class="orden-texto" id="orden-texto" hidden>Movelos con las flechas. Se guarda solo.</p>
       <button class="btn-orden" id="btn-ordenar">Cambiar el orden</button>
+      <button class="btn-orden" id="btn-precios">Actualizar precios</button>
+    </div>
+
+    <!-- El aumento llena las casillas pero NO guarda. Ella ve los
+         precios nuevos antes de confirmar, y si se equivocó de número
+         sale sin tocar nada. Un botón que escribe en la base de una
+         da miedo, y con razón. -->
+    <div class="subir-precios" id="subir-precios" hidden>
+      <label for="f-porcentaje">Subir todos un</label>
+      <div class="pct"><input type="text" id="f-porcentaje" inputmode="decimal"
+             autocomplete="off" placeholder="10" aria-label="Porcentaje de aumento"><span>%</span></div>
+      <button class="btn-chico" id="btn-aplicar-pct">Calcular</button>
+      <p class="ayuda" id="pct-ayuda">Te muestra cómo quedarían. No se guarda hasta que toques Guardar.</p>
     </div>
 
     <div id="contenido" class="cargando">Cargando…</div>
@@ -708,6 +888,7 @@ img.mini{ display:block; }
     busqueda: '',
     filtro: 'todos',   // todos | publicados | ocultos
     ordenando: false,  // modo flechas para cambiar el orden
+    precios: false,    // modo lista de precios editables
     dev: false,        // entró por la puerta de desarrollo, sin Access
     cargando: true,
   };
@@ -773,9 +954,13 @@ img.mini{ display:block; }
     estado.cargando = true;
     dibujar();
     try {
-      const { productos, dev } = await api('/api/productos?todo=1');
+      const { productos, dev, email } = await api('/api/productos?todo=1');
       estado.productos = productos || [];
       estado.dev = !!dev;
+      // Con qué cuenta se entró, igual que el tablero de Insegna. Solo
+      // en la barra lateral: en el celular el espacio es otro.
+      const mail = $('#lateral-mail');
+      if (mail) { mail.textContent = email || ''; mail.hidden = !email; }
       avisar(null);
     } catch (e) {
       estado.productos = [];
@@ -852,10 +1037,25 @@ img.mini{ display:block; }
     const puedeOrdenar = !estado.cargando && !!estado.categoria && !enBusqueda
       && porCategoria(estado.categoria).length > 1;
     if (!puedeOrdenar) estado.ordenando = false;
-    $('#barra-orden').hidden = !puedeOrdenar;
+
+    // Los precios se editan adentro de un grupo, igual que el orden,
+    // pero alcanza con un producto: tiene sentido corregir uno solo.
+    const puedePrecios = !estado.cargando && !!estado.categoria && !enBusqueda
+      && porCategoria(estado.categoria).length > 0;
+    if (!puedePrecios) estado.precios = false;
+    // Los dos modos no conviven: en uno se arrastra, en el otro se
+    // escribe, y las filas son distintas.
+    if (estado.ordenando) estado.precios = false;
+
+    $('#barra-orden').hidden = !(puedeOrdenar || puedePrecios);
     $('#orden-texto').hidden = !estado.ordenando;
+    $('#btn-ordenar').hidden = !puedeOrdenar;
     $('#btn-ordenar').textContent = estado.ordenando ? 'Listo' : 'Cambiar el orden';
     $('#btn-ordenar').dataset.activo = String(estado.ordenando);
+    $('#btn-precios').hidden = !puedePrecios || estado.ordenando;
+    $('#btn-precios').textContent = estado.precios ? 'Listo' : 'Actualizar precios';
+    $('#btn-precios').dataset.activo = String(estado.precios);
+    $('#subir-precios').hidden = !estado.precios;
 
     if (estado.cargando) {
       cont.className = 'cargando';
@@ -929,6 +1129,7 @@ img.mini{ display:block; }
     // muestra dos flechas. Es un modo aparte y no botones siempre
     // visibles para que la lista de todos los días quede limpia.
     if (estado.ordenando) return dibujarOrdenables(cont, lista);
+    if (estado.precios) return dibujarPrecios(cont, lista);
     cont.innerHTML = `<div class="grupo">${lista.map((p) => {
       const marca = `<div class="iniciales" aria-hidden="true">${esc(iniciales(p.nombre))}</div>`;
       const mini = p.imagen
@@ -959,6 +1160,128 @@ img.mini{ display:block; }
   // podía tocar escribiendo un número en "Más opciones": nadie iba a
   // usar eso. Acá se mueve con dos flechas y se ve el resultado al toque.
   // ============================================================
+  // ============================================================
+  // Modo precios: todos los de un grupo en una lista, una casilla
+  // cada uno y un solo Guardar.
+  //
+  // Antes había que entrar producto por producto, cambiar el precio,
+  // guardar, volver, entrar al siguiente. Con dieciséis productos en
+  // un grupo eso son sesenta y cuatro toques para una lista de
+  // precios nueva.
+  // ============================================================
+  function dibujarPrecios(cont, lista) {
+    cont.innerHTML = `<div class="grupo">${lista.map((p) => `
+      <div class="fila-precio">
+        <span class="nombre-precio" title="${esc(p.nombre)}">${esc(p.nombre)}</span>
+        <input type="text" inputmode="decimal" autocomplete="off"
+               data-precio-de="${esc(p.id)}" value="${esc(p.precio || '')}"
+               placeholder="Sin precio" aria-label="Precio de ${esc(p.nombre)}">
+      </div>`).join('')}</div>
+      <div class="barra-guardar-precios">
+        <p class="ayuda" id="precios-estado">Escribí el número nomás.</p>
+        <button class="btn-chico" id="btn-guardar-precios" disabled>Guardar los precios</button>
+      </div>`;
+    cont.className = '';
+    for (const i of cont.querySelectorAll('[data-precio-de]')) {
+      i.dataset.original = i.value;
+      i.addEventListener('input', marcarCambiados);
+    }
+  }
+
+  function inputsDePrecio() {
+    return [...document.querySelectorAll('[data-precio-de]')];
+  }
+
+  function marcarCambiados() {
+    let n = 0;
+    for (const i of inputsDePrecio()) {
+      const cambio = i.value.trim() !== (i.dataset.original || '').trim();
+      i.dataset.cambiado = cambio ? 'si' : 'no';
+      if (cambio) n++;
+    }
+    const btn = $('#btn-guardar-precios');
+    if (btn) {
+      btn.disabled = n === 0;
+      btn.textContent = n === 0 ? 'Guardar los precios'
+        : (n === 1 ? 'Guardar 1 precio' : `Guardar ${n} precios`);
+    }
+    return n;
+  }
+
+  // El aumento llena las casillas y no guarda nada. Ella ve cómo
+  // quedarían y recién ahí decide.
+  function aplicarPorcentaje() {
+    const txt = $('#f-porcentaje').value.trim().replace(',', '.');
+    const pct = Number(txt);
+    const aviso = $('#pct-ayuda');
+    if (!txt || !Number.isFinite(pct) || pct <= -100) {
+      aviso.textContent = 'Escribí un número. Por ejemplo 10, para subir un 10%.';
+      return;
+    }
+    let tocados = 0, salteados = 0;
+    for (const i of inputsDePrecio()) {
+      const base = numeroDePrecio(i.dataset.original || '');
+      if (base === null) { if ((i.dataset.original || '').trim()) salteados++; continue; }
+      const nuevo = Math.round(base * (1 + pct / 100));
+      // Se reescribe conservando el sufijo ("c/u"), que no es parte
+      // del número pero sí del precio.
+      const sufijo = (i.dataset.original.match(/(?:\d)[\d.,]*\s*(.*)$/) || [])[1] || '';
+      i.value = `$ ${nuevo.toLocaleString('es-AR')}${sufijo ? ' ' + sufijo : ''}`;
+      tocados++;
+    }
+    marcarCambiados();
+    aviso.textContent = tocados === 0
+      ? 'Ninguno de estos productos tiene un precio con número.'
+      : `Así quedarían ${tocados} precio${tocados === 1 ? '' : 's'}.`
+        + (salteados ? ` Quedaron ${salteados} sin tocar porque no son un número.` : '')
+        + ' Todavía no se guardó nada.';
+  }
+
+  // Saca el número de un precio ya escrito, para poder aumentarlo.
+  // Solo entiende el formato canónico que guarda el servidor, que es
+  // justamente el motivo de normalizar al guardar.
+  function numeroDePrecio(texto) {
+    const m = String(texto).match(/(\d[\d.]*)(?:,(\d{1,2}))?/);
+    if (!m) return null;
+    const n = Number(m[1].replace(/\./g, '') + (m[2] ? '.' + m[2] : ''));
+    return Number.isFinite(n) ? n : null;
+  }
+
+  async function guardarPrecios() {
+    const btn = $('#btn-guardar-precios');
+    const cambiados = inputsDePrecio().filter((i) => i.dataset.cambiado === 'si');
+    if (!cambiados.length) return;
+    btn.disabled = true;
+    btn.textContent = 'Guardando…';
+    const fallaron = [];
+    for (const i of cambiados) {
+      const id = i.dataset.precioDe;
+      try {
+        const r = await api(`/api/productos/${encodeURIComponent(id)}`, {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ precio: i.value }),
+        });
+        // Se muestra lo que quedó guardado de verdad, no lo que ella
+        // escribió: así ve el formato que se aplicó. El PUT devuelve el
+        // producto plano ({ id, ...campos }), no anidado.
+        const guardado = (r && r.precio) || '';
+        i.value = guardado;
+        i.dataset.original = guardado;
+        const local = estado.productos.find((x) => x.id === id);
+        if (local) local.precio = guardado || null;
+      } catch (e) {
+        fallaron.push(i.dataset.precioDe);
+      }
+    }
+    marcarCambiados();
+    if (fallaron.length) {
+      avisar(`No se pudieron guardar ${fallaron.length} precios. Probá de nuevo.`, 'error');
+    } else {
+      avisar('Precios guardados. En la página puede tardar un minuto en verse.');
+    }
+  }
+
   function dibujarOrdenables(cont, lista) {
     cont.innerHTML = `<div class="grupo">${lista.map((p, i) => `
       <div class="fila-orden">
@@ -1446,6 +1769,67 @@ img.mini{ display:block; }
   });
   $('#f-categoria-nueva').addEventListener('input', () => llenarSelectorSub(''));
   $('#f-subcategoria').addEventListener('change', mostrarCampoSubNuevo);
+
+  // ============================================================
+  // Barra lateral en pantalla grande
+  //
+  // El buscador, las solapas y el link a la página se MUEVEN, no se
+  // copian. Con dos juegos de elementos habría dos buscadores con
+  // estados distintos y dos solapas que se contradicen, y todo el
+  // código que los toca por id dejaría de saber a cuál le habla.
+  //
+  // Los listeners sobreviven a appendChild, así que moverlos no
+  // rompe nada de lo que ya estaba conectado.
+  // ============================================================
+  (function barraLateral() {
+    const lateral = $('#lateral');
+    if (!lateral) return;
+    const ancha = window.matchMedia('(min-width:1024px)');
+
+    // De dónde salió cada uno, para poder devolverlo al achicar.
+    const piezas = ['#buscador', '.segmentos', '#ver-pagina'].map((sel) => {
+      const el = document.querySelector(sel);
+      return el ? { el, padre: el.parentNode, antes: el.nextSibling } : null;
+    }).filter(Boolean);
+    const huecos = ['#hueco-buscador', '#hueco-secciones', '#hueco-ver'];
+
+    function acomodar() {
+      if (ancha.matches) {
+        lateral.hidden = false;
+        piezas.forEach((p, i) => {
+          const hueco = $(huecos[i]);
+          if (hueco && p.el.parentNode !== hueco) hueco.appendChild(p.el);
+        });
+      } else {
+        lateral.hidden = true;
+        // insertBefore con un `antes` que ya no está en ese padre
+        // tiraría; por eso se comprueba antes de usarlo.
+        piezas.forEach((p) => {
+          if (p.el.parentNode === p.padre) return;
+          const ref = p.antes && p.antes.parentNode === p.padre ? p.antes : null;
+          p.padre.insertBefore(p.el, ref);
+        });
+      }
+    }
+    acomodar();
+    ancha.addEventListener('change', acomodar);
+  })();
+
+  $('#btn-precios').addEventListener('click', () => {
+    estado.precios = !estado.precios;
+    $('#f-porcentaje').value = '';
+    $('#pct-ayuda').textContent = 'Te muestra cómo quedarían. No se guarda hasta que toques Guardar.';
+    dibujar();
+  });
+  $('#btn-aplicar-pct').addEventListener('click', aplicarPorcentaje);
+  $('#f-porcentaje').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); aplicarPorcentaje(); }
+  });
+  // El botón de guardar se dibuja de nuevo con cada lista, así que el
+  // listener va en el contenedor y no en el botón.
+  $('#contenido').addEventListener('click', (e) => {
+    if (e.target.closest('#btn-guardar-precios')) guardarPrecios();
+  });
 
   $('#btn-foto').addEventListener('click', () => $('#f-archivo').click());
   $('#btn-quitar-foto').addEventListener('click', () => ponerFoto(''));

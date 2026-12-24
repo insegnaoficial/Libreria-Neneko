@@ -575,3 +575,51 @@ test('el subgrupo es una lista acotada al grupo, no un texto libre', () => {
   assert.match(script, /llenarSelectorSub\(''\)/,
     'cambiar de grupo no vacía la lista de subgrupos');
 });
+
+// ============================================================
+// Pantalla de precios y barra lateral
+// ============================================================
+
+test('el aumento por porcentaje no escribe en la base', () => {
+  // Llena las casillas y nada más: ella mira cómo quedarían y recién
+  // ahí decide. Un botón que escribe de una en la base de precios da
+  // miedo, y con razón. Si alguna vez aplicarPorcentaje() hace un
+  // fetch, este test tiene que romperse.
+  const fn = script.match(/function aplicarPorcentaje\(\)[\s\S]*?\n  \}/);
+  assert.ok(fn, 'no encontré aplicarPorcentaje()');
+  assert.ok(!/\bapi\(|fetch\(/.test(fn[0]),
+    'aplicarPorcentaje() guarda: tiene que limitarse a llenar las casillas');
+});
+
+test('el aumento conserva el sufijo del precio', () => {
+  // "$ 100 c/u" subido un 10% es "$ 110 c/u", no "$ 110". El c/u es
+  // información de la dueña, no del número.
+  const fn = script.match(/function aplicarPorcentaje\(\)[\s\S]*?\n  \}/)[0];
+  assert.match(fn, /sufijo/,
+    'el aumento tira el sufijo del precio');
+});
+
+test('la barra lateral mueve los elementos, no los copia', () => {
+  // Con dos juegos habría dos buscadores con estados distintos y dos
+  // solapas que se contradicen, y todo el código que los busca por id
+  // dejaría de saber a cuál le habla.
+  for (const id of ['id="buscador"', 'class="segmentos"', 'id="ver-pagina"']) {
+    assert.equal(html.split(id).length - 1, 1,
+      `${id} aparece más de una vez: la barra lateral lo duplicó`);
+  }
+  assert.match(script, /appendChild/,
+    'la barra lateral no mueve nada');
+  // Y tiene que saber volver: si el ancho se achica, los elementos
+  // vuelven a su lugar o el panel del celular queda sin buscador.
+  assert.match(script, /insertBefore/,
+    'los elementos no vuelven a su lugar al achicar la ventana');
+});
+
+test('la barra lateral no existe en el celular', () => {
+  // El panel es mobile-first porque la dueña lo usa del teléfono. La
+  // barra es un agregado de escritorio, no al revés.
+  assert.match(css, /\.lateral\{\s*display:none;?\s*\}/,
+    'la barra lateral tiene que estar apagada por defecto');
+  assert.match(css, /@media \(min-width:1024px\)/,
+    'falta el bloque de escritorio que la enciende');
+});
