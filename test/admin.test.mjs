@@ -850,3 +850,20 @@ test('ningún texto usa un token de superficie sin su fondo par', () => {
   assert.deepEqual(malas, [],
     'texto pintado con un token de superficie sin el fondo que lo hace legible');
 });
+
+test('nada apaga el anillo de foco del teclado', () => {
+  // :root define el anillo del proyecto (2,5px --brand, 3px de
+  // separación), pero .campo input:focus traía outline:none y, por
+  // ser más específica, se lo apagaba a los campos que la dueña
+  // escribe: con teclado el borde pasaba de gris a turquesa y nada
+  // más. Un cambio de borde de 1px no es un indicador de foco.
+  const malas = [];
+  for (const regla of css.split('}')) {
+    if (!/outline:\s*none/.test(regla)) continue;
+    if (!/:focus/.test(regla)) continue;
+    malas.push((regla.split('{')[0] || '').trim().slice(0, 70));
+  }
+  assert.deepEqual(malas, [], 'reglas que apagan el foco visible');
+  assert.match(css, /:focus-visible\{[^}]*outline:\s*2\.5px/,
+    'falta el anillo de foco del proyecto');
+});

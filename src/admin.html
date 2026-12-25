@@ -247,7 +247,7 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   border:1px solid transparent; border-radius:var(--r-sm);
   font:inherit; font-size:1rem;
 }
-.buscador input:focus{ border-color:var(--brand); outline:none; background:var(--surface); }
+.buscador input:focus{ border-color:var(--brand); background:var(--surface); }
 
 /* --- Lista agrupada, estilo Ajustes --- */
 /* Sin borde, apoyada sobre el fondo con una sombra mínima. Es el
@@ -775,7 +775,13 @@ img.mini{ display:block; }
   font:inherit; font-size:1.0625rem;
 }
 .campo select{ appearance:none; background-image:none; padding-right:var(--s7); }
-.campo input:focus, .campo select:focus{ border-color:var(--brand); outline:none; }
+/* Sin outline:none. El :root define el anillo de foco del proyecto
+   (2,5px --brand con 3px de separación) y esta regla, por ser más
+   específica, se lo apagaba justo a los campos que la dueña escribe:
+   con teclado el borde pasaba de gris a turquesa y nada más. El
+   cambio de borde se queda como señal suave; el anillo lo pone
+   :focus-visible cuando se navega con teclado. */
+.campo input:focus, .campo select:focus{ border-color:var(--brand); }
 
 /* El select sin apariencia nativa queda igual que un campo de texto, y
    entonces nadie sabe que se despliega. La flechita lo delata. Se dibuja
@@ -897,8 +903,10 @@ img.mini{ display:block; }
 
 /* --- Botón de ayuda --- */
 .ayuda-btn{
-  display:inline-flex; align-items:center; gap:var(--s1);
-  min-height:44px; padding-inline:var(--s2);
+  display:inline-flex; align-items:center; justify-content:center; gap:var(--s1);
+  /* min-width además del alto: a menos de 520px el texto se esconde y
+     quedaba un botón de 36px de ancho, abajo del mínimo de 44. */
+  min-height:44px; min-width:44px; padding-inline:var(--s2);
   background:none; border:none; cursor:pointer;
   color:var(--brand); font:inherit; font-size:.9375rem; font-weight:600;
 }
