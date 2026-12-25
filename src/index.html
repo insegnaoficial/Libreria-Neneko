@@ -3413,18 +3413,6 @@ body[data-category-view="true"] section{
   }
 
   // Verificar parámetros de URL al cargar
-  function checkURLParams(){
-    const params = new URLSearchParams(window.location.search);
-    const cat = params.get('cat');
-    const subcat = params.get('subcat');
-    if(cat && window._neneko_menu_products && window._neneko_menu_products[cat]){
-      // Esperar a que el DOM esté listo antes de renderizar categoría
-      setTimeout(() => {
-        renderCategoryView(decodeURIComponent(cat), subcat ? decodeURIComponent(subcat) : undefined);
-        window._nenekoIrAProductos?.();
-      }, 100);
-    }
-  }
 
   // Los tonos rotan para dar ritmo visual a la grilla; el icono NO rota: sale
   // del nombre del producto, así una fotocopia siempre se ve como una
@@ -3794,8 +3782,6 @@ body[data-category-view="true"] section{
 
       wrap.innerHTML = buildMercaditoHTML(filasDesdeProductos(productos));
       revelarNuevasTarjetas(wrap);
-      // Verificar si hay parametros de URL para navegar a una categoria
-      checkURLParams();
     }catch(err){
       console.warn('No se pudo cargar el mercadito; se muestran los productos de ejemplo.', err);
     }finally{
@@ -3843,14 +3829,21 @@ body[data-category-view="true"] section{
    * Se lee al terminar de cargar, porque antes no hay con que pintar.
    */
   function abrirCategoriaDeLaDireccion(){
+    // Dos formas de direccion, una sola funcion. Antes habia dos
+    // mecanismos y los dos fallaban: este (#productos?cat=) no lo leia
+    // nadie, y checkURLParams() leia ?cat= del query pero corria antes
+    // de que cargara el menu, asi que la categoria nunca estaba y no
+    // hacia nada jamas. Aca se corre cuando ya hay con que pintar.
     const h = location.hash || '';
-    if(h.indexOf('#productos?') !== 0) return;
-    const q = new URLSearchParams(h.slice('#productos?'.length));
+    const q = h.indexOf('#productos?') === 0
+      ? new URLSearchParams(h.slice('#productos?'.length))
+      : new URLSearchParams(location.search);
     const cat = q.get('cat');
     if(!cat) return;
     const hay = window._neneko_menu_products || window._neneko_home_products;
     if(!hay || !Object.prototype.hasOwnProperty.call(hay, cat)) return;
     renderCategoryView(cat, q.get('subcat') || undefined);
+    window._nenekoIrAProductos?.();
   }
 
   // ============================================================

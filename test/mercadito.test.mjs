@@ -517,6 +517,14 @@ test('el link de categoría del menú funciona también si se entra por esa dire
   assert.match(html, /abrirCategoriaDeLaDireccion\(\);/,
     'se define pero no se llama');
   const cuerpo = html.slice(html.indexOf('function abrirCategoriaDeLaDireccion()'));
-  assert.match(cuerpo.slice(0, 700), /hasOwnProperty\.call\(hay, cat\)/,
+  assert.match(cuerpo.slice(0, 1100), /hasOwnProperty\.call\(hay, cat\)/,
     'una categoría inventada en la dirección tiene que no hacer nada');
+  assert.match(cuerpo.slice(0, 1100), /location\.search/,
+    'no cubre la forma ?cat= del query');
+  // Por la definición y la llamada, no por la palabra: el comentario
+  // de la función nueva la nombra para contar por qué no estaba.
+  assert.ok(!/function checkURLParams/.test(html),
+    'quedó definido el checkURLParams viejo, que corría antes de cargar el menú y no hacía nada nunca');
+  assert.ok(!/^\s*checkURLParams\(\);/m.test(html),
+    'quedó la llamada al checkURLParams viejo');
 });
