@@ -257,6 +257,30 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
    dicen qué parte de la página estás editando, y el resumen no es una
    parte de la página. Tres segmentos tampoco entran: a 390px
    "Catálogo completo" se parte en dos renglones. */
+/* Nivel 1 en el celular: Resumen | Productos, arriba de todo y
+   siempre. En la computadora esta caja queda vacía porque el par se
+   va a la barra lateral. */
+.nivel1{ margin-bottom:var(--s3); }
+.nivel1:empty{ display:none; }
+
+/* Miga de pan: dónde estás y cómo volver, con el nombre del lugar al
+   que va en vez de un "Volver" pelado. */
+.miga{
+  display:flex; align-items:center; gap:var(--s1);
+  margin-bottom:var(--s4); min-height:44px;
+}
+.miga-volver{
+  display:inline-flex; align-items:center;
+  min-height:44px; padding:0 var(--s2);
+  border:none; border-radius:var(--r-sm);
+  background:transparent; color:var(--brand);
+  font-family:inherit; font-size:.9375rem; font-weight:600;
+  cursor:pointer;
+}
+.miga-volver:hover{ background:var(--surface-2); }
+.miga-flecha{ width:16px; height:16px; flex:none; }
+.miga-volver{ gap:var(--s1); }
+
 .atajos{ display:flex; margin-bottom:var(--s3); }
 .atajos .segmento{
   flex:none; display:inline-flex; align-items:center; gap:var(--s2);
@@ -365,9 +389,27 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   /* El item activo se marca con fondo, no solo con color: en una lista
      vertical el color solo se lee como "este link es distinto", no
      como "estás acá". */
+  /* En la barra los segmentos son una lista vertical, no una
+     pastilla partida en dos. */
+  .lateral #nivel1{
+    display:flex; flex-direction:column; gap:var(--s1);
+    background:none; border:none; padding:0;
+  }
+  .lateral .segmento{ justify-content:flex-start; text-align:left; }
   .lateral .segmento[aria-selected="true"]{
     background:var(--surface-2); color:var(--text);
   }
+  /* Las secciones, anidadas bajo "Productos". La guía a la izquierda
+     dice de un vistazo que cuelgan de ahí y no son otro nivel 1. */
+  .lateral-sub{
+    display:block; margin:var(--s1) 0 0 var(--s4);
+    padding-left:var(--s3); border-left:2px solid var(--border);
+  }
+  .lateral-sub #segmentos{
+    display:flex; flex-direction:column; gap:var(--s1);
+    background:none; border:none; padding:0;
+  }
+  .lateral-sub .segmento{ font-size:.9375rem; }
   .lateral .segmento:hover{ background:var(--surface-2); }
 
   /* En escritorio el nombre de la librería ya está en la barra. En la
@@ -839,9 +881,12 @@ img.mini{ display:block; }
     </div>
     <div class="lateral-hueco" id="hueco-buscador"></div>
     <nav class="lateral-nav" aria-label="Secciones del panel">
-      <span id="hueco-resumen-ancho"></span>
-      <p class="lateral-rotulo">La página</p>
-      <span id="hueco-secciones"></span>
+      <span id="hueco-nivel1-ancho"></span>
+      <!-- Las secciones van anidadas debajo de "Productos" y no se
+           apagan nunca mientras estés en Productos, ni adentro de un
+           grupo ni editando precios. Perder de vista en qué sección
+           estabas era de lo que mas desorientaba. -->
+      <span class="lateral-sub" id="hueco-secciones"></span>
     </nav>
     <div class="lateral-pie">
       <p class="lateral-mail" id="lateral-mail" hidden></p>
@@ -865,6 +910,36 @@ img.mini{ display:block; }
   </nav>
 
   <main class="container">
+    <!-- Nivel 1. Está siempre, en los dos tamaños y en todos los
+         estados: la pantalla nunca se queda sin salida. En la
+         computadora sube a la barra lateral; es el mismo par de
+         botones, movido, no otro. -->
+    <div class="nivel1" id="hueco-nivel1-angosto">
+      <div class="segmentos" id="nivel1" role="tablist" aria-label="Panel">
+        <button class="segmento" id="btn-resumen" role="tab" type="button" aria-selected="false">Resumen</button>
+        <button class="segmento" id="btn-productos" role="tab" type="button" aria-selected="true">Productos</button>
+      </div>
+    </div>
+
+    <!-- Nivel 2: qué parte de la página. Solo dentro de Productos. -->
+    <div class="segmentos" id="segmentos" role="tablist" aria-label="Qué parte de la página">
+      <button class="segmento" role="tab" data-seccion="novedades" aria-selected="true">Novedades</button>
+      <button class="segmento" role="tab" data-seccion="menu" aria-selected="false">Catálogo completo</button>
+    </div>
+
+    <!-- Nivel 3. Va arriba del título porque el título grande ya dice
+         en qué grupo estás: la miga es el camino de vuelta, con el
+         nombre del lugar al que va en vez de un "Volver" pelado.
+         En el celular, adentro de un grupo, ocupa el lugar de las dos
+         solapas: una fila en vez de dos, sin perder de vista la
+         sección. En la computadora las solapas siguen en la barra. -->
+    <nav class="miga" id="miga" aria-label="Dónde estás" hidden>
+      <button class="miga-volver" id="miga-seccion" type="button" aria-label="Volver a la sección">
+        <svg class="miga-flecha" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        <span id="miga-seccion-txt"></span>
+      </button>
+    </nav>
+
     <div class="titulo-grande" id="encabezado">
       <h1>Productos</h1>
       <p id="encabezado-sub">Lo que se ve en la página de inicio</p>
@@ -890,16 +965,6 @@ img.mini{ display:block; }
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
     </a>
 
-    <!-- Casa del botón "Resumen" en el celular. En la computadora se
-         va a la barra lateral: es el mismo botón, movido, no otro. -->
-    <div class="atajos" id="hueco-resumen-angosto">
-      <button class="segmento" id="btn-resumen" type="button">Resumen</button>
-    </div>
-
-    <div class="segmentos" role="tablist" aria-label="Qué parte de la página">
-      <button class="segmento" role="tab" data-seccion="novedades" aria-selected="true">Novedades</button>
-      <button class="segmento" role="tab" data-seccion="menu" aria-selected="false">Catálogo completo</button>
-    </div>
 
     <div class="buscador" id="buscador" hidden>
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -1218,11 +1283,48 @@ img.mini{ display:block; }
     const cont = $('#contenido');
     const enBusqueda = estado.busqueda.trim().length > 0;
 
-    // La barra y el encabezado cambian según dónde estemos.
-    $('#btn-volver').hidden = !estado.categoria;
-    $('#nav-titulo').textContent = estado.categoria || 'Librería Neneko';
-    $('#encabezado').hidden = !!estado.categoria;
-    document.querySelector('.segmentos').hidden = !!estado.categoria;
+    // ---- Navegación -------------------------------------------
+    // Dos niveles, y el primero está SIEMPRE: Resumen | Productos. La
+    // pantalla nunca se queda sin salida. Antes, editando precios
+    // desde el celular, se apagaba todo —hasta "Resumen"— y el único
+    // camino era un "Volver" pelado; en la computadora no pasaba,
+    // porque Resumen vivía en la barra. El mismo estado navegaba
+    // distinto según el aparato.
+    const enResumen = estado.vista === 'resumen' && !estado.cargando;
+    const esAncha = window.matchMedia('(min-width:1024px)').matches;
+
+    $('#btn-resumen').setAttribute('aria-selected', String(enResumen));
+    $('#btn-productos').setAttribute('aria-selected', String(!enResumen));
+
+    // Nivel 2: las secciones. En la computadora viven en la barra y se
+    // quedan siempre que estés en Productos, también adentro de un
+    // grupo. En el celular, adentro de un grupo, la miga ocupa su
+    // lugar: una fila en vez de dos, sin perder de vista dónde estás.
+    $('#segmentos').hidden = enResumen || (!esAncha && !!estado.categoria);
+
+    const enGrupo = !!estado.categoria && !enResumen;
+    $('#miga').hidden = !enGrupo;
+    if (enGrupo) {
+      const rotulo = SECCIONES_ROTULO[estado.seccion] || 'Productos';
+      $('#miga-seccion-txt').textContent = rotulo;
+      $('#miga-seccion').setAttribute('aria-label', 'Volver a ' + rotulo);
+    }
+    // La miga ya dice dónde estás y cómo volver, con el nombre del
+    // lugar al que va. Un segundo "Volver" pelado al lado sobra.
+    $('#btn-volver').hidden = true;
+    $('#nav-titulo').textContent = 'Librería Neneko';
+    $('#encabezado').hidden = false;
+    // Adentro de un grupo el título es el grupo. Decía "Productos"
+    // mientras mirabas "Arte y manualidades": el encabezado antes se
+    // apagaba acá y al dejarlo prendido quedó con el texto de la
+    // lista de grupos.
+    if (enGrupo) {
+      $('#encabezado').querySelector('h1').textContent = estado.categoria;
+      $('#encabezado-sub').textContent = '';
+    } else if (!enResumen) {
+      $('#encabezado').querySelector('h1').textContent = 'Productos';
+      $('#encabezado-sub').textContent = SECCIONES_AYUDA[estado.seccion] || '';
+    }
     $('#filtros').hidden = estado.cargando;
     if (!estado.cargando) dibujarFiltros();
     $('#aviso-dev').hidden = !estado.dev;
@@ -1235,18 +1337,8 @@ img.mini{ display:block; }
     // El resumen reemplaza a la lista: si quedaran los dos encendidos
     // se verían uno encima del otro, con los filtros y el buscador de
     // una vista flotando sobre las cifras de la otra.
-    const enResumen = estado.vista === 'resumen' && !estado.cargando;
     $('#vista-resumen').hidden = !enResumen;
     $('#contenido').hidden = enResumen;
-    $('#btn-resumen').setAttribute('aria-selected', String(enResumen));
-    // Por data-seccion y no por el hueco de la barra lateral: en el
-    // celular las solapas no viven ahí, y con el selector viejo
-    // quedaba "Novedades" marcada mientras mirabas el resumen.
-    if (enResumen) {
-      for (const b of document.querySelectorAll('.segmento[data-seccion]')) {
-        b.setAttribute('aria-selected', 'false');
-      }
-    }
     if (enResumen) {
       $('#encabezado').querySelector('h1').textContent = 'Resumen';
       $('#encabezado-sub').textContent = 'Cómo viene el catálogo';
@@ -1296,26 +1388,19 @@ img.mini{ display:block; }
     // "Cambiar el orden": estás escribiendo números, no armando el
     // catálogo. Quedaban todos y era lo que la hacía ver desprolija.
     if (estado.precios) {
-      $('#encabezado').hidden = false;
       $('#encabezado').querySelector('h1').textContent = 'Precios';
       $('#encabezado-sub').textContent = estado.categoria;
       $('#btn-nuevo').hidden = true;
       $('#buscador').hidden = true;
       $('#filtros').hidden = true;
       $('#btn-ordenar').hidden = true;
-      const atajos = document.querySelector('.atajos');
-      if (atajos) atajos.hidden = true;
-      const ver = $('#ver-pagina');
-      if (ver) ver.hidden = true;
-      // Las solapas no se tocan acá: ya se apagan solas al entrar a un
-      // grupo, y precios siempre es adentro de uno. Apagarlas también
-      // acá significaría prenderlas en el else, y ahí se verían
-      // adentro del grupo, que es justo lo que no tiene que pasar.
-    } else {
-      const atajos = document.querySelector('.atajos');
-      if (atajos) atajos.hidden = false;
-      const ver = $('#ver-pagina');
-      if (ver) ver.hidden = false;
+      if ($('#ver-pagina')) $('#ver-pagina').hidden = true;
+      // La navegación NO se apaga acá. Antes se iba entera y desde el
+      // celular quedabas encerrada con un "Volver" pelado. Salir con
+      // precios a medio escribir lo cuida el aviso de salirDePrecios(),
+      // no esconder la salida.
+    } else if ($('#ver-pagina')) {
+      $('#ver-pagina').hidden = false;
     }
 
     if (estado.cargando) {
@@ -1452,6 +1537,13 @@ img.mini{ display:block; }
   // peor que no tener resumen.
   // ============================================================
   const SECCIONES_ROTULO = { novedades: 'Novedades', menu: 'Catálogo completo' };
+  // El subtítulo estaba escrito a mano en el HTML y no lo cambiaba
+  // nadie: en "Catálogo completo" seguía diciendo "Lo que se ve en la
+  // página de inicio", que es justo lo que NO es.
+  const SECCIONES_AYUDA = {
+    novedades: 'Lo que se ve en la página de inicio',
+    menu: 'La lista larga que aparece en el menú',
+  };
 
   function estadisticas() {
     const todo = estado.productos;
@@ -2077,6 +2169,7 @@ img.mini{ display:block; }
   // handler le ponía estado.seccion = undefined al tocarlo.
   document.querySelectorAll('.segmento[data-seccion]').forEach((b) => {
     b.addEventListener('click', () => {
+      if (!salirDePrecios()) return;
       estado.seccion = b.dataset.seccion;
       estado.categoria = null;
       // Salir del resumen acá y no en un listener aparte: el otro se
@@ -2172,12 +2265,15 @@ img.mini{ display:block; }
     // sobreviven a appendChild, así que moverlos no rompe nada.
     const piezas = [
       ['#buscador',   '#hueco-buscador'],
-      ['.segmentos',  '#hueco-secciones'],
+      ['#segmentos',  '#hueco-secciones'],
       ['#ver-pagina', '#hueco-ver'],
       // El resumen va al revés que el resto: su casa en el celular es
       // un atajo arriba de las solapas, y en la computadora sube a ser
       // el primer item de la barra.
-      ['#btn-resumen', '#hueco-resumen-ancho', '#hueco-resumen-angosto'],
+      // El par Resumen|Productos entero, no solo un botón: en el
+      // celular es una fila arriba de todo y en la computadora son los
+      // dos primeros ítems de la barra.
+      ['#nivel1', '#hueco-nivel1-ancho', '#hueco-nivel1-angosto'],
     ].map(([sel, ancho, angosto]) => {
       const el = document.querySelector(sel);
       if (!el) return null;
@@ -2210,7 +2306,40 @@ img.mini{ display:block; }
     ancha.addEventListener('change', acomodar);
   })();
 
+  /**
+   * Devuelve true si se puede navegar. Con precios a medio escribir
+   * pregunta primero: la navegación quedó visible a propósito en el
+   * modo precios, así que el trabajo lo cuida este aviso y no
+   * esconder la salida.
+   */
+  function salirDePrecios() {
+    if (!estado.precios) return true;
+    const n = marcarCambiados();
+    if (!n) { estado.precios = false; return true; }
+    const cuantos = n === 1 ? '1 precio' : n + ' precios';
+    if (!confirm('Tenés ' + cuantos + ' sin guardar.\n\n¿Salir igual y perder los cambios?')) {
+      return false;
+    }
+    estado.precios = false;
+    return true;
+  }
+
+  $('#btn-productos').addEventListener('click', () => {
+    if (estado.vista === 'productos') return;
+    estado.vista = 'productos';
+    dibujar();
+  });
+
+  // La miga vuelve a la sección, con el nombre del lugar al que va.
+  $('#miga-seccion').addEventListener('click', () => {
+    if (!salirDePrecios()) return;
+    estado.categoria = null;
+    estado.ordenando = false;
+    dibujar();
+  });
+
   $('#btn-resumen').addEventListener('click', () => {
+    if (!salirDePrecios()) return;
     // Salir de todo lo que sea de la lista: si se entra al resumen
     // con un grupo abierto, el encabezado y las solapas quedan
     // escondidos por las reglas de la vista de productos.
@@ -2298,7 +2427,7 @@ img.mini{ display:block; }
              'Podés salir cuando quieras y volver desde el botón Ayuda.',
     },
     {
-      sel: '.segmentos',
+      sel: '#segmentos',
       titulo: 'Dos partes',
       texto: '«Novedades» es lo que se ve en la página de inicio. «Catálogo completo» es ' +
              'la lista larga que aparece en el menú.',

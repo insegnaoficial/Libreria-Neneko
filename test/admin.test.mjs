@@ -603,7 +603,10 @@ test('la barra lateral mueve los elementos, no los copia', () => {
   // Con dos juegos habría dos buscadores con estados distintos y dos
   // solapas que se contradicen, y todo el código que los busca por id
   // dejaría de saber a cuál le habla.
-  for (const id of ['id="buscador"', 'class="segmentos"', 'id="ver-pagina"']) {
+  // Por id y no por clase: #nivel1 también usa la clase .segmentos
+  // para el estilo, así que contar la clase daba dos sin que nada
+  // estuviera duplicado.
+  for (const id of ['id="buscador"', 'id="segmentos"', 'id="nivel1"', 'id="ver-pagina"']) {
     assert.equal(html.split(id).length - 1, 1,
       `${id} aparece más de una vez: la barra lateral lo duplicó`);
   }
@@ -682,21 +685,23 @@ test('el color de aviso del resumen es un token', () => {
     'el punto de aviso no usa el token');
 });
 
-test('el Resumen también existe en el celular, y es el mismo botón', () => {
+test('el Resumen y Productos existen en los dos tamaños, y son los mismos botones', () => {
   // Un solo #btn-resumen: en la computadora sube a la barra lateral y
   // en el celular baja a un atajo arriba de las solapas. Dos botones
   // distintos significarían dos estados de "activo" que se
   // contradicen.
   assert.equal(html.split('id="btn-resumen"').length - 1, 1,
     'hay más de un botón de Resumen');
-  for (const hueco of ['hueco-resumen-ancho', 'hueco-resumen-angosto']) {
+  assert.equal(html.split('id="btn-productos"').length - 1, 1,
+    'hay más de un botón de Productos');
+  for (const hueco of ['hueco-nivel1-ancho', 'hueco-nivel1-angosto']) {
     assert.ok(html.includes(`id="${hueco}"`), `falta el hueco ${hueco}`);
   }
   // Su casa angosta NO puede estar adentro de la barra lateral, que en
   // el celular está apagada.
   const lateral = html.slice(html.indexOf('<aside class="lateral"'), html.indexOf('</aside>'));
-  assert.ok(!lateral.includes('hueco-resumen-angosto'),
-    'el atajo del celular quedó adentro de la barra lateral, que ahí no se muestra');
+  assert.ok(!lateral.includes('hueco-nivel1-angosto'),
+    'la fila del celular quedó adentro de la barra lateral, que ahí no se muestra');
 });
 
 test('el handler de las solapas no agarra al botón de Resumen', () => {
@@ -719,18 +724,31 @@ test('al volver a una sección se sale del resumen', () => {
     'tocar una solapa no sale del resumen');
 });
 
-test('la pantalla de precios apaga lo que no es de precios', () => {
-  // Era la lista con cosas pegadas encima: quedaban "Agregar un
-  // producto" en grande, los filtros, "Ver mi página" y "Cambiar el
-  // orden" mientras escribías números. Eso la hacía ver desprolija.
+test('la pantalla de precios apaga las herramientas de la lista', () => {
+  // Quedaban "Agregar un producto" en grande, los filtros y "Cambiar
+  // el orden" mientras escribías números. Eso la hacía ver desprolija.
   const bloque = script.slice(script.indexOf('if (estado.precios) {'));
-  const fin = bloque.indexOf('} else {');
-  const dentro = bloque.slice(0, fin);
+  const dentro = bloque.slice(0, bloque.indexOf('} else if'));
   for (const sel of ['#btn-nuevo', '#filtros', '#btn-ordenar', '#ver-pagina']) {
     assert.ok(dentro.includes(sel), `precios no apaga ${sel}`);
   }
-  assert.match(dentro, /\$\('#encabezado'\)\.hidden = false/,
-    'sin esto el título "Precios" se escribe pero no se ve: #encabezado está apagado adentro de un grupo');
+});
+
+test('la pantalla de precios NO apaga la navegación', () => {
+  // Antes se iba entera y desde el celular quedabas encerrada con un
+  // "Volver" pelado, mientras que en la computadora "Resumen" seguía
+  // ahí porque vivía en la barra: el mismo estado navegaba distinto
+  // según el aparato. Salir con precios a medio escribir lo cuida el
+  // aviso, no esconder la salida.
+  const bloque = script.slice(script.indexOf('if (estado.precios) {'));
+  const dentro = bloque.slice(0, bloque.indexOf('} else if'));
+  for (const sel of ['#nivel1', '#btn-resumen', '#btn-productos', '#segmentos', '#miga']) {
+    assert.ok(!dentro.includes(sel), `precios vuelve a apagar ${sel}: te deja sin salida`);
+  }
+  assert.match(script, /function salirDePrecios\(\)/,
+    'falta el aviso de precios sin guardar');
+  assert.match(script, /sin guardar/,
+    'el aviso no dice que hay precios sin guardar');
 });
 
 test('precios no toca las solapas', () => {
@@ -749,4 +767,46 @@ test('el pie de precios dice si queda algo sin guardar', () => {
     'el pie no dice cuántos precios quedan sin guardar');
   assert.match(css, /\[data-hay-cambios="si"\]/,
     'el pie no cambia de aspecto cuando hay algo sin guardar');
+});
+
+test('el subtítulo dice de qué sección habla', () => {
+  // Estaba escrito a mano en el HTML y no lo cambiaba nadie: en
+  // "Catálogo completo" seguía diciendo "Lo que se ve en la página de
+  // inicio", que es justo lo que esa sección NO es.
+  assert.match(script, /const SECCIONES_AYUDA = \{/,
+    'no hay textos por sección');
+  // Desde la DEFINICIÓN, no desde la primera aparición: el uso está
+  // más arriba en el archivo que el const y la ventana caía ahí.
+  const def = script.slice(script.indexOf('const SECCIONES_AYUDA = {'));
+  for (const sec of ['novedades:', 'menu:']) {
+    assert.ok(def.slice(0, 300).includes(sec), `SECCIONES_AYUDA no cubre ${sec}`);
+  }
+  assert.match(script, /encabezado-sub'\)\.textContent = SECCIONES_AYUDA/,
+    'el subtítulo no sale del mapa');
+});
+
+test('adentro de un grupo el título es el grupo', () => {
+  // Decía "Productos" mientras mirabas "Arte y manualidades": el
+  // encabezado antes se apagaba adentro de un grupo y al dejarlo
+  // prendido quedó con el texto de la lista de grupos.
+  assert.match(script, /if \(enGrupo\) \{\s*\$\('#encabezado'\)\.querySelector\('h1'\)\.textContent = estado\.categoria/,
+    'el título no toma el nombre del grupo');
+});
+
+test('la navegación va antes que las acciones y que el título', () => {
+  // Estaba debajo de "Agregar un producto", así que en el celular lo
+  // primero de la pantalla era un botón y no el menú. Primero dónde
+  // podés ir, después dónde estás, y recién ahí las acciones.
+  const pos = (id) => html.indexOf(`id="${id}"`);
+  for (const id of ['hueco-nivel1-angosto', 'segmentos', 'miga', 'encabezado', 'btn-nuevo']) {
+    assert.ok(pos(id) > -1, `falta ${id}`);
+  }
+  assert.ok(pos('hueco-nivel1-angosto') < pos('segmentos'),
+    'el nivel 1 no va antes que las secciones');
+  assert.ok(pos('segmentos') < pos('encabezado'),
+    'las secciones no van antes que el título');
+  assert.ok(pos('miga') < pos('encabezado'),
+    'la miga no va antes que el título');
+  assert.ok(pos('encabezado') < pos('btn-nuevo'),
+    'el título no va antes que las acciones');
 });
