@@ -327,6 +327,16 @@
   --text:          #333333;   /* 12.0:1 sobre --bg */
   --text-2:        #5A6169;   /*  6.0:1 sobre --bg */
   --text-3:        #696F77;   /*  4.8:1 sobre --bg — mínimo AA */
+  /* Turquesa de marca para TEXTO sobre las bandas oscuras.
+     --brand-bright es el turquesa de los botones, donde va sobre un
+     relleno; usado como texto sobre --surface-inv-3 da 3,07:1 y no
+     llega a AA. Este llega: 8,26 / 5,75 / 4,63 sobre las tres bandas
+     claras y 10,9 / 8,6 / 6,8 sobre las oscuras.
+     El valor se fijó contra el fondo COMPUESTO, no contra el token de
+     la banda: las pastillas de horario llevan su propio fondo
+     translúcido encima, que aclara la banda y baja el contraste. Con
+     el token solo daba 4,25:1 y parecía alcanzar. */
+  --brand-inv:     #CDECEC;
   --text-inv:      #F2F5F6;
   --text-inv-2:    #D4DBE0;   /*  8.1:1 sobre --surface-inv; 5.7:1 sobre --surface-inv-2;
                                   4.6:1 sobre --surface-inv-3, que es la superficie más
@@ -405,6 +415,7 @@
     --text:          #E8ECEF;   /* 15.3:1 */
     --text-2:        #B0B7BE;   /*  9.0:1 */
     --text-3:        #8A9199;   /*  5.7:1 */
+    --brand-inv:     #8AD3D3;
     --text-inv:      #E8ECEF;
     --text-inv-2:    #AEB7C2;
 
@@ -451,6 +462,7 @@
   --text:          #E8ECEF;
   --text-2:        #B0B7BE;
   --text-3:        #8A9199;
+  --brand-inv:     #8AD3D3;
   --text-inv:      #E8ECEF;
   --text-inv-2:    #AEB7C2;
 
@@ -849,7 +861,7 @@ section{ padding-block:var(--s8); }
     width:100%; min-height:44px; margin-top:calc(var(--s2) * -1); padding:0;
     background:none; border:none; cursor:pointer;
     font-family:'IBM Plex Sans', system-ui, sans-serif;
-    font-size:.9375rem; font-weight:600; color:var(--brand-bright);
+    font-size:.9375rem; font-weight:600; color:var(--brand-inv);
   }
   .blog-toggle svg{ width:18px; height:18px; flex-shrink:0; transition:transform .25s ease; }
   .blog-card[data-abierto="true"] .blog-toggle svg{ transform:rotate(180deg); }
@@ -1757,7 +1769,13 @@ section{ padding-block:var(--s8); }
   display:inline-flex; align-items:center; justify-content:center;
   gap:var(--s2); min-height:52px; padding:0 var(--s4);
   border-radius:var(--r-full);
-  background:var(--brand-bright); color:var(--navy, var(--text));
+  /* El par de botón del proyecto, no --brand-bright suelto: acá decía
+     color:var(--navy, ...) y --navy NO EXISTE, así que caía al
+     fallback --text, que de noche es casi blanco. Turquesa claro con
+     texto casi blanco da 1,43:1: el botón principal del pedido era
+     ilegible en modo oscuro. --btn-bg/--btn-text son el mismo par en
+     los dos modos, justamente para que no pueda pasar esto. */
+  background:var(--btn-bg); color:var(--btn-text);
   font-family:inherit; font-size:1rem; font-weight:600;
   text-decoration:none;
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
@@ -2003,7 +2021,7 @@ body[data-pedido-lleno="true"] #stickyCta{ display:none; }
   font-size:2.5rem; font-weight:700; line-height:1;
   color:var(--brand-bright);
 }
-.score-meta .stars{ color:var(--brand-bright); font-size:.9375rem; letter-spacing:.08em; }
+.score-meta .stars{ color:var(--brand-inv); font-size:.9375rem; letter-spacing:.08em; }
 .score-meta p{ color:var(--text-inv-2); font-size:.8125rem; margin-top:2px; }
 
 .review-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:var(--s4); }
@@ -2014,7 +2032,7 @@ body[data-pedido-lleno="true"] #stickyCta{ display:none; }
   border:1px solid rgba(255,255,255,.12);
   border-radius:var(--r-md);
 }
-.review .stars{ color:var(--brand-bright); font-size:.875rem; letter-spacing:.1em; margin-bottom:var(--s4); }
+.review .stars{ color:var(--brand-inv); font-size:.875rem; letter-spacing:.1em; margin-bottom:var(--s4); }
 .review-head{ display:flex; align-items:center; justify-content:space-between; gap:var(--s3); margin-bottom:var(--s4); }
 .review-head .stars{ margin-bottom:0; }
 .review-fecha{
@@ -2070,8 +2088,18 @@ body[data-pedido-lleno="true"] #stickyCta{ display:none; }
 }
 
 /* El "Escribinos" de Ubicación toma el color del propio borde. */
-#ubicacion .btn-ghost{ color:var(--border); }
-#ubicacion .btn-ghost:hover{ color:var(--border-strong); }
+/* Acá decía color:var(--border), un token de BORDE como color de
+   texto. Los bordes son 1,5:1 por diseño, nunca llegan a AA. En modo
+   claro daba 5,22:1 de casualidad, porque el valor claro de --border
+   cae bien sobre esta banda oscura; de noche --border se oscurece y
+   quedaba 1,18:1 sobre la banda: el botón desaparecía. Es el mismo
+   bug que ya pasó con los bordes, ahora en el texto. */
+#ubicacion .btn-ghost{
+  color:var(--text-inv-2); border-color:var(--border-inv-strong);
+}
+#ubicacion .btn-ghost:hover{
+  color:var(--text-inv); border-color:var(--text-inv);
+}
 #ubicacion .section-head .eyebrow{ color:var(--text-inv-2); }
 #ubicacion .section-head h2{ color:var(--text-inv); }
 #ubicacion .loc-list .label{ color:var(--text-inv); }
@@ -2096,8 +2124,11 @@ body[data-pedido-lleno="true"] #stickyCta{ display:none; }
 #ubicacion .horarios tr.hoy{ background:rgba(102,194,194,.12); }
 #ubicacion .horarios tr.hoy th{ color:var(--text-inv); box-shadow:inset 3px 0 0 var(--brand-bright); }
 #ubicacion .horarios tr.hoy td{ color:var(--text-inv); }
-#ubicacion .horarios .tag-hoy{ color:var(--brand-bright); }
-#ubicacion .status{ color:var(--text-inv-2); }
+#ubicacion .horarios .tag-hoy{ color:var(--brand-inv); }
+/* --text-inv y no --text-inv-2: esta pastilla lleva su propio fondo
+   translúcido, que aclara la banda. --text-inv-2 está medido contra
+   la banda pelada (4,6:1) y sobre la pastilla caía a 4,04:1. */
+#ubicacion .status{ color:var(--text-inv); }
 #ubicacion .status .dot{ background:var(--text-inv-2); }
 #ubicacion .status[data-abierto="si"] .dot{ background:var(--ok); }
 #ubicacion .status[data-abierto="no"] .dot{ background:var(--closed); }

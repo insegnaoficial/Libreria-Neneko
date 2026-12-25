@@ -503,3 +503,52 @@ test('los links adentro de un párrafo no se inflan a 44px', () => {
   assert.match(css, /\.link-en-texto\{[^}]*text-decoration:\s*underline/,
     'un link en medio de un texto tiene que ir subrayado siempre, no solo en hover');
 });
+
+// Todos los bloques <style>, no el primero: los tests viejos de este
+// archivo miran solo uno y estas reglas viven más abajo.
+// Sin comentarios: un comentario que explica un bug nombra el token
+// que lo causaba, y si no se sacan el test se dispara con su propia
+// documentación.
+const cssTodo = html.match(/<style>([\s\S]*?)<\/style>/g).join('\n')
+  .replace(/\/\*[\s\S]*?\*\//g, '');
+
+test('no hay tokens fantasma', () => {
+  // var(--algo, respaldo) con --algo sin definir no falla: usa el
+  // respaldo en silencio. El botón del pedido decía
+  // color:var(--navy, var(--text)); --navy nunca existió, así que
+  // tomaba --text, que de noche es casi blanco sobre turquesa claro:
+  // 1,43:1. Un token mal escrito se ve igual que uno que anda.
+  const definidos = new Set([...cssTodo.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
+  const usados = new Set([...cssTodo.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1]));
+  const fantasma = [...usados].filter((t) => !definidos.has(t));
+  assert.deepEqual(fantasma, [], 'se usan tokens que no están declarados en ningún lado');
+});
+
+test('ningún texto se pinta con un token de borde o de superficie', () => {
+  // Los bordes son 1,5:1 por diseño: nunca llegan al 4,5:1 que pide
+  // AA para texto. #ubicacion .btn-ghost usaba color:var(--border) y
+  // en modo claro daba 5,22:1 de pura suerte, porque el valor claro
+  // cae bien sobre esa banda oscura. De noche: 1,18:1, invisible.
+  //
+  // Una superficie como color de texto solo vale si la misma regla
+  // pinta el fondo que la vuelve legible.
+  const fondosQueSalvan = ['brand', 'brand-bright', 'btn-bg',
+    'surface-inv', 'surface-inv-2', 'surface-inv-3'];
+  const malas = [];
+  for (const regla of cssTodo.split('}')) {
+    const m = regla.match(/(?:^|[;{\s])color:\s*var\(--(border[\w-]*|bg|surface[\w-]*)\)/);
+    if (!m) continue;
+    // Un tinte del mismo token es el patrón de las pastillas de icono
+    // (.product-thumb.tone-*): el fondo es un color-mix del color que
+    // se pinta encima, así que el par está garantizado por
+    // construcción y el umbral de un icono es 3:1, no 4,5:1.
+    const tinte = new RegExp('background:\\s*color-mix\\([^;]*var\\(--' + m[1] + '\\)');
+    if (tinte.test(regla)) continue;
+    const fondo = regla.match(/background(?:-color)?:\s*var\(--([\w-]+)\)/);
+    if (!fondo || !fondosQueSalvan.includes(fondo[1])) {
+      malas.push((regla.split('{')[0] || '').trim().slice(0, 70) + '  →  color:var(--' + m[1] + ')');
+    }
+  }
+  assert.deepEqual(malas, [],
+    'texto pintado con un token que no es de texto: no hay par que garantice contraste');
+});
