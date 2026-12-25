@@ -828,3 +828,25 @@ test('los filtros no se parten en dos renglones', () => {
   assert.match(bloque, /flex-wrap:nowrap/, 'los filtros siguen envolviendo');
   assert.match(bloque, /overflow-x:auto/, 'sin scroll no se llega a los últimos');
 });
+
+test('ningún texto usa un token de superficie sin su fondo par', () => {
+  // El aviso de desarrollo tenía color:var(--surface-inv) con
+  // background:var(--surface-2). En modo claro andaba de casualidad;
+  // de noche era navy sobre navy, 1,03:1, ilegible.
+  //
+  // Un token de superficie como color de texto solo vale cuando la
+  // misma regla pinta el fondo que lo vuelve legible: --brand o
+  // --surface-inv. Si no, es un par que nadie garantiza.
+  const reglas = css.split('}');
+  const malas = [];
+  for (const r of reglas) {
+    const m = r.match(/color:\s*var\(--(bg|surface[\w-]*)\)/);
+    if (!m) continue;
+    const fondo = r.match(/background(?:-color)?:\s*var\(--([\w-]+)\)/);
+    if (!fondo || !['brand', 'brand-bright', 'surface-inv', 'surface-inv-2'].includes(fondo[1])) {
+      malas.push((r.split('{')[0] || '').trim().slice(0, 60) + '  →  ' + m[0]);
+    }
+  }
+  assert.deepEqual(malas, [],
+    'texto pintado con un token de superficie sin el fondo que lo hace legible');
+});

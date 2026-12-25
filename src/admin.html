@@ -727,7 +727,11 @@ img.mini{ display:block; }
 /* Se ve distinto a propósito: una pantalla de desarrollo no puede
    parecerse a la real, o alguien va a confundirlas. */
 .aviso[data-tipo="dev"]{
-  color:var(--surface-inv); border-color:var(--border-strong);
+  /* Acá decía color:var(--surface-inv), que es un token de SUPERFICIE
+     usado como color de texto. En modo claro andaba de casualidad
+     (navy sobre gris claro); de noche quedaba navy sobre navy, a
+     1,03:1, es decir ilegible. El texto va en tokens de texto. */
+  color:var(--text); border-color:var(--border-strong);
   background:var(--surface-2);
 }
 .aviso ul{ margin:var(--s2) 0 0; padding-left:var(--s5); }
@@ -873,7 +877,12 @@ img.mini{ display:block; }
   .ficha-panel{
     width:min(720px, 100%); max-height:min(880px, 92vh);
     display:flex; flex-direction:column;
-    background:var(--bg);
+    /* Un panel elevado va en --surface, no en --bg: con --bg quedaba
+       exactamente del mismo color que la página (1,00:1) y lo único
+       que lo separaba era el velo. De noche eso casi no se ve y el
+       modal flotaba sin borde. Los campos de adentro se separan con
+       su borde, como en cualquier formulario. */
+    background:var(--surface);
     border-radius:var(--r-lg);
     box-shadow:var(--shadow-md);
     overflow:hidden;
