@@ -504,3 +504,19 @@ test('el botón de la tarjeta no dice "+ Agregado"', () => {
   assert.match(css, /\.sumar-pedido \.icono-ok\{\s*display:none/,
     'el tilde se ve antes de agregar');
 });
+
+test('el link de categoría del menú funciona también si se entra por esa dirección', () => {
+  // Los links del menú llevan href="#productos?cat=Servicios" y abren
+  // la categoría con un handler de click. El href era decorativo: al
+  // entrar por esa dirección, compartirla o recargar después de hacer
+  // clic, caías en la grilla de inicio sin aviso.
+  assert.match(html, /function abrirCategoriaDeLaDireccion\(\)/,
+    'nadie lee la categoría de la dirección');
+  assert.match(html, /#productos\?/,
+    'no se reconoce el formato del link');
+  assert.match(html, /abrirCategoriaDeLaDireccion\(\);/,
+    'se define pero no se llama');
+  const cuerpo = html.slice(html.indexOf('function abrirCategoriaDeLaDireccion()'));
+  assert.match(cuerpo.slice(0, 700), /hasOwnProperty\.call\(hay, cat\)/,
+    'una categoría inventada en la dirección tiene que no hacer nada');
+});

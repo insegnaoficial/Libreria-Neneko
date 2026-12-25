@@ -810,3 +810,21 @@ test('la navegación va antes que las acciones y que el título', () => {
   assert.ok(pos('encabezado') < pos('btn-nuevo'),
     'el título no va antes que las acciones');
 });
+
+test('arriba dice qué es esto', () => {
+  // "Panel Web" para saber de un vistazo en qué estás parada; el
+  // nombre del local va debajo, chico. El título NO cambia con la
+  // navegación: de dónde estás se encargan la miga y el título grande.
+  assert.match(html, /<h2 id="nav-titulo">Panel Web<small>Librería Neneko<\/small><\/h2>/,
+    'falta el título "Panel Web" arriba');
+  assert.ok(!script.includes("$('#nav-titulo').textContent"),
+    'el script le pisa el título de arriba');
+});
+
+test('los filtros no se parten en dos renglones', () => {
+  // A 390px "Sin mostrar" se caía a un segundo renglón y el bloque
+  // quedaba desparejo.
+  const bloque = css.slice(css.indexOf('.filtros{'), css.indexOf('.filtros{') + 420);
+  assert.match(bloque, /flex-wrap:nowrap/, 'los filtros siguen envolviendo');
+  assert.match(bloque, /overflow-x:auto/, 'sin scroll no se llega a los últimos');
+});

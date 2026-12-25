@@ -3826,9 +3826,31 @@ body[data-category-view="true"] section{
       if(menuNav){
         actualizarCategoriesEnMenu(window._neneko_menu_products);
       }
+
+      abrirCategoriaDeLaDireccion();
     }catch(err){
       console.warn('No se pudo cargar el menu.', err);
     }
+  }
+
+  /**
+   * Los links del menu llevan href="#productos?cat=Servicios" y abren
+   * la categoria con un handler de click. El href era decorativo: si
+   * alguien entraba por esa direccion, la compartia o recargaba
+   * despues de hacer clic, caia en la grilla de inicio sin aviso. El
+   * link prometia algo que no cumplia.
+   *
+   * Se lee al terminar de cargar, porque antes no hay con que pintar.
+   */
+  function abrirCategoriaDeLaDireccion(){
+    const h = location.hash || '';
+    if(h.indexOf('#productos?') !== 0) return;
+    const q = new URLSearchParams(h.slice('#productos?'.length));
+    const cat = q.get('cat');
+    if(!cat) return;
+    const hay = window._neneko_menu_products || window._neneko_home_products;
+    if(!hay || !Object.prototype.hasOwnProperty.call(hay, cat)) return;
+    renderCategoryView(cat, q.get('subcat') || undefined);
   }
 
   // ============================================================

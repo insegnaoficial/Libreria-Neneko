@@ -74,6 +74,13 @@
   --r-sm:8px; --r-md:12px; --r-lg:18px; --r-full:999px;
   --shadow-sm: 0 1px 2px rgba(28,37,54,.06), 0 2px 8px rgba(28,37,54,.05);
   --shadow-md: 0 4px 12px rgba(28,37,54,.07), 0 12px 32px -12px rgba(28,37,54,.16);
+  /* El segmento elegido se despega del riel sin verse como tarjeta
+     aparte: sombra corta y un filo de medio píxel. */
+  --shadow-seg: 0 1px 3px rgba(28,37,54,.10), 0 0 0 .5px rgba(28,37,54,.05);
+  /* La acción principal apoyada sobre el fondo, no pegada. */
+  --shadow-cta: 0 1px 2px rgba(28,37,54,.08), 0 6px 16px -8px rgba(28,37,54,.28);
+  --shadow-cta-active: 0 1px 2px rgba(28,37,54,.08);
+  --shadow-hair: 0 1px 2px rgba(28,37,54,.04);
   /* El velo que oscurece todo menos lo que el tutorial señala. */
   --velo: rgba(10,16,24,.72);
   --maxw:620px;
@@ -101,6 +108,11 @@
   --halo-marca:rgba(63,117,117,.14);
     --shadow-sm: 0 1px 2px rgba(0,0,0,.3), 0 2px 8px rgba(0,0,0,.25);
     --shadow-md: 0 4px 12px rgba(0,0,0,.35), 0 12px 32px -12px rgba(0,0,0,.5);
+    /* De noche el filo claro es lo que separa, no la sombra. */
+    --shadow-seg: 0 1px 3px rgba(0,0,0,.45), 0 0 0 .5px rgba(255,255,255,.07);
+    --shadow-cta: 0 1px 2px rgba(0,0,0,.4), 0 6px 16px -8px rgba(0,0,0,.6);
+    --shadow-cta-active: 0 1px 2px rgba(0,0,0,.4);
+    --shadow-hair: 0 1px 2px rgba(0,0,0,.3);
     --velo: rgba(0,0,0,.8);
     color-scheme: dark;
   }
@@ -137,9 +149,14 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
    nombres de categoría son largos ("Útiles escolares y de oficina") y
    "Útiles escolares y de ofi…" no le dice a nadie dónde está parado. */
 .nav h2{
-  font-size:1rem; font-weight:600; flex:1; text-align:center;
-  line-height:1.25; display:-webkit-box; -webkit-line-clamp:2;
-  -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere;
+  flex:1; text-align:center; min-width:0;
+  font-size:1rem; font-weight:600; line-height:1.2;
+  letter-spacing:-.01em;
+}
+.nav h2 small{
+  display:block; margin-top:1px;
+  font-size:.75rem; font-weight:500; letter-spacing:0;
+  color:var(--text-3);
 }
 .volver{
   display:inline-flex; align-items:center; gap:2px;
@@ -153,35 +170,69 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 
 /* --- Título grande --- */
 .titulo-grande{ padding-top:var(--s5); padding-bottom:var(--s4); }
-.titulo-grande h1{ font-size:2.125rem; font-weight:700; line-height:1.1; }
+.titulo-grande h1{
+  font-size:2.125rem; font-weight:700; line-height:1.08;
+  letter-spacing:-.022em;
+}
 .titulo-grande p{ margin:var(--s2) 0 0; color:var(--text-2); font-size:.9375rem; }
 
 /* --- Acción principal --- */
 .accion-principal{
   display:flex; align-items:center; justify-content:center; gap:var(--s2);
-  width:100%; min-height:54px; margin-bottom:var(--s5);
+  width:100%; min-height:52px; margin-bottom:var(--s5);
   background:var(--btn-bg); color:var(--btn-text);
   border:none; border-radius:var(--r-md);
   font:inherit; font-size:1.0625rem; font-weight:600; cursor:pointer;
-  transition:background .2s var(--curva), transform .1s var(--curva);
+  letter-spacing:-.01em;
+  box-shadow:var(--shadow-cta);
+  transition:background .2s var(--curva), transform .12s var(--curva),
+             box-shadow .2s var(--curva);
 }
 .accion-principal:hover{ background:var(--btn-bg-hover); }
-.accion-principal:active{ transform:scale(.985); }
+.accion-principal:active{
+  transform:scale(.98);
+  box-shadow:var(--shadow-cta-active);
+}
 .accion-principal svg{ width:22px; height:22px; }
 
 /* --- Selector de sección --- */
 .segmentos{
-  display:flex; gap:2px; padding:3px; margin-bottom:var(--s4);
-  background:var(--surface-2); border-radius:var(--r-sm);
+  display:flex; gap:2px; padding:2px; margin-bottom:var(--s4);
+  background:var(--surface-2); border-radius:10px;
 }
 .segmento{
-  flex:1; min-height:44px; border:none; border-radius:6px;
+  flex:1; min-height:44px; border:none; border-radius:8px;
   background:none; color:var(--text-2);
-  font:inherit; font-size:.9375rem; font-weight:600; cursor:pointer;
-  transition:background .25s var(--curva), color .25s var(--curva);
+  font:inherit; font-size:.9375rem; font-weight:500; cursor:pointer;
+  letter-spacing:-.01em;
+  transition:background .22s var(--curva), color .22s var(--curva),
+             box-shadow .22s var(--curva);
 }
 .segmento[aria-selected="true"]{
-  background:var(--surface); color:var(--text); box-shadow:var(--shadow-sm);
+  background:var(--surface); color:var(--text); font-weight:600;
+  box-shadow:var(--shadow-seg);
+}
+
+/* Dos niveles, dos tratamientos. Apilar dos pastillas grises iguales
+   no es jerarquía: es el mismo peso dos veces, y no se ve cuál manda.
+   El nivel 1 es el riel segmentado; las secciones van como solapas
+   subrayadas, más livianas. En la computadora esto no corre: ahí las
+   secciones viven en la barra, anidadas bajo Productos. */
+#segmentos{
+  gap:var(--s5); padding:0; border-radius:0;
+  background:none; border-bottom:1px solid var(--border);
+}
+#segmentos .segmento{
+  position:relative; flex:0 0 auto;
+  padding-inline:0; border-radius:0;
+  background:none; box-shadow:none;
+}
+#segmentos .segmento[aria-selected="true"]{
+  background:none; box-shadow:none; color:var(--text);
+}
+#segmentos .segmento[aria-selected="true"]::after{
+  content:''; position:absolute; left:0; right:0; bottom:-1px;
+  height:2px; border-radius:2px; background:var(--brand);
 }
 
 /* --- Buscador --- */
@@ -409,6 +460,15 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
     display:flex; flex-direction:column; gap:var(--s1);
     background:none; border:none; padding:0;
   }
+  .lateral-sub #segmentos .segmento{
+    flex:1 1 auto; padding-inline:var(--s3); border-radius:var(--r-sm);
+  }
+  .lateral-sub #segmentos .segmento[aria-selected="true"]{
+    background:var(--surface-2);
+  }
+  .lateral-sub #segmentos .segmento[aria-selected="true"]::after{
+    display:none;
+  }
   .lateral-sub .segmento{ font-size:.9375rem; }
   .lateral .segmento:hover{ background:var(--surface-2); }
 
@@ -486,10 +546,14 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 .btn-orden{
   min-height:44px; padding:0 var(--s4); margin-left:auto;
   background:var(--surface); color:var(--brand);
-  border:1px solid var(--border-strong); border-radius:var(--r-full);
+  border:1px solid var(--border); border-radius:var(--r-full);
   font:inherit; font-size:.9375rem; font-weight:500; cursor:pointer;
-  transition:background .15s var(--curva);
+  letter-spacing:-.01em;
+  box-shadow:var(--shadow-hair);
+  transition:background .18s var(--curva), border-color .18s var(--curva),
+             transform .12s var(--curva);
 }
+.btn-orden:active{ transform:scale(.97); }
 .btn-orden:hover{ background:var(--surface-2); }
 /* El primero se empuja a la derecha con margin-left:auto; el segundo
    tiene que quedar pegado a su lado, no empujado otra vez. */
@@ -612,7 +676,19 @@ img.mini{ display:block; }
 }
 
 /* --- Filtros por estado --- */
-.filtros{ display:flex; gap:var(--s2); margin-bottom:var(--s4); flex-wrap:wrap; }
+/* Antes era flex-wrap:wrap y a 390px "Sin mostrar" se caía a un
+   segundo renglón, dejando el bloque desparejo. En una sola línea que
+   se corre con el dedo quedan siempre alineados. El rebase lateral
+   del container se compensa para que el primer chip no arranque
+   despegado del borde. */
+.filtros{
+  display:flex; gap:var(--s2); margin-bottom:var(--s4);
+  flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;
+  margin-inline:calc(var(--s4) * -1); padding-inline:var(--s4);
+  scroll-padding-inline:var(--s4);
+}
+.filtros::-webkit-scrollbar{ display:none; }
+.filtro{ flex:none; }
 .filtro{
   display:inline-flex; align-items:center; gap:var(--s2);
   min-height:44px; padding-inline:var(--s4);
@@ -737,7 +813,11 @@ img.mini{ display:block; }
   border-radius:var(--r-full); border:1.5px solid var(--border-strong);
   background:var(--surface); color:var(--text);
   font:inherit; font-size:.9375rem; font-weight:600; cursor:pointer;
+  letter-spacing:-.01em;
+  transition:background .18s var(--curva), border-color .18s var(--curva),
+             transform .12s var(--curva);
 }
+.btn-chico:active{ transform:scale(.97); }
 .btn-chico:hover{ background:var(--surface-2); }
 .btn-chico[data-tono="peligro"]{ color:var(--closed); border-color:var(--closed); background:none; }
 
@@ -877,7 +957,7 @@ img.mini{ display:block; }
   <aside class="lateral" id="lateral" hidden>
     <div class="lateral-marca">
       <img src="logo.png" alt="" width="34" height="34" onerror="this.remove()">
-      <span class="lateral-nombre">Librería Neneko<small>Panel de carga</small></span>
+      <span class="lateral-nombre">Librería Neneko<small>Panel Web</small></span>
     </div>
     <div class="lateral-hueco" id="hueco-buscador"></div>
     <nav class="lateral-nav" aria-label="Secciones del panel">
@@ -901,7 +981,7 @@ img.mini{ display:block; }
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
         Productos
       </button>
-      <h2 id="nav-titulo">Librería Neneko</h2>
+      <h2 id="nav-titulo">Panel Web<small>Librería Neneko</small></h2>
       <button class="ayuda-btn" id="btn-tutorial" aria-label="Cómo se usa esto">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9a2.9 2.9 0 0 1 5.6 1c0 2-2.8 2.4-2.8 4"/><path d="M12 17.5v.01"/></svg>
         <span class="ayuda-txt">Ayuda</span>
@@ -1312,7 +1392,8 @@ img.mini{ display:block; }
     // La miga ya dice dónde estás y cómo volver, con el nombre del
     // lugar al que va. Un segundo "Volver" pelado al lado sobra.
     $('#btn-volver').hidden = true;
-    $('#nav-titulo').textContent = 'Librería Neneko';
+    // El título de arriba no cambia: dice qué es esto, no dónde estás.
+    // De dónde estás se encargan la miga y el título grande.
     $('#encabezado').hidden = false;
     // Adentro de un grupo el título es el grupo. Decía "Productos"
     // mientras mirabas "Arte y manualidades": el encabezado antes se
