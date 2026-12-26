@@ -558,9 +558,18 @@ a:not(.btn):not([class*="wa"]):hover{
  *
  * No es que falte área de tap: la WCAG exime explícitamente a los links
  * que son parte de una oración (excepción "inline"). Lo que se agranda
- * son los links sueltos, no las palabras adentro de un texto. */
-a[href*="wa.me"]:not(.link-en-texto),
-a[href*="maps"]:not(.link-en-texto),
+ * son los links sueltos, no las palabras adentro de un texto.
+ *
+ * `.fc-enlace` son los del Contacto del footer, que ya traen su propia
+ * área de tap (min-height 52px) y su propio layout. Hay que excluirlos
+ * porque esta regla les ganaba por especificidad —(0,2,1) contra el
+ * (0,1,1) de `.footer-col-contacto a`— y les cambiaba el display a
+ * inline-block. Adentro de un inline-block, el `.fc-texto`, que es
+ * display:flex y por lo tanto de bloque, se iba al renglón de abajo: en
+ * el celular el ícono quedaba 21px arriba de la dirección, en todos los
+ * anchos, y parecía un error de maqueta. */
+a[href*="wa.me"]:not(.link-en-texto):not(.fc-enlace),
+a[href*="maps"]:not(.link-en-texto):not(.fc-enlace),
 .faq-content a:not(.link-en-texto) {
   display:inline-block;
   padding:var(--s2) var(--s3);
@@ -2554,8 +2563,19 @@ body[data-category-view="true"] section{
   .footer-col-contacto svg{ width:17px; height:17px; }
   .fc-rotulo{ display:none; }
   .fc-valor{ font-size:.9375rem; color:var(--brand-bright); }
-  /* Sin la firma: el pie termina en la dirección. */
-  .footer-bottom{ display:none; }
+  /* De la firma queda sólo el horario.
+     La línea de NAP se va porque repetiría la dirección que está justo
+     arriba, pero el horario no estaba en ningún otro lado del pie, y es
+     de las tres salidas que el CLAUDE.md le pide a HORARIOS. "¿A qué
+     hora abren?" es la pregunta que más se hace en una librería de
+     barrio: que el pie termine sin contestarla era la pérdida. */
+  .footer-bottom{ gap:0; padding-top:var(--s4); }
+  .footer-bottom span:first-child{ display:none; }
+  #footerHorario{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:.78rem; letter-spacing:.02em; text-transform:uppercase;
+    color:var(--text-inv-2); text-align:center;
+  }
 }
 
 /* ==========================================================================
@@ -3223,7 +3243,7 @@ body[data-category-view="true"] section{
         <h4>Contacto</h4>
         <ul>
           <li>
-            <a href="https://wa.me/5491161691209?text=Hola!%20Escribo%20desde%20el%20sitio" target="_blank" rel="noopener">
+            <a class="fc-enlace" href="https://wa.me/5491161691209?text=Hola!%20Escribo%20desde%20el%20sitio" target="_blank" rel="noopener">
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 004.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0012.04 2zm0 18.15h-.01a8.2 8.2 0 01-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 01-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24a8.2 8.2 0 015.83 2.42 8.2 8.2 0 012.41 5.83c0 4.54-3.7 8.23-8.24 8.23z"/></svg>
               <span class="fc-texto">
                 <span class="fc-rotulo">WhatsApp</span>
@@ -3232,7 +3252,7 @@ body[data-category-view="true"] section{
             </a>
           </li>
           <li>
-            <a href="https://www.google.com/maps/search/?api=1&query=Librer%C3%ADa+Neneko+Pe%C3%B1a+3102+CABA" target="_blank" rel="noopener">
+            <a class="fc-enlace" href="https://www.google.com/maps/search/?api=1&query=Librer%C3%ADa+Neneko+Pe%C3%B1a+3102+CABA" target="_blank" rel="noopener">
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 1114 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
               <span class="fc-texto">
                 <span class="fc-rotulo">Cómo llegar</span>

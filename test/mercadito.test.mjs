@@ -578,3 +578,53 @@ test('el botón de cada grupo no repite el título que tiene arriba', () => {
   assert.match(linea, /aria-label="Ver todo \$\{esc\(categoria\)\}"/,
     'sin aria-label, quien escucha la página oye "Ver todo" y no sabe de qué grupo');
 });
+
+// Sin los comentarios: estos tests nombran las reglas que arreglaron un
+// bug, y el comentario que lo explica cita el valor viejo. Comparando
+// contra el CSS pelado, la documentación no dispara el test.
+const cssPelado = css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+test('los enlaces de Contacto del pie no caen en la regla de área de tap', () => {
+  // Esa regla es para links sueltos dentro de un texto. Les pone
+  // display:inline-block, y le gana por especificidad —(0,2,1) contra
+  // el (0,1,1) de .footer-col-contacto a— al inline-flex del pie.
+  // Adentro de un inline-block, el .fc-texto, que es display:flex y por
+  // lo tanto de bloque, se va al renglón de abajo: el ícono quedaba
+  // 21px arriba de la dirección, en todos los anchos de celular.
+  for (const dominio of ['wa.me', 'maps']) {
+    const regla = new RegExp(`a\\[href\\*="${dominio}"\\][^,{]*`);
+    const encontrada = (cssPelado.match(regla) || [''])[0];
+    assert.ok(encontrada, `no encontré la regla de área de tap de ${dominio}`);
+    assert.ok(/:not\(\.fc-enlace\)/.test(encontrada),
+      `la regla de ${dominio} vuelve a agarrar los enlaces del pie y les parte el ícono del texto`);
+  }
+  // Y la clase tiene que estar puesta, o el :not() no excluye nada.
+  const contacto = (html.match(/<div class="footer-col footer-col-contacto">[\s\S]*?<\/div>/) || [''])[0];
+  assert.ok(contacto, 'no encontré la columna de Contacto del pie');
+  const enlaces = contacto.match(/<a [^>]*href="https?:\/\/[^"]*(?:wa\.me|maps)[^"]*"/g) || [];
+  assert.equal(enlaces.length, 2, 'esperaba los dos enlaces de Contacto, WhatsApp y Maps');
+  for (const a of enlaces) {
+    assert.match(a, /class="[^"]*\bfc-enlace\b/,
+      `este enlace del pie no lleva fc-enlace, así que la regla de área de tap lo sigue agarrando: ${a.slice(0, 60)}`);
+  }
+});
+
+test('el horario sigue estando en el pie del celular', () => {
+  // El CLAUDE.md le pide tres salidas a HORARIOS: la tabla de Ubicación,
+  // el cartel de "abierto ahora" y la línea del pie. En el celular esa
+  // línea no existía: .footer-bottom entero estaba en display:none, y
+  // con él se iban la firma y el horario. "¿A qué hora abren?" es la
+  // pregunta que más se hace, y el pie terminaba sin contestarla.
+  // Se busca en todo el CSS y no dentro del bloque de ≤480px: hay nueve
+  // bloques con ese mismo encabezado, así que quedarse con uno es elegir
+  // mal y dejar pasar el bug. En modo ancho .footer-bottom es flex, de
+  // modo que una regla que lo apague en cualquier lado sólo puede ser
+  // la del celular.
+  assert.ok(!/\.footer-bottom\{[^}]*display:\s*none/.test(cssPelado),
+    'el pie del celular vuelve a esconder el horario entero');
+  assert.ok(!/#footerHorario\{[^}]*display:\s*none/.test(cssPelado),
+    'el horario del pie quedó oculto en el celular');
+  // Y el span tiene que seguir existiendo, con el id que el script usa.
+  assert.match(html, /<span id="footerHorario">/,
+    'desapareció el span del horario del pie: el script no tiene dónde escribirlo');
+});
