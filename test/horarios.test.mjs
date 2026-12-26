@@ -544,3 +544,68 @@ test('ningún texto se pinta con un token de borde o de superficie', () => {
   assert.deepEqual(malas, [],
     'texto pintado con un token que no es de texto: no hay par que garantice contraste');
 });
+
+test('el nombre del sitio no queda en un cuadrado blanco sobre el pie', () => {
+  // La barra flota y es blanca. Sobre las bandas navy —el pie, reseñas,
+  // ubicación, el blog— la píldora quedaba recortada contra el fondo
+  // oscuro: un cuadrado blanco alrededor del nombre, que pasaba a ser
+  // lo más llamativo de la pantalla.
+  //
+  // Transparente del todo no se puede: el texto es --text y sobre el
+  // navy no se leería. Tiene que darse vuelta al par inverso.
+  const regla = cssTodo.match(/\.navbar\[data-sobre="oscuro"\][^{]*\{([^}]*)\}/);
+  assert.ok(regla, 'no hay estilo para la barra sobre las bandas oscuras');
+  assert.match(regla[1], /background:[^;]*--surface-inv/,
+    'el fondo de la píldora tiene que salir del par inverso, no quedar blanco');
+  assert.match(regla[1], /color:\s*var\(--text-inv\)/,
+    'sin el texto inverso el nombre queda oscuro sobre navy');
+});
+
+test('las bandas oscuras no están enumeradas a mano', () => {
+  // Una lista escrita a mano se desincroniza en los dos sentidos: sobra
+  // una que se borró, o falta una que se agregó y la barra se queda
+  // blanca encima. Es el mismo bug que tuvo --surface-inv-2 en el test
+  // de los textos inversos, por el mismo motivo.
+  //
+  // Así que el script busca las bandas por su color, y este test afirma
+  // que no se le escapa ningún token: si mañana aparece
+  // --surface-inv-4, el test cae hasta que el script lo mire.
+  const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+  const bloque = script.match(/\[([^\]]*--surface-inv[^\]]*)\]/);
+  assert.ok(bloque, 'el script ya no busca las bandas por sus tokens');
+  const declarados = [...new Set([...cssTodo.matchAll(/(--surface-inv[\w-]*)\s*:/g)]
+    .map((m) => m[1]))];
+  const olvidados = declarados.filter((t) => !bloque[1].includes("'" + t + "'"));
+  assert.deepEqual(olvidados, [],
+    'hay bandas oscuras que el script no reconoce: encima de ellas la '
+    + 'píldora se queda blanca');
+});
+
+test('el botón del pedido no pierde su flex por la regla de los links de WhatsApp', () => {
+  // "a[href*=\"wa.me\"]:not(...)" vale 0,3,1 y ".pedido-mandar" sólo
+  // 0,1,0, así que le pisaba el display:inline-flex con inline-block.
+  // Con el flex muerto, justify-content:center quedaba de adorno: el
+  // ícono y el texto se apoyaban contra el borde izquierdo y dejaban
+  // 130 px de vacío a la derecha en un celular de 390.
+  //
+  // Es el tercero al que esta misma regla se lo hace: ya le había
+  // pasado a .fc-enlace, y está contado en su comentario.
+  const ancha = cssTodo.match(/(a\[href\*="wa\.me"\][^,{]*)/);
+  assert.ok(ancha, 'no encontré la regla ancha de los links de WhatsApp');
+  assert.ok(ancha[1].includes(':not(.pedido-mandar)'),
+    'la regla ancha le pisa el display al botón del pedido; el selector es '
+    + ancha[1].trim());
+  const propio = cssTodo.match(/(?:^|\n)\.pedido-mandar\{([^}]*)\}/);
+  assert.match(propio[1], /display:inline-flex/, 'el botón del pedido dejó de ser flex');
+  assert.match(propio[1], /justify-content:center/,
+    'sin justify-content el contenido no se va al medio');
+});
+
+test('el botón de ver el pedido centra su contenido', () => {
+  // Es flex y sin justify-content el contenido se apoya al inicio. Se
+  // nota poco con "Ver 1", pero cuando la cuenta llega a dos cifras el
+  // botón crece y el texto deja de estar al medio.
+  const regla = cssTodo.match(/(?:^|\n)\.pedido-ver\{([^}]*)\}/);
+  assert.ok(regla, 'no encontré la regla del botón de ver el pedido');
+  assert.match(regla[1], /justify-content:center/);
+});

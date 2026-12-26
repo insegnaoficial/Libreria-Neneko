@@ -536,8 +536,16 @@ a:not(.btn):not([class*="wa"]):hover{
  * inline-block. Adentro de un inline-block, el `.fc-texto`, que es
  * display:flex y por lo tanto de bloque, se iba al renglón de abajo: en
  * el celular el ícono quedaba 21px arriba de la dirección, en todos los
- * anchos, y parecía un error de maqueta. */
-a[href*="wa.me"]:not(.link-en-texto):not(.fc-enlace),
+ * anchos, y parecía un error de maqueta.
+ *
+ * `.pedido-mandar` es el tercero, por lo mismo: el botón grande de la
+ * barra del pedido declara display:inline-flex con justify-content:center,
+ * y esta regla —(0,3,1) contra su (0,1,0)— se lo pisaba a inline-block.
+ * Con el flex muerto, el justify-content quedaba de adorno: el ícono y
+ * el texto se apoyaban contra el borde izquierdo en vez de ir al medio.
+ * En un celular de 390, "Pedir 2 productos" arrancaba a 35px del filo
+ * izquierdo y dejaba 130px de vacío a la derecha. */
+a[href*="wa.me"]:not(.link-en-texto):not(.fc-enlace):not(.pedido-mandar),
 a[href*="maps"]:not(.link-en-texto):not(.fc-enlace),
 .faq-content a:not(.link-en-texto) {
   display:inline-block;
@@ -983,7 +991,25 @@ section{ padding-block:var(--s8); }
   /* --shadow-md y no sm: es lo único que la separa del contenido que le
      pasa por debajo, porque detrás no hay banda. */
   box-shadow:var(--shadow-md);
+  transition:background .25s cubic-bezier(0.4, 0, 0.2, 1),
+             color .25s cubic-bezier(0.4, 0, 0.2, 1),
+             border-color .25s cubic-bezier(0.4, 0, 0.2, 1);
 }
+/* Sobre las bandas oscuras la píldora se da vuelta. Flotando y siempre
+   blanca, al llegar al pie quedaba un cuadrado blanco alrededor del
+   nombre del sitio, recortado contra el navy: lo más llamativo de la
+   pantalla era el fondo de la barra.
+   Transparente del todo no se puede: el texto es --text, oscuro, y
+   sobre el navy no se leería. Así que usa el par inverso que el
+   proyecto ya tiene para las bandas oscuras, apenas translúcido, y lo
+   que pasa por debajo se ve a través. */
+.navbar[data-sobre="oscuro"] .nav-inner{
+  background:color-mix(in srgb, var(--surface-inv) 86%, transparent);
+  -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  border-color:var(--border-inv-strong);
+  color:var(--text-inv);
+}
+@media (prefers-reduced-motion: reduce){ .nav-inner{ transition:none; } }
 .brand{
   display:flex; align-items:center; gap:var(--s3);
   padding:var(--s2) var(--s3);
@@ -1789,7 +1815,11 @@ section{ padding-block:var(--s8); }
    la lista es para corregir cantidades. */
 .pedido-ver{
   flex:none;
-  display:inline-flex; align-items:center; gap:var(--s2);
+  /* justify-content explícito: es flex y sin esto el contenido se
+     apoya al inicio. Se nota poco porque la caja la define el
+     contenido, pero cuando la cuenta pasa a dos cifras el botón crece
+     y el texto deja de estar al medio. */
+  display:inline-flex; align-items:center; justify-content:center; gap:var(--s2);
   min-height:52px; padding:0 var(--s4);
   border:1px solid var(--border-strong); border-radius:var(--r-full);
   background:var(--surface); color:var(--text);
@@ -4688,6 +4718,75 @@ body[data-category-view="true"] section{
     mirar();
 
     pintar();
+  })();
+
+  /* La píldora de la barra sobre las bandas oscuras.
+     ------------------------------------------------------------------
+     Las bandas NO se enumeran acá. Una lista escrita a mano se
+     desincroniza en los dos sentidos —sobra una que se borró, falta una
+     que se agregó— que es el mismo motivo por el que horarios.test.mjs
+     saca las suyas de buscar los tokens. Así que se buscan por su
+     color: cualquier sección o pie cuyo fondo sea uno de los
+     --surface-inv es una banda oscura, hoy y cuando se agregue la
+     próxima.
+     Se usa un IntersectionObserver y no un listener de scroll: el
+     listener corre en cada cuadro mientras se scrollea y acá alcanza
+     con enterarse cuando se cruza un borde. */
+  (function(){
+    const barra = document.querySelector('.navbar');
+    const pastilla = document.querySelector('.nav-inner');
+    if (!barra || !pastilla || !('IntersectionObserver' in window)) return;
+
+    const aRGB = function(c){
+      c = (c || '').trim();
+      const m = c.match(/^#?([0-9a-f]{6})$/i);
+      if (m) {
+        const n = parseInt(m[1], 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(',');
+      }
+      const r = c.match(/(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+      return r ? [r[1], r[2], r[3]].join(',') : '';
+    };
+
+    let observador = null;
+
+    const armar = function(){
+      if (observador) observador.disconnect();
+      const raiz = getComputedStyle(document.documentElement);
+      const oscuros = ['--surface-inv', '--surface-inv-2', '--surface-inv-3']
+        .map(function(t){ return aRGB(raiz.getPropertyValue(t)); })
+        .filter(Boolean);
+      const bandas = Array.prototype.filter.call(
+        document.querySelectorAll('section, footer'),
+        function(e){ return oscuros.indexOf(aRGB(getComputedStyle(e).backgroundColor)) !== -1; }
+      );
+      if (!bandas.length) { barra.removeAttribute('data-sobre'); return; }
+
+      // Una línea de 1 px a la altura del centro de la píldora: lo que
+      // la cruce es lo que ella tiene detrás en este momento.
+      const caja = pastilla.getBoundingClientRect();
+      const linea = Math.round(caja.top + caja.height / 2);
+      const abajo = Math.max(0, window.innerHeight - linea - 1);
+      const encima = new Set();
+      observador = new IntersectionObserver(function(entradas){
+        entradas.forEach(function(e){
+          if (e.isIntersecting) encima.add(e.target); else encima.delete(e.target);
+        });
+        if (encima.size) barra.setAttribute('data-sobre', 'oscuro');
+        else barra.removeAttribute('data-sobre');
+      }, { rootMargin: (-linea) + 'px 0px ' + (-abajo) + 'px 0px', threshold: 0 });
+      bandas.forEach(function(b){ observador.observe(b); });
+    };
+
+    armar();
+    let t = null;
+    window.addEventListener('resize', function(){
+      clearTimeout(t); t = setTimeout(armar, 200);
+    });
+    // El tema cambia los valores de los tokens, así que hay que volver
+    // a leerlos.
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', armar);
   })();
 </script>
 
