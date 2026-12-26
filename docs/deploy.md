@@ -28,18 +28,33 @@ Es la que está puesta en el `canonical`, los `og:*` y el JSON-LD de `src/index.
 
 ### Qué hace el workflow
 
-[`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml):
+Cloudflare construye y publica solo: mira `main` y despliega. No hay un workflow nuestro
+que publique el sitio.
 
-1. Corre los tests
-2. **Si fallan, no publica nada**
-3. Sube el contenido de `src/` a Pages
+El que queda en `.github/workflows/` es `tests.yml`, que corre los tests en cada push. Si
+fallan, Cloudflare igual publica: la red de seguridad es mirar el check, no un paso que
+bloquee. En septiembre de 2026 los tests quedaron en rojo y el deploy dejó de publicar
+durante seis semanas sin que nadie lo notara: el sitio seguía en línea, sirviendo una
+versión vieja. Si algún cambio no aparece publicado, **lo primero que hay que mirar es si
+el último run falló**, no el caché del navegador.
 
-Se puede disparar a mano desde la pestaña **Actions → Publicar el sitio → Run workflow**.
+### Hubo un segundo sitio publicado, y mentía
 
-Ese punto 2 no es decorativo. En septiembre de 2026 los tests quedaron en rojo y el deploy
-dejó de publicar durante seis semanas sin que nadie lo notara: el sitio seguía en línea,
-sirviendo una versión vieja. Si algún cambio no aparece publicado, **lo primero que hay que
-mirar es si el último run falló**, no el caché del navegador.
+Hasta diciembre de 2026 existió también `.github/workflows/deploy.yml`, que subía `src/` a
+GitHub Pages en cada push. Era de antes de Cloudflare y quedó andando después de la
+mudanza, publicando en `insegnaoficial.github.io/Libreria-Neneko/` una copia **sin Worker
+y sin base**.
+
+Sin base, `/api/productos` no existe, y la página no queda vacía: cae al catálogo de
+respaldo escrito en el HTML. O sea que esa URL mostraba, con el nombre de la librería,
+productos que no son de ella y "Consultar" donde van los precios, con la pestaña del menú
+vacía y las secciones del catálogo dibujadas en la principal.
+
+Nadie lo notó por meses porque **los dos checks daban verde**: «Cloudflare Pages» era el
+sitio bueno y «Deploy» era este. Dos tildes verdes, un sitio roto.
+
+El workflow está borrado. Si alguna vez vuelve a aparecer un `github.io` sirviendo esto,
+es que Pages se reactivó en Settings → Pages del repositorio.
 
 ### Por qué solo `src/`
 
@@ -81,9 +96,11 @@ esto: **no publiques el sitio nuevo hasta que la base tenga los productos cargad
 `src/index.html` ya no sabe leer la planilla; si la API no responde, la página cae a los
 productos de ejemplo del HTML y muestra precios que no son los reales.
 
-Una vez que Cloudflare esté sirviendo el sitio correcto, hay que **apagar
-`.github/workflows/deploy.yml`**, para que no queden dos sitios publicados diciendo cosas
-distintas.
+Una vez que Cloudflare esté sirviendo el sitio correcto, hay que apagar el workflow viejo
+de GitHub Pages, para que no queden dos sitios publicados diciendo cosas distintas. **Ya
+está hecho**: el workflow se borró en diciembre de 2026. Queda pendiente, sólo del lado de
+quien administre el repositorio, desactivar Pages en Settings → Pages, que es lo que baja
+la copia ya publicada.
 
 ---
 

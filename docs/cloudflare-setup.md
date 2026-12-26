@@ -260,9 +260,10 @@ Una vez que los cuatro puntos del paso 6 dan bien:
    en la tabla `imagenes`.
 2. Verificá que `/api/productos` devuelva el catálogo real, no la lista vacía.
 3. Entrá al sitio y confirmá que los precios son los correctos.
-4. Recién ahora, apagá el workflow viejo de GitHub Pages
-   (`.github/workflows/deploy.yml`), para que no haya dos sitios publicados diciendo cosas
-   distintas.
+4. Recién ahora, apagá el workflow viejo de GitHub Pages, para que no haya dos sitios
+   publicados diciendo cosas distintas. Ya está borrado; lo que queda es desactivar Pages
+   en Settings → Pages del repositorio, que baja la copia ya publicada. Mientras siga
+   arriba muestra el catálogo de respaldo del HTML, no los productos reales.
 5. La planilla de Google ya está jubilada y no hay que volver a importarla: la base tiene
    erratas corregidas, filas ocultas y fotos propias que la planilla no tiene. Conservala
    archivada como registro histórico, no como respaldo — el respaldo es
