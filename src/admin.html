@@ -265,8 +265,21 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   font:inherit; color:inherit; cursor:pointer;
   transition:background .15s var(--curva);
 }
-.fila:hover{ background:var(--surface-2); }
-.fila:active{ background:var(--surface-2); }
+/* El resalte de la fila es un lavado del color del texto sobre la
+   superficie, no `--surface-2`.
+
+   Dos razones. La del sistema: `--surface-2` es el tono de los bloques
+   hundidos, una capa con significado propio, y usarlo para algo tan
+   pasajero como pasar el mouse le saca ese significado. La medida: el
+   precio va en `--brand`, y sobre `--surface-2` daba 4,41:1 — abajo del
+   mínimo AA por nueve centésimas, con la fila resaltada. Sobre este
+   lavado llega a 5,0 y en reposo sigue en 5,23.
+
+   Va con `color-mix` del color del texto y no con un gris fijo para que
+   funcione en los dos modos: de día oscurece apenas el blanco, de noche
+   aclara apenas el negro, que es lo que tiene que pasar. */
+.fila:hover,
+.fila:active{ background:color-mix(in srgb, var(--text) 5%, var(--surface)); }
 /* La línea arranca después de la miniatura, como en iOS. */
 .fila + .fila{ box-shadow:inset 0 1px 0 var(--border); }
 .fila-cuerpo{ flex:1; min-width:0; }
@@ -286,7 +299,14 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 .ver-pagina{
   display:flex; align-items:center; justify-content:flex-start; gap:var(--s2);
   width:fit-content;
-  min-height:44px; margin:calc(var(--s3) * -1) 0 var(--s5);
+  /* Arriba, un margen negativo lo sube contra "Agregar un producto":
+     los dos son acciones sobre el catálogo y se leen como un bloque.
+     Abajo, --s6 y no --s5, que es donde termina ese bloque y empiezan
+     los controles de la lista. El panel tenía casi todos los huecos en
+     16 o 24 px, así que nada se agrupaba: lo que estaba relacionado se
+     separaba igual que lo que no. El ritmo ahora es 32 px entre bloques
+     y 12 adentro de cada uno. */
+  min-height:44px; margin:calc(var(--s3) * -1) 0 var(--s6);
   color:var(--brand); text-decoration:none;
   font-size:.9375rem; font-weight:500;
   border-radius:var(--r-sm);
@@ -559,12 +579,7 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   gap:var(--s3); flex-wrap:wrap; margin-bottom:var(--s3);
 }
 /* El texto de "arrastrá para ordenar" va al principio del renglón y
-   empuja los botones a la derecha. Ese margen alcanza para empujarlos:
-   el margin-left:auto que además tenía cada botón sobraba, y con los
-   íconos puestos los dos ya no entran en un renglón de 390px, así que
-   cada uno se iba por su cuenta al extremo derecho de su propia línea
-   y quedaban escalonados. Alineados a la izquierda, el envoltorio se
-   lee como una pila prolija debajo de los filtros. */
+   empuja los botones a la derecha. */
 .barra-orden #orden-texto{ margin:0; margin-right:auto; }
 .orden-texto{ flex:1; margin:0; font-size:.875rem; color:var(--text-2); }
 /* Dos formas, dos significados. Los filtros de arriba son pastillas
@@ -574,9 +589,15 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
    filas, y dos de ellos hacían algo. Ahora van en rectángulo redondeado
    y con ícono —la convención de "esto ejecuta"—, y el turquesa queda
    reservado para lo elegido y para los enlaces. */
+/* El padding es --s3 y no --s4 por una razón medida: con 16px de lado
+   los dos botones suman 174 + 180 + 12 de hueco = 366 px, y en un
+   celular de 390 el renglón mide 358. Se pasaban por 8 px, así que
+   `flex-wrap` los mandaba a un renglón cada uno y quedaban dos cajas
+   sueltas, una debajo de la otra. Con 12px suman 350 y entran los dos
+   en una sola fila, que es como se leen: dos acciones hermanas. */
 .btn-orden{
   display:inline-flex; align-items:center; gap:var(--s2);
-  min-height:44px; padding:0 var(--s4);
+  min-height:44px; padding:0 var(--s3);
   background:var(--surface); color:var(--text);
   border:1px solid var(--border-strong); border-radius:var(--r-md);
   font:inherit; font-size:.9375rem; font-weight:500; cursor:pointer;
@@ -614,13 +635,28 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   .subir-precios .ayuda{ margin-left:0; flex-basis:100%; }
 }
 
-.grupo:has(.fila-precio){ padding-bottom:0; }
-.fila-precio{
+/* OJO con el nombre de esta clase.
+ *
+ * Se llamaba `.fila-precio`, igual que la etiqueta con el precio que va
+ * adentro de cada fila del listado (la del `<span>` en dibujarLista).
+ * Son dos componentes distintos: ésta es el renglón entero de la
+ * pantalla de precios, con su input; aquélla es un pedacito de texto
+ * monoespaciado.
+ *
+ * Compartiendo el nombre, el `min-height:56px`, el `padding` y el
+ * `display:flex` de acá le caían encima a la etiqueta: cada fila del
+ * listado que tuviera precio pasaba de 60 a 106 px, con 35 px de aire
+ * muerto entre el nombre y el precio, y el `:has()` de abajo le sacaba
+ * además el respiro inferior a la tarjeta del grupo. Se veía como si
+ * el nombre y el precio no tuvieran nada que ver entre sí.
+ */
+.grupo:has(.fila-precio-edicion){ padding-bottom:0; }
+.fila-precio-edicion{
   display:flex; align-items:center; gap:var(--s4);
   min-height:56px; padding:var(--s2) var(--s4);
 }
-.fila-precio + .fila-precio{ border-top:1px solid var(--border); }
-.fila-precio .nombre-precio{
+.fila-precio-edicion + .fila-precio-edicion{ border-top:1px solid var(--border); }
+.fila-precio-edicion .nombre-precio{
   flex:1; min-width:0;
   /* Explícito: adentro de .grupo hay reglas que ponen monoespaciada y
      color de marca a los span, y el nombre salía con las dos. */
@@ -628,7 +664,7 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   font-size:.9375rem; font-weight:400; color:var(--text);
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
-.fila-precio input{
+.fila-precio-edicion input{
   /* 7.5rem entra "$ 999.999" con aire. Antes eran 9,5rem y el precio
      quedaba pegado al borde derecho de una caja casi vacía. */
   width:7.5rem; min-height:44px; padding-inline:var(--s3);
@@ -637,7 +673,7 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 }
 /* Marca las que ella tocó: con veinte filas en pantalla, sin esto no
    hay forma de saber qué está por guardarse. */
-.fila-precio input[data-cambiado="si"]{
+.fila-precio-edicion input[data-cambiado="si"]{
   border-color:var(--brand); background:var(--surface);
   box-shadow:0 0 0 2px var(--halo-marca);
 }
@@ -715,7 +751,9 @@ img.mini{ display:block; }
    del container se compensa para que el primer chip no arranque
    despegado del borde. */
 .filtros{
-  display:flex; gap:var(--s2); margin-bottom:var(--s4);
+  /* --s3: los filtros y los botones de acción son un mismo bloque de
+     controles, y se apoyan 12px por encima de lo que gobiernan. */
+  display:flex; gap:var(--s2); margin-bottom:var(--s3);
   flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;
   margin-inline:calc(var(--s4) * -1); padding-inline:var(--s4);
   scroll-padding-inline:var(--s4);
@@ -965,6 +1003,25 @@ img.mini{ display:block; }
 }
 .ayuda-btn svg{ width:20px; height:20px; }
 @media (max-width:420px){ .ayuda-txt{ display:none; } }
+/* En los teléfonos angostos los dos botones de acción no entran en un
+   renglón ni con el padding chico: a 320 el renglón mide 288 y ellos
+   piden 350. Que se partan está bien, lo que estaba mal era cómo: cada
+   uno con su ancho natural quedaba como una caja suelta a la izquierda.
+   Estirados ocupan el renglón entero y se leen como una pila hecha a
+   propósito. Donde sí entran los dos (de 390 para arriba) quedan en
+   mitades iguales, que es más prolijo que 166 y 172.
+   El :not() deja afuera el modo de ordenar, donde la barra lleva
+   además el texto de "arrastrá para ordenar" y el estirado lo
+   aplastaría. Se pregunta por `#orden-texto:not([hidden])` y no por
+   `#orden-texto` a secas porque el nodo está siempre en la barra: en el
+   modo normal no se saca del DOM, se apaga con `hidden`. Preguntando
+   sólo si existe, el :not() no se cumplía nunca y la regla no entraba
+   en ningún ancho. */
+@media (max-width:420px){
+  .barra-orden:not(:has(#orden-texto:not([hidden]))) .btn-orden{
+    flex:1 1 auto; justify-content:center;
+  }
+}
 
 /* --- Tutorial guiado --- */
 /* El agujero se hace con una sombra enorme alrededor del recuadro
@@ -1440,7 +1497,18 @@ img.mini{ display:block; }
    * siempre da vacio solo agrega una decision.
    */
   function dibujarFiltros() {
-    const todos = deSeccion();
+    // Las cuentas son del lugar donde estás parada, no de la sección
+    // entera. Adentro de un grupo de 4 productos las chapas decían 8,
+    // que es el total de la sección: la dueña veía cuatro cosas en
+    // pantalla y un número que no coincidía con ninguna.
+    //
+    // Se acota ANTES de `filtrar`, no con `porCategoria`, porque ése ya
+    // aplica el filtro y contar sobre lo filtrado sería circular: el
+    // chip "Todos" terminaría mostrando lo que deja pasar el chip que
+    // esté activo.
+    const todos = estado.categoria
+      ? deSeccion().filter((p) => p.categoria === estado.categoria)
+      : deSeccion();
     const ocultos = todos.filter((p) => !p.activo).length;
     const opciones = [
       ['todos', 'Todos', todos.length],
@@ -1805,7 +1873,7 @@ img.mini{ display:block; }
 
   function dibujarPrecios(cont, lista) {
     cont.innerHTML = `<div class="grupo">${lista.map((p) => `
-      <div class="fila-precio">
+      <div class="fila-precio-edicion">
         <span class="nombre-precio" title="${esc(p.nombre)}">${esc(p.nombre)}</span>
         <input type="text" inputmode="decimal" autocomplete="off"
                data-precio-de="${esc(p.id)}" value="${esc(p.precio || '')}"

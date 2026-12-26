@@ -68,9 +68,18 @@ const d1 = (...extra) =>
 asegurarConfig();
 
 if (process.argv[2] === 'base') {
+  // `base grande` carga una base con la forma del catálogo real en vez
+  // de los nueve productos de muestra. Para mirar el panel hay que usar
+  // ésa: con nueve productos las pantallas quedan casi vacías y no se
+  // puede juzgar ni la densidad ni el equilibrio. Varios problemas de
+  // proporción sólo aparecen con los cuatro grupos y los nombres
+  // largos de verdad.
+  const grande = process.argv[3] === 'grande';
   d1('--file=db/schema.sql');
-  d1('--file=db/ejemplo.sql');
-  console.error('\nBase lista con productos de ejemplo. Ahora: npm run panel');
+  d1(grande ? '--file=db/ejemplo-grande.sql' : '--file=db/ejemplo.sql');
+  console.error(grande
+    ? '\nBase lista con la forma del catálogo real. Ahora: npm run panel'
+    : '\nBase lista con productos de ejemplo. Ahora: npm run panel');
 } else {
   console.error('Panel:  http://127.0.0.1:8788/admin');
   console.error('Sitio:  http://127.0.0.1:8788/\n');

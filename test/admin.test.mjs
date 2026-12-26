@@ -993,3 +993,116 @@ test('las preguntas de la ficha mantienen el mismo tono', () => {
   assert.ok(foto.startsWith('¿'),
     `el rótulo de la foto dejó de preguntar: "${foto}"`);
 });
+
+// ============================================================
+// Proporción y distribución
+//
+// Los cuatro de acá salieron de mirar las pantallas completas con un
+// catálogo del tamaño del real (40 productos en 4 grupos), no recortes
+// de un elemento con la base de ejemplo de 9. Con pocos productos y
+// capturas de un elemento suelto ninguno de estos se ve.
+// ============================================================
+
+test('la etiqueta de precio de la lista no agarra la caja del renglón de precios', () => {
+  // Eran dos componentes con el mismo nombre de clase: el renglón de la
+  // pantalla de precios (min-height 56, padding, flex) y la etiqueta
+  // monoespaciada que va adentro de cada fila del listado. El primero
+  // le caía encima al segundo y toda fila con precio pasaba de 60 a
+  // 106 px, con el nombre y el precio separados por 35 px de nada.
+  const etiqueta = [...css.matchAll(/(^|\})\s*\.fila-precio\s*\{([^}]*)\}/gm)]
+    .map((m) => m[2]).join(' ');
+  assert.ok(etiqueta.length > 0, 'no se encontró la regla de .fila-precio');
+  for (const prop of ['min-height', 'padding', 'display']) {
+    assert.ok(
+      !new RegExp(`(^|[;{\\s])${prop}\\s*:`).test(etiqueta),
+      `.fila-precio (la etiqueta del listado) no puede declarar ${prop}: `
+      + 'eso es del renglón de la pantalla de precios, que se llama '
+      + '.fila-precio-edicion justamente para no pisarla.',
+    );
+  }
+});
+
+test('las dos acciones de la lista entran en un solo renglón', () => {
+  // Con padding --s4 los dos botones suman 174 + 180 + 12 de hueco =
+  // 366 px y el renglón de un celular de 390 mide 358: se pasaban por 8
+  // y flex-wrap los mandaba a una línea cada uno, dos cajas sueltas una
+  // abajo de la otra. --s3 los deja en 350.
+  const regla = bloque(/\.btn-orden\{[^}]*\}/);
+  assert.ok(regla, 'no se encontró .btn-orden');
+  const pad = (regla.match(/padding\s*:\s*([^;]+);/) || [])[1] || '';
+  assert.match(
+    pad, /var\(--s3\)/,
+    'el padding de .btn-orden tiene que ser --s3. Con --s4 los dos '
+    + 'botones no entran en 390px y se parten en dos renglones.',
+  );
+});
+
+test('los controles de la lista se despegan de las acciones del catálogo', () => {
+  // El panel tenía casi todos los huecos en 16 o 24 px, así que lo
+  // relacionado se separaba igual que lo que no y nada se agrupaba.
+  // "Ver mi página" cierra el bloque de acciones: debajo suyo va el
+  // corte grande, y los controles quedan pegados a lo que gobiernan.
+  const ver = bloque(/\.ver-pagina\{[^}]*\}/);
+  const margen = (ver.match(/margin\s*:\s*([^;]+);/) || [])[1] || '';
+  assert.match(
+    margen, /var\(--s6\)\s*$/,
+    'el margen de abajo de .ver-pagina tiene que ser --s6: es el corte '
+    + 'entre las acciones del catálogo y los controles de la lista.',
+  );
+  const filtros = bloque(/\.filtros\{[^}]*\}/);
+  assert.match(
+    (filtros.match(/margin-bottom\s*:\s*([^;]+);/) || [])[1] || '',
+    /var\(--s3\)/,
+    'los filtros van a --s3 de lo que sigue: son parte del mismo bloque '
+    + 'de controles, no un elemento suelto.',
+  );
+});
+
+test('las cuentas de los filtros son del grupo donde estás parada', () => {
+  // Adentro de un grupo de 4 productos las chapas decían 8, que es el
+  // total de la sección.
+  const fn = (html.match(/function dibujarFiltros\(\)\s*\{[\s\S]*?\n  \}/) || [])[0];
+  assert.ok(fn, 'no se encontró dibujarFiltros');
+  assert.match(
+    fn, /estado\.categoria/,
+    'dibujarFiltros tiene que acotar la cuenta al grupo abierto.',
+  );
+  assert.ok(
+    !/porCategoria\(/.test(fn),
+    'no puede contar con porCategoria: ése ya aplica filtrar(), así que '
+    + 'el chip "Todos" mostraría lo que deja pasar el chip activo.',
+  );
+});
+
+test('el precio sigue legible con la fila resaltada', () => {
+  // El resalte de la fila se mezcla sobre la superficie, así que el
+  // precio (que va en --brand) queda sobre un fondo más oscuro que el
+  // de reposo. Con --surface-2, que es lo que había, daba 4,41:1:
+  // abajo de AA por nueve centésimas. Esto afirma el par real, el peor
+  // de los dos estados, no el cómodo.
+  const regla = bloque(/\.fila:hover,\s*\n\.fila:active\{[^}]*\}/);
+  assert.ok(regla, 'no se encontró el resalte de .fila');
+  const mezcla = regla.match(
+    /color-mix\(in srgb,\s*var\((--[\w-]+)\)\s*(\d+)%,\s*var\((--[\w-]+)\)\)/);
+  assert.ok(mezcla, 'el resalte de la fila tiene que ser un color-mix de tokens');
+  const [, tokenTinte, pct, tokenBase] = mezcla;
+
+  const mezclar = (a, b, p) => {
+    const n = (h) => [1, 3, 5].map((i) => parseInt(h.replace('#', '').slice(i - 1, i + 1), 16));
+    const [x, y] = [n(a), n(b)];
+    return '#' + x.map((v, i) => Math.round((v * p + y[i] * (100 - p)) / 100)
+      .toString(16).padStart(2, '0')).join('');
+  };
+
+  for (const [modo, root] of [['claro', rootClaro], ['oscuro', rootOscuro]]) {
+    const tinte = root[tokenTinte], base = root[tokenBase], marca = root['--brand'];
+    assert.ok(tinte && base && marca, `faltan tokens en el modo ${modo}`);
+    const fondo = mezclar(tinte, base, Number(pct));
+    const r = contraste(marca, fondo);
+    assert.ok(
+      r >= 4.5,
+      `en modo ${modo} el precio (--brand ${marca}) sobre la fila resaltada `
+      + `(${fondo}) da ${r.toFixed(2)}:1, abajo del mínimo AA de 4,5.`,
+    );
+  }
+});

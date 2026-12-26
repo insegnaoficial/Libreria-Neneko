@@ -39,7 +39,16 @@ El `package.json` no tiene dependencias y no debería tenerlas. Da cuatro comand
 | `npm test` | Los tests, con el runner de Node |
 | `npm run dev` | Sirve `src/` con Python, para mirar el sitio |
 | `npm run panel:base` | Prepara una base local con productos de ejemplo |
+| `npm run panel:base grande` | Lo mismo, pero con la forma del catálogo real |
 | `npm run panel` | Levanta el sitio y el panel con el runtime de Cloudflare |
+
+**Para mirar el panel, usá `panel:base grande`.** La base de ejemplo tiene nueve
+productos y con nueve las pantallas quedan casi vacías: no se puede juzgar ni densidad ni
+equilibrio, y los problemas de proporción no aparecen. La grande replica la forma real —
+cuatro grupos, quince subgrupos, nombres de hasta 34 caracteres, 32 productos sin precio y
+54 sin terminar. Una revisión de diseño hecha sobre la base chica da resultados falsos: se
+hizo una así y se le pasaron por alto filas infladas al doble de su altura, dos botones
+partidos en dos renglones y filtros que contaban toda la sección en vez del grupo abierto.
 
 Los dos últimos usan `wrangler` por `npx`, que lo baja al momento: **no entra como
 dependencia**. Hacen falta porque el panel no se puede probar sin el runtime de Workers, y

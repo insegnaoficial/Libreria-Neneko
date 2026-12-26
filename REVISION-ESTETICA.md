@@ -1,5 +1,47 @@
 # Revisión estética — sitio público y panel
 
+> **Segunda pasada.** La primera revisión se hizo mal y conviene decir por qué, porque el
+> error se puede repetir: se miraron **recortes de elementos sueltos** en vez de pantallas
+> completas, y con la **base de ejemplo de 9 productos** en vez de una del tamaño de la real
+> (40 en 4 grupos y 15 subgrupos, 32 sin precio). Con una pantalla casi vacía no se puede
+> juzgar densidad ni equilibrio, y un recorte muestra si un color contrasta pero esconde la
+> proporción entre las partes. Además se midió lo fácil de medir —contrastes, desfases en
+> píxeles— y ni una vez el espaciado contra la escala de 4 px que este repo exige.
+>
+> Para la segunda pasada se generó una base local con la forma del catálogo real y se
+> miraron las pantallas enteras. Lo que apareció está en "Proporción y distribución".
+
+## Proporción y distribución (segunda pasada)
+
+| Qué pasaba | Cómo quedó |
+|---|---|
+| **Dos componentes distintos compartían el nombre `.fila-precio`**: el renglón de la pantalla de precios y la etiqueta del precio dentro de cada fila del listado. Las reglas del primero (`min-height:56px`, `padding`, `display:flex`) le caían encima al segundo | El renglón de edición pasa a `.fila-precio-edicion`. Toda fila con precio bajó de **106 a 72 px**, el `.fila-sub` volvió de 56 a sus 21 px de una línea, y el nombre y el precio dejaron de estar separados por 35 px de nada. También le devuelve el respiro de abajo a la tarjeta del grupo, que el `:has()` le estaba sacando |
+| **Los dos botones de acción se partían en dos renglones**, cada uno como una caja suelta. Esto lo rompí yo al ponerles íconos: con padding `--s4` suman 174+180+12 = **366 px** y el renglón de un celular de 390 mide **358** | Padding `--s3`: suman 350 y entran los dos. De 390 para arriba van en una fila; en 320 y 360, donde no entran ni así, se estiran a ancho completo y se leen como una pila hecha a propósito |
+| **Ritmo vertical plano**: los huecos eran 16, 16, 0, 16, 12, 24, 16. Con casi todo en 16 px nada se agrupaba — lo relacionado se separaba igual que lo que no | 12 adentro de cada bloque y **32 entre bloques**. "Agregar un producto" y "Ver mi página" son un bloque; los filtros y las dos acciones son otro, apoyado 12 px sobre la lista que gobierna |
+| **Los filtros contaban toda la sección**: parada en un grupo de 4 productos las chapas decían 8 | Cuentan el grupo donde estás. Se acota antes de filtrar y no con `porCategoria`, que ya aplica el filtro: contar sobre lo filtrado haría que "Todos" mostrara lo que deja pasar el chip activo |
+| El precio sobre una fila resaltada daba **4,41:1**, abajo de AA por nueve centésimas, porque el resalte usaba `--surface-2` | El resalte es un lavado del color del texto sobre la superficie. El precio pasa a 5,0 resaltado y sigue en 5,23 en reposo. Y `--surface-2` recupera su significado de "bloque hundido" en vez de gastarse en un estado pasajero |
+
+**5 tests nuevos**, cada uno verificado reintroduciendo su bug. 261 pasando. Contraste: cero
+por debajo de AA en las dos superficies y los dos modos. Sin desborde horizontal de 320 a 1440.
+
+### Lo que se miró y está bien
+
+- **La navegación no duplica nada.** La miga muestra la *sección* y el título el *grupo*.
+  Parecen repetirse sólo en el grupo que se llama igual que su sección ("Novedades" adentro
+  de "Novedades"); con "Ofertas" se ve que funciona. Es cómo están nombrados los grupos, no
+  un defecto. Si molesta, se renombra el grupo desde el panel.
+- **El aviso "Modo de prueba" no existe en producción.** Ocupa 110 px en la pantalla local y
+  llegué a contarlo como andamiaje: sin él el contenido empieza en y=493, no en 603.
+- **El anillo de foco es uno solo**: el turquesa del `outline` más el borde gris. Lo que en
+  una captura al doble de escala parecía un segundo anillo turquesa es el borde.
+- **El título grande tiene 85 px de bloque con 40 de padding**, parejo en todas las
+  pantallas. Es el patrón de título grande, no un desbalance.
+- **En escritorio las filas miden 1036 px** con el contenedor ya topado en 1100. Es el patrón
+  normal de una lista; no se tocó.
+- **El sitio público quedó bien con datos reales**: tarjetas parejas, nombre, precio y botón
+  apretados, el CTA flotante siempre a un tap.
+
+
 Mirado en celular (320–430px) y computadora (1440px), en modo claro y oscuro, contra el
 sistema de diseño que define el `CLAUDE.md`.
 
