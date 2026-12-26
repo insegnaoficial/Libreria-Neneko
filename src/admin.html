@@ -662,7 +662,16 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
      color de marca a los span, y el nombre salía con las dos. */
   font-family:'IBM Plex Sans', system-ui, sans-serif;
   font-size:.9375rem; font-weight:400; color:var(--text);
-  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  /* Envuelve en dos renglones en vez de cortar con puntos suspensivos.
+     Con el catálogo de verdad se cortaban 5 de 16 nombres —"Lápices
+     Color Faber-Caste…", "Pincel Pelo Pony Chato Pl…"— porque piden
+     entre 201 y 231 px y la columna da 190. Poniendo precios, el
+     nombre es lo único que identifica la fila: cortarlo justo ahí deja
+     a la dueña adivinando cuál está tocando. Dos renglones ocupan más
+     pero se leen; el tope evita que un nombre muy largo estire la fila
+     sin control. */
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+  overflow:hidden; overflow-wrap:anywhere;
 }
 .fila-precio-edicion input{
   /* 7.5rem entra "$ 999.999" con aire. Antes eran 9,5rem y el precio
@@ -786,10 +795,29 @@ img.mini{ display:block; }
   background:color-mix(in srgb, var(--brand) 8%, var(--surface));
   color:var(--brand); border-color:var(--brand);
 }
-.filtro .n{ opacity:.7; font-weight:500; }
+/* El número va más liviano que la palabra, pero con el color entero.
+   Con `opacity:.7` quedaba en 2,74:1 de día y 4,17 de noche, los dos
+   abajo de AA, y aparecía en casi todas las pantallas porque los
+   filtros están en todas. El peso de la tipografía ya lo pone en
+   segundo plano sin tocar el contraste; la opacidad lo hacía bajando
+   algo que el sistema de tokens tenía medido. */
+.filtro .n{ font-weight:500; }
 
+/* Lo despublicado se apaga con un token, no con opacidad.
+ *
+ * `opacity:.5` sobre `--text` dejaba el nombre en 2,85:1 en modo claro
+ * y 4,48 en oscuro: los dos abajo del mínimo AA, y no en un rincón
+ * —son los 54 productos sin terminar, el filtro "Sin mostrar" entero—.
+ * Un texto a 2,85:1 no está atenuado, está ilegible.
+ *
+ * Con `--text-3`, que es el gris más claro que el sistema admite para
+ * texto, se nota que está apagado y se puede leer. La opacidad apaga
+ * sin pedirle permiso al contraste; el token ya lo tiene medido.
+ *
+ * Y no hace falta apagarlo tanto: la chapa "No se ve", que va al lado
+ * y llega a 5,9:1, ya dice el estado con palabras. */
 .fila[data-oculto="true"] .fila-titulo,
-.fila[data-oculto="true"] .fila-sub{ opacity:.5; }
+.fila[data-oculto="true"] .fila-sub{ color:var(--text-3); }
 .marca-oculto{
   display:inline-block; margin-top:2px;
   font-family:'IBM Plex Mono', monospace; font-size:.625rem; font-weight:600;

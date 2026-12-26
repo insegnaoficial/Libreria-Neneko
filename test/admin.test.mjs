@@ -1106,3 +1106,55 @@ test('el precio sigue legible con la fila resaltada', () => {
     );
   }
 });
+
+test('el texto no se atenúa con opacidad', () => {
+  // Dos bugs iguales, encontrados recorriendo todas las pantallas con el
+  // catálogo grande: el nombre de los 54 productos sin terminar caía de
+  // 12,63:1 a 2,85:1 con un `opacity:.5`, y el número de cada chapa de
+  // filtro a 2,74:1 con un `opacity:.7`. Los dos declaraban un token con
+  // contraste medido y después lo bajaban por un costado.
+  //
+  // La opacidad atenúa sin pedirle permiso al contraste, así que el
+  // sistema de tokens deja de garantizar nada: es la misma clase de
+  // agujero que tenía parchear el modo oscuro componente por componente.
+  // Para apagar un texto está `--text-3`, que ya tiene el contraste
+  // verificado en los dos modos.
+  //
+  // Los controles deshabilitados quedan afuera: WCAG 1.4.3 los exceptúa
+  // explícitamente, y ahí la opacidad es la convención.
+  const malos = [];
+  for (const [, selector, valor] of css.matchAll(
+    /([^{}]+)\{([^}]*\bopacity\s*:\s*0?\.\d+[^}]*)\}/g)) {
+    const sel = selector.trim().split('\n').pop().trim();
+    if (/:disabled|\[disabled\]|@keyframes|\bfrom\b|\bto\b|%$/.test(sel)) continue;
+    if (/^\d+%/.test(sel)) continue;
+    const op = (valor.match(/\bopacity\s*:\s*(0?\.\d+)/) || [])[1];
+    malos.push(`${sel}  (opacity:${op})`);
+  }
+  assert.deepEqual(
+    malos, [],
+    'Estos selectores atenúan con opacidad en vez de usar un token:\n  '
+    + malos.join('\n  ')
+    + '\nSi lo que se busca es un texto apagado, usá var(--text-3).',
+  );
+});
+
+test('los nombres de la pantalla de precios no se cortan', () => {
+  // Con el catálogo de verdad se cortaban 5 de 16: "Lápices Color
+  // Faber-Caste…", "Pincel Pelo Pony Chato Pl…". Piden entre 201 y 231
+  // px y la columna da 190, porque al lado va el input del precio.
+  // Poniendo precios el nombre es lo único que identifica la fila, así
+  // que cortarlo deja a la dueña adivinando cuál está tocando.
+  const regla = bloque(/\.fila-precio-edicion \.nombre-precio\{[^}]*\}/);
+  assert.ok(regla, 'no se encontró .nombre-precio');
+  assert.ok(
+    !/white-space\s*:\s*nowrap/.test(regla),
+    'el nombre de la pantalla de precios no puede ir en nowrap: con los '
+    + 'nombres reales se corta y deja de identificar la fila. Que envuelva.',
+  );
+  assert.match(
+    regla, /-webkit-line-clamp\s*:\s*2/,
+    'tiene que envolver con tope de dos renglones, para que un nombre muy '
+    + 'largo no estire la fila sin control.',
+  );
+});

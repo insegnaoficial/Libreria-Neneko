@@ -21,8 +21,31 @@
 | **Los filtros contaban toda la sección**: parada en un grupo de 4 productos las chapas decían 8 | Cuentan el grupo donde estás. Se acota antes de filtrar y no con `porCategoria`, que ya aplica el filtro: contar sobre lo filtrado haría que "Todos" mostrara lo que deja pasar el chip activo |
 | El precio sobre una fila resaltada daba **4,41:1**, abajo de AA por nueve centésimas, porque el resalte usaba `--surface-2` | El resalte es un lavado del color del texto sobre la superficie. El precio pasa a 5,0 resaltado y sigue en 5,23 en reposo. Y `--surface-2` recupera su significado de "bloque hundido" en vez de gastarse en un estado pasajero |
 
-**5 tests nuevos**, cada uno verificado reintroduciendo su bug. 261 pasando. Contraste: cero
-por debajo de AA en las dos superficies y los dos modos. Sin desborde horizontal de 320 a 1440.
+**8 tests nuevos**, cada uno verificado reintroduciendo su bug. 263 pasando. Contraste: cero
+por debajo de AA en las nueve pantallas del panel y los dos modos, y en el sitio público. Sin
+desborde horizontal de 320 a 1440 recorriendo todas las pantallas.
+
+### Recorriendo el resto de las pantallas
+
+Con el catálogo grande, mirando cada pantalla y no sólo la primera:
+
+| Qué pasaba | Cómo quedó |
+|---|---|
+| **El nombre de lo despublicado iba con `opacity:.5`**, que lo tiraba de 12,63:1 a **2,85:1** en modo claro y 4,48 en oscuro. No es un rincón: son los 54 productos sin terminar, el filtro "Sin mostrar" entero. Un texto a 2,85:1 no está atenuado, está ilegible | Se apaga con `--text-3`, que tiene el contraste medido en los dos modos. Y no hacía falta apagarlo tanto: la chapa "NO SE VE" que va al lado ya dice el estado con palabras, a 5,9:1 |
+| **El número de cada chapa de filtro iba con `opacity:.7`**: 2,74:1 de día, 4,17 de noche. Aparecía en casi todas las pantallas, porque los filtros están en todas | El peso de la tipografía lo pone en segundo plano sin tocar el contraste |
+| **En la pantalla de precios se cortaban 5 de 16 nombres** — "Lápices Color Faber-Caste…", "Pincel Pelo Pony Chato Pl…" — porque piden entre 201 y 231 px y la columna da 190. Poniendo precios, el nombre es lo único que identifica la fila | Envuelve en dos renglones. Las filas pasaron de 60 a 61–62 px: casi no cuesta |
+
+El patrón detrás de los dos primeros es el mismo y vale anotarlo: **la opacidad atenúa sin
+pedirle permiso al contraste.** El componente declara un token con contraste verificado y
+después lo baja por un costado, así que el sistema de tokens deja de garantizar nada — la
+misma clase de agujero que tenía parchear el modo oscuro componente por componente. Hay un
+test que ahora lo prohíbe en todo el panel, salvo en controles deshabilitados, que WCAG
+exceptúa.
+
+Y un agujero en cómo yo verificaba: **mi barrido de contraste leía el alpha del `color`
+pero ignoraba el `opacity` del elemento**, así que medía a fuerza completa un texto que en
+pantalla estaba mucho más flojo. Corregido, y ahora recorre las nueve pantallas en los dos
+modos en vez de quedarse en la primera: 18 combinaciones, cero por debajo de AA.
 
 ### Lo que se miró y está bien
 
@@ -38,6 +61,15 @@ por debajo de AA en las dos superficies y los dos modos. Sin desborde horizontal
   pantallas. Es el patrón de título grande, no un desbalance.
 - **En escritorio las filas miden 1036 px** con el contenedor ya topado en 1100. Es el patrón
   normal de una lista; no se tocó.
+- **La pantalla de precios sobrevivió el renombrado de clase**: 16 renglones, nombre e
+  input en línea, y la barra pegajosa de Guardar deja libre el último input por 32 px.
+- **La fila de chapas scrollea**, no está recortada: con tres filtros mide 434 px en 390 y
+  vuelve al inicio sin problema.
+- **El modo ordenar ya envolvía los nombres en dos renglones**, y las flechas de los
+  extremos aparecen deshabilitadas.
+- **La búsqueda anda** y muestra el grupo como subtítulo; sin resultados dice "No encontré
+  nada. Probá con otra palabra."
+- **Al agregar un producto desde adentro de un grupo, el grupo viene preseleccionado.**
 - **El sitio público quedó bien con datos reales**: tarjetas parejas, nombre, precio y botón
   apretados, el CTA flotante siempre a un tap.
 
