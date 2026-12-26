@@ -1183,3 +1183,39 @@ test('los nombres de la pantalla de precios no se cortan', () => {
   );
 });
 
+
+test('la columna de escritorio es la misma que la de la ficha', () => {
+  // La lista usaba 1100 y la ficha 720: el mismo producto, listado y
+  // abierto, en dos columnas distintas.
+  //
+  // 1100 se eligió "para que la línea de texto no se vuelva ilegible en
+  // un monitor grande", que es el criterio correcto para prosa. Pero
+  // esta pantalla casi no tiene prosa: son filas de nombre y chevron.
+  // Medido con el catálogo real, a 1100 quedaban 744 px de nada entre
+  // el final del nombre y el chevron —diez veces el alto de la fila—;
+  // a 720 quedan 364.
+  const esc = bloque(/#pantalla > main\.container,[\s\S]*?\}/);
+  assert.ok(esc, 'no se encontró la regla de ancho de escritorio');
+  const tope = (esc.match(/max-width:(\d+)px/) || [])[1];
+  assert.equal(
+    tope, '720',
+    'la columna de escritorio tiene que medir 720: es la que ya usa la '
+    + 'ficha. Si la ensanchás, el nombre y el chevron se separan.',
+  );
+});
+
+test('las cuatro cifras del Resumen entran en un renglón', () => {
+  // Con minmax(170px) pedían 728 px y la columna de escritorio da 656:
+  // caían 3 + 1 y la cuarta quedaba sola. Son cuatro cifras que se leen
+  // de un vistazo; partidas en dos renglones dejan de ser un vistazo.
+  const reg = bloque(/\.resumen-cifras\{[^}]*\}/);
+  assert.ok(reg, 'no se encontró .resumen-cifras');
+  const min = +(reg.match(/minmax\((\d+)px/) || [])[1];
+  const columna = 720 - 2 * 32;   // la columna de escritorio, sin su padding
+  const hueco = 16;               // --s4
+  assert.ok(
+    4 * min + 3 * hueco <= columna,
+    `con minmax(${min}px) las cuatro cifras piden ${4 * min + 3 * hueco}px `
+    + `y la columna de escritorio da ${columna}: la cuarta queda sola en su renglón.`,
+  );
+});

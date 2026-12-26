@@ -21,7 +21,7 @@
 | **Los filtros contaban toda la sección**: parada en un grupo de 4 productos las chapas decían 8 | Cuentan el grupo donde estás. Se acota antes de filtrar y no con `porCategoria`, que ya aplica el filtro: contar sobre lo filtrado haría que "Todos" mostrara lo que deja pasar el chip activo |
 | El precio sobre una fila resaltada daba **4,41:1**, abajo de AA por nueve centésimas, porque el resalte usaba `--surface-2` | El resalte es un lavado del color del texto sobre la superficie. El precio pasa a 5,0 resaltado y sigue en 5,23 en reposo. Y `--surface-2` recupera su significado de "bloque hundido" en vez de gastarse en un estado pasajero |
 
-**8 tests nuevos y uno reforzado**, cada uno verificado reintroduciendo su bug. 263 pasando. Contraste: cero
+**10 tests nuevos y uno reforzado**, cada uno verificado reintroduciendo su bug. 265 pasando. Contraste: cero
 por debajo de AA en las nueve pantallas del panel y los dos modos, y en el sitio público. Sin
 desborde horizontal de 320 a 1440 recorriendo todas las pantallas.
 
@@ -79,6 +79,47 @@ Todo lo demás del tutorial resultó estar bien resuelto:
 - Con la ficha de un producto abierta el botón de Ayuda queda tapado por la hoja modal
   (z-index 40). Es lo correcto: se cierra la ficha y el botón vuelve.
 - El texto final dice "tocá Ayuda arriba a la derecha", y ahí está el botón.
+
+### El panel en escritorio
+
+Acá estaba el problema más grande de todos, y lo que lo tapaba es que yo venía midiendo
+desborde horizontal y contraste a 1440, que daban bien, sin mirar nunca las proporciones.
+
+**Cada fila era la fila del celular estirada a un metro.** El contenido topaba en 1100 px, así
+que el nombre quedaba pegado a la izquierda y el chevron a la derecha del todo, con **744 px
+de nada en el medio** — diez veces el alto de la fila, dieciséis veces seguidas. El precio no
+llena ese hueco: va *debajo* del nombre, con lo cual todo el contenido vive en los primeros
+150 px de una fila de 1036.
+
+El tope de 1100 no era un descuido: el comentario del autor explica que es *"para que la
+línea de texto no se vuelva ilegible en un monitor grande"*. Ese es el criterio correcto —
+**para prosa**. Esta pantalla casi no tiene prosa.
+
+Y el número no había que inventarlo: **la ficha ya usaba 720 px** en escritorio. El mismo
+producto, listado y abierto, estaba en dos columnas distintas. Ahora los dos usan 720, el
+hueco bajó de 744 a 364 px, y "Ayuda" quedó alineada al píxel con el borde de las filas.
+
+| ancho de columna | fila | hueco entre el nombre y el chevron |
+|---|---|---|
+| 1100 (antes) | 1036 | **744 px** — 10,3 veces el alto de la fila |
+| 860 | 796 | 504 px |
+| **720 (ahora)** | 656 | **364 px** — 5,1 veces |
+
+Al angostar la columna rompí algo en el Resumen y lo arreglé en el mismo movimiento: las
+cuatro cifras pedían 728 px con `minmax(170px)` y pasaron a caer **3 + 1**, con la cuarta
+sola en su renglón. Con `minmax(150px)` entran las cuatro en 152 px cada una, y la etiqueta
+más larga sigue sin partirse. Abajo de 1100 no cambia nada.
+
+**Lo que dejé como está, a propósito:** en un monitor de 1920 la columna queda a la
+izquierda con la mitad derecha vacía. El autor ancló el contenido a la barra lateral
+deliberadamente, los breakpoints documentados llegan hasta 1440, y la dueña trabaja casi
+siempre desde el celular. Centrar la columna en pantallas muy anchas sería agregar un
+breakpoint que el sistema no tiene, para un caso que ella probablemente no vea.
+
+Y un error de medición mío que vale anotar, porque es el mismo de siempre: la primera vez
+medí el hueco contra `.fila-titulo` y me dio 12 px en los tres anchos que probé. El título es
+`flex:1`, así que **la caja siempre llega hasta el chevron** — estaba midiendo el elemento,
+no el texto. Con un `Range` sobre el contenido salieron los números de arriba.
 
 ### Lo que se miró y está bien
 

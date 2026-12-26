@@ -376,7 +376,14 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 .atajos:empty{ display:none; }
 
 .resumen-cifras{
-  display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr));
+  /* 150 y no 170: son cuatro cifras, y con 170 pedían 728 px para
+     entrar en una fila. En la columna de 720 de escritorio hay 656, así
+     que caían 3 + 1 y la cuarta quedaba sola en su renglón. Con 150
+     entran las cuatro en 152 cada una, que sigue alcanzando para la
+     etiqueta más larga ("En la página") sin que se parta.
+     Abajo de 1100 no cambia nada: a 640 y a 960 siguen siendo 3 + 1 y
+     en el celular 2 + 2, igual que antes. */
+  display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));
   gap:var(--s4); margin-bottom:var(--s5);
 }
 .cifra{
@@ -551,15 +558,19 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   }
   .lateral-salir:hover{ text-decoration:underline; }
 
-  /* Con la barra al costado, el contenido ya no necesita ir angosto y
-     centrado: el ancho de lectura lo da la columna. */
   /* Con la barra al costado el contenido ya no va centrado y angosto:
-     arranca pegado a la barra y usa el ancho que haya, con un tope
-     para que la línea de texto no se vuelva ilegible en un monitor
-     grande. */
+     arranca pegado a la barra, con un tope.
+     El tope es 720 y no 1100 por lo que hay adentro. 1100 se eligió
+     "para que la línea de texto no se vuelva ilegible en un monitor
+     grande", que es el criterio correcto para prosa — pero acá casi
+     no hay prosa: son filas de nombre y chevron. Medido con el
+     catálogo real, a 1100 quedaban 744 px de nada entre el final del
+     nombre y el chevron, diez veces el alto de la fila; a 720 quedan
+     364. Y 720 es el ancho que ya tiene la ficha en escritorio: el
+     mismo producto, listado y abierto, en la misma columna. */
   #pantalla > main.container,
   #pantalla > .nav .container{
-    max-width:1100px; margin-left:0; margin-right:0;
+    max-width:720px; margin-left:0; margin-right:0;
     padding-left:var(--s6); padding-right:var(--s6);
   }
   /* flex-end y no space-between: acá el h2 está oculto y Ayuda es el
