@@ -1310,3 +1310,24 @@ test('el tutorial no manda a buscar una palabra que en el celular no está', () 
   assert.match(pasos, /signo de pregunta/,
     'el tutorial tiene que nombrar el botón por lo que se ve, el signo de pregunta.');
 });
+
+test('el tutorial devuelve a donde estaba', () => {
+  // El tutorial navega sola para mostrar las cosas: varios pasos vuelven
+  // al inicio. Si lo abría estando adentro de un grupo para refrescar una
+  // duda, al salir quedaba en "Productos" y tenía que volver a entrar.
+  // Son dos toques, pero perder el lugar donde una estaba trabajando
+  // desorienta, y es justo lo que el panel trata de evitar.
+  assert.match(script, /tute\.volverA = \{ vista: estado\.vista, seccion: estado\.seccion, categoria: estado\.categoria \}/,
+    'abrirTutorial no se acuerda de dónde salió');
+
+  const cerrar = script.match(/function cerrarTutorial\(\)[\s\S]*?\n  \}/);
+  assert.ok(cerrar, 'no encontré cerrarTutorial');
+  assert.match(cerrar[0], /estado\.categoria = v\.categoria/,
+    'cerrarTutorial no la devuelve al grupo donde estaba');
+  assert.match(cerrar[0], /tute\.volverA = null/,
+    'hay que limpiar volverA, o la próxima vez la manda a un lugar viejo');
+  // Volver a una lista a medio ordenar o con precios a medio escribir
+  // sería peor que volver a la lista limpia.
+  assert.match(cerrar[0], /estado\.ordenando = false/, 'vuelve con el modo orden prendido');
+  assert.match(cerrar[0], /estado\.precios = false/, 'vuelve con el modo precios prendido');
+});

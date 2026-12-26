@@ -2830,7 +2830,8 @@ img.mini{ display:block; }
     },
   ];
 
-  const tute = { activo: false, i: 0, foco: null, tarjeta: null, alTocar: null, abrioFicha: false };
+  const tute = { activo: false, i: 0, foco: null, tarjeta: null, alTocar: null, abrioFicha: false,
+                 volverA: null };
 
   const esperarPintado = () => new Promise((r) =>
     requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -2968,6 +2969,14 @@ img.mini{ display:block; }
     tute.tarjeta = Object.assign(document.createElement('div'), { className: 'tute-tarjeta' });
     tute.tarjeta.setAttribute('role', 'dialog');
     tute.tarjeta.setAttribute('aria-label', 'Cómo se usa el panel');
+    // De dónde salió, para devolverla ahí cuando termine. El tutorial
+    // navega sola para mostrar las cosas —varios pasos vuelven al
+    // inicio—, así que si lo abría estando adentro de un grupo para
+    // refrescar una duda, al salir quedaba en "Productos" y tenía que
+    // volver a entrar. No es grave, son dos toques, pero perder el lugar
+    // donde una estaba trabajando desorienta, y el panel está hecho para
+    // que no haya que reconstruir nada mentalmente.
+    tute.volverA = { vista: estado.vista, seccion: estado.seccion, categoria: estado.categoria };
     document.body.append(tute.foco, tute.tarjeta);
     try { localStorage.setItem(CLAVE_TUTE, '1'); } catch { /* ventana privada */ }
     irAPaso(0);
@@ -2984,6 +2993,22 @@ img.mini{ display:block; }
     tute.foco?.remove();
     tute.tarjeta?.remove();
     tute.foco = tute.tarjeta = null;
+
+    // Devolverla a donde estaba antes de abrirlo.
+    const v = tute.volverA;
+    tute.volverA = null;
+    if (v && (estado.vista !== v.vista || estado.seccion !== v.seccion
+              || estado.categoria !== v.categoria)) {
+      estado.vista = v.vista;
+      estado.seccion = v.seccion;
+      estado.categoria = v.categoria;
+      // Los dos modos de la lista no sobreviven a un paseo por el
+      // tutorial: volver a una pantalla a medio editar sería peor que
+      // volver a la lista limpia.
+      estado.ordenando = false;
+      estado.precios = false;
+      dibujar();
+    }
   }
 
   document.addEventListener('click', (e) => {
