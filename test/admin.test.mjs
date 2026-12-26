@@ -296,6 +296,59 @@ test('la ayuda responde lo que el panel hace de verdad', () => {
   }
 });
 
+// Devuelve el bloque @media de escritorio que contiene a la ficha,
+// recortado por llaves: hay dos bloques de 1024 en el archivo y un
+// indexOf suelto agarra el que no es.
+function bloqueEscritorio() {
+  let i = -1;
+  for (;;) {
+    const j = css.indexOf('@media (min-width:1024px)', i + 1);
+    if (j < 0) break;
+    const fin = finDeBloque(j);
+    if (css.slice(j, fin).includes('.ficha-panel{')) return css.slice(j, fin);
+    i = j;
+  }
+  throw new Error('no encontré el @media de escritorio de la ficha');
+}
+function finDeBloque(desde) {
+  let n = 0, visto = false;
+  for (let k = css.indexOf('{', desde); k < css.length; k++) {
+    if (css[k] === '{') { n++; visto = true; }
+    else if (css[k] === '}') { n--; if (visto && n === 0) return k + 1; }
+  }
+  return css.length;
+}
+
+test('en la computadora el grupo y el subgrupo comparten renglón', () => {
+  // Con todo en una columna la ficha era el formulario del celular
+  // estirado: cada control de 656 px con 60 a 127 px de texto adentro,
+  // y 522 px de scroll para seis campos. Grupo y subgrupo son una sola
+  // decisión en dos pasos, así que van juntos.
+  assert.match(html, /<div class="campo-par">/, 'falta el envoltorio del par');
+  const par = html.slice(html.indexOf('<div class="campo-par">'),
+                         html.indexOf('/.campo-par'));
+  assert.ok(par.includes('f-categoria') && par.includes('f-subcategoria'),
+    'el par no envuelve al grupo y al subgrupo');
+  assert.ok(!par.includes('f-nombre') && !par.includes('f-precio'),
+    'el par se comió campos que no son');
+  assert.match(bloqueEscritorio(), /\.campo-par\{[^}]*grid-template-columns:1fr 1fr/,
+    'el par no se abre en dos columnas en escritorio');
+  const antes = css.slice(0, css.indexOf('@media'));
+  assert.ok(!antes.includes('.campo-par{'),
+    'el par tiene estilos fuera del @media: en el celular tiene que '
+    + 'seguir siendo una columna, dos selects de 179 px no entran');
+});
+
+test('en la computadora la foto va en fila', () => {
+  // El recuadro apilaba miniatura sobre botón. En fila mide lo mismo de
+  // ancho y 56 px menos de alto.
+  assert.match(bloqueEscritorio(), /\.foto-zona\{[^}]*flex-direction:row/,
+    'la zona de foto no se acuesta en escritorio');
+  const movil = css.match(/\.foto-zona\{[^}]*\}/)[0];
+  assert.match(movil, /flex-direction:column/,
+    'en el celular la foto tiene que seguir apilada');
+});
+
 test('el paseo va en el pie fijo, no al final de la lista', () => {
   // En la computadora el panel de la ayuda tiene alto fijo y la lista no
   // entra: con el botón al final de lo que scrollea, el borde del panel

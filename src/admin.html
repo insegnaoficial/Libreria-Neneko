@@ -1088,6 +1088,26 @@ img.mini{ display:block; }
   }
   .ficha-scroll{ overflow-y:auto; flex:1; }
   .ficha .container{ max-width:none; padding-inline:var(--s6); }
+
+  /* Acá la ficha deja de ser una pantalla y pasa a ser un panel de 720
+     px de ancho fijo. Con todo en una columna quedaba el formulario del
+     celular estirado: cada control de 656 px con 60 a 127 px de texto
+     adentro (el precio, 91% vacío), y aún así había que scrollear 522
+     px para seis campos, porque nada usaba el ancho y todo se iba para
+     abajo. Estas tres reglas sólo valen de 1024 para arriba. */
+  .campo-par{ display:grid; grid-template-columns:1fr 1fr; gap:var(--s5); }
+
+  /* La foto en fila: la miniatura al costado del botón en vez de
+     encima. El recuadro mide lo mismo de ancho y bastante menos de
+     alto. */
+  .foto-zona{
+    flex-direction:row; justify-content:flex-start;
+    text-align:left; gap:var(--s5);
+  }
+
+  /* El pie está siempre a la vista, así que no hace falta tanto aire
+     abajo para que el último campo se despegue del borde. */
+  .ficha form{ padding-bottom:var(--s5); }
   .ficha-barra{ border-radius:var(--r-lg) var(--r-lg) 0 0; }
   .ficha-pie{ padding-bottom:var(--s3); }
 }
@@ -1417,6 +1437,11 @@ img.mini{ display:block; }
       <input type="text" id="f-precio" maxlength="40" autocomplete="off" placeholder="$ 3.000">
     </div>
 
+    <!-- Grupo y subgrupo van envueltos porque en la computadora
+         comparten renglón: son una sola decisión en dos pasos, y el
+         segundo depende del primero. En el celular el envoltorio no
+         hace nada. -->
+    <div class="campo-par">
     <div class="campo">
       <label for="f-categoria">¿En qué grupo va?</label>
       <p class="ayuda">Los productos se muestran agrupados. Elegí uno de la lista.</p>
@@ -1441,6 +1466,7 @@ img.mini{ display:block; }
              placeholder="Nombre del subgrupo nuevo" style="margin-top:var(--s2)"
              aria-label="Nombre del subgrupo nuevo">
     </div>
+    </div><!-- /.campo-par -->
 
     <div class="campo">
       <label>¿Tenés una foto?</label>
