@@ -689,3 +689,15 @@ test('las tarjetas del blog se despegan de su banda', () => {
   assert.match(regla, /border-color:var\(--border-inv-strong\)/,
     'las tarjetas del blog volvieron al borde suave y se leen como manchas');
 });
+
+test('la barra de arriba no repite el CTA de WhatsApp', () => {
+  // La página ya ofrece WhatsApp en el hero, en cada sección y en la barra
+  // fija del celular. Uno más arriba no agrega un camino nuevo, repite el
+  // mismo: es un segundo CTA principal compitiendo con el que ya está.
+  const barra = html.match(/<header class="navbar">[\s\S]*?<\/header>/);
+  assert.ok(barra, 'no se encontró la barra');
+  assert.ok(
+    !barra[0].includes('wa.me'),
+    'volvió un enlace de WhatsApp a la barra de arriba.',
+  );
+});

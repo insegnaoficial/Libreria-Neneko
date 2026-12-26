@@ -981,17 +981,12 @@ section{ padding-block:var(--s8); }
 }
 .brand img{ width:45px; height:45px; aspect-ratio:1; object-fit:contain; flex-shrink:0; }
 
-/* La barra lleva la marca, el CTA y el menú. La navegación por secciones vive
-   en el footer y en el botón "Ver productos" del hero: en una página de un
-   solo scroll, tres links arriba competían con el CTA. */
-.nav-right{ display:flex; align-items:center; gap:var(--s4); }
-
-/* El botón de la barra es más bajo que un .btn suelto: 44 en vez de 48, que
-   sigue siendo área de tap válida y deja respirar la píldora de 72. */
-.nav-wa{ height:44px; padding-inline:var(--s5); font-size:.875rem; }
-.nav-wa svg{ width:18px; height:18px; flex-shrink:0; }
-/* Abajo de 860 manda la barra fija de abajo, así que acá no va. */
-@media (max-width:860px){ .nav-wa{ display:none !important; } }
+/* La barra lleva la marca y el menú, nada más. La navegación por secciones
+   vive en el footer y en el botón "Ver productos" del hero: en una página de
+   un solo scroll, tres links arriba competían con el CTA.
+   Tampoco va un botón de WhatsApp acá: la página ya tiene el CTA del hero,
+   el de cada sección y la barra fija del celular. Uno más en la barra no
+   agrega un camino, repite el mismo. */
 
 
 @media (max-width:860px){
@@ -1041,7 +1036,6 @@ section{ padding-block:var(--s8); }
      tema le daba más peso que a la hamburguesa, y es una preferencia, no una
      acción del negocio. */
   .menu-btn svg{ width:22px; height:22px; }
-  .nav-right{ gap:var(--s2); }
 }
 
 /* Overlay semitransparente */
@@ -2598,20 +2592,10 @@ body[data-category-view="true"] section{
     <a class="brand" href="./">
       <span>Librería Neneko</span>
     </a>
-    <div class="nav-right">
-    <!-- El CTA sólo aparece en escritorio. En el celular ya hay una barra fija
-         de WhatsApp abajo (.sticky-cta): dos CTA del mismo canal a la vez son
-         dos CTA principales compitiendo, que es lo que el material de
-         marketing dice que no hagamos. -->
-    <a class="btn btn-primary nav-wa" href="https://wa.me/5491161691209?text=Hola!%20Escribo%20desde%20el%20sitio" target="_blank" rel="noopener">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3.1.8.8-3-.2-.3A8.2 8.2 0 1112 20.2z"/><path d="M17.5 14.4c-.3-.1-1.7-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.7 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.5-.5c.1-.2.2-.3.3-.5 0-.2 0-.4 0-.5 0-.1-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3z"/></svg>
-      Escribinos
-    </a>
     <button class="menu-btn" id="menuBtn" type="button" aria-label="Abrir menú de navegación" aria-expanded="false">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
       <span class="txt">Menú</span>
     </button>
-    </div>
   </div>
 </header>
 

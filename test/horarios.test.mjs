@@ -415,31 +415,10 @@ test('el acento se lee sobre la banda oscura, en los dos modos', () => {
   });
 });
 
-// La barra dejó de ser una banda navy pegada al tope y pasó a ser una píldora
-// de --surface flotando sobre la página, así que el CTA que lleva adentro ya
-// no se apoya en --surface-inv sino en --surface. Es el mismo .btn-primary que
-// usa el resto del sitio. Que se despegue de la píldora es lo que sostiene la
-// única conversión que le importa al negocio.
-test('el CTA de la barra se lee, en los dos modos', () => {
-  [['claro', rootClaro], ['oscuro', rootOscuro]].forEach(([modo, t]) => {
-    const texto = contraste(t['--btn-text'], t['--btn-bg']);
-    assert.ok(texto >= 4.5,
-      `texto del CTA de la barra en modo ${modo}: ${texto.toFixed(2)}:1`);
-  });
-});
+// La barra no lleva CTA: la página ya tiene el del hero, el de cada sección
+// y la barra fija del celular. El contraste del .btn-primary lo afirma su
+// propio test, más abajo.
 
-// Acá NO se afirma que el relleno del botón se despegue de la píldora. Da
-// 2,07:1 en modo claro — pero contra --bg da 1,97, o sea que el botón del
-// hero y todos los .btn-primary del sitio ya están así desde antes de que la
-// barra fuera una píldora. Exigir 3:1 acá sería cambiar el turquesa de marca
-// en todo el sitio por un test escrito de costado, y las auditorías se hacen
-// contra el sistema de diseño, no proponiendo uno nuevo. Lo que sí sostiene
-// al botón es el texto a 6,82:1 y su sombra.
-
-// La píldora es una superficie nueva apoyada sobre --bg, y su borde es lo
-// único que la separa del fondo. Un borde que no llega a 1.5:1 la deja
-// flotando sin contorno, que es el bug que ya volvió tres veces en este
-// archivo pero al revés: el valor del modo claro invisible de noche.
 test('la píldora de la barra se distingue del fondo, en los dos modos', () => {
   // Dos cosas, y hacen falta las dos: que la píldora use el token de énfasis,
   // y que ese token tenga contraste contra el fondo. Afirmar sólo lo segundo
