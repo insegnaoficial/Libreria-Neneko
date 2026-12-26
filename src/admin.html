@@ -1285,7 +1285,21 @@ img.mini{ display:block; }
   // Worker la verifica. Un 403 significa que la sesión venció.
   // ============================================================
   async function api(ruta, opciones = {}) {
-    const res = await fetch(ruta, opciones);
+    let res;
+    try {
+      res = await fetch(ruta, opciones);
+    } catch {
+      // fetch tira TypeError cuando no hay red, y su mensaje es
+      // "Failed to fetch": en inglés y sin decir qué hacer. Eso le
+      // llegaba tal cual a la dueña. Acá se traduce una sola vez,
+      // para todas las llamadas (guardar, borrar, precios, cargar).
+      //
+      // La última frase no es de cortesía: la ficha queda abierta con
+      // todo lo escrito, y si no se lo decimos va a pensar que perdió
+      // el trabajo y va a volver a empezar.
+      throw new Error('No se pudo conectar. Fijate si tenés internet y ' +
+        'probá de nuevo. Lo que escribiste no se perdió.');
+    }
     let datos = null;
     try { datos = await res.json(); } catch { /* sin cuerpo */ }
 

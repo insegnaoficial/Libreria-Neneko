@@ -867,3 +867,16 @@ test('nada apaga el anillo de foco del teclado', () => {
   assert.match(css, /:focus-visible\{[^}]*outline:\s*2\.5px/,
     'falta el anillo de foco del proyecto');
 });
+
+test('un corte de internet se explica en castellano', () => {
+  // fetch tira "Failed to fetch" cuando no hay red, y ese texto le
+  // llegaba tal cual a la dueña: en inglés y sin decirle qué hacer.
+  // Se traduce en api(), que es por donde pasan todas las llamadas.
+  const bloque = script.slice(script.indexOf('async function api('),
+    script.indexOf('async function api(') + 900);
+  assert.match(bloque, /try \{\s*res = await fetch/,
+    'el fetch de api() no está protegido: el error del navegador sale crudo');
+  assert.match(bloque, /No se pudo conectar/, 'falta el mensaje en castellano');
+  assert.match(bloque, /no se perdió/,
+    'no le dice que lo que escribió sigue ahí, y va a creer que lo perdió');
+});
