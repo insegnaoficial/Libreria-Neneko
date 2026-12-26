@@ -319,6 +319,22 @@ function finDeBloque(desde) {
   return css.length;
 }
 
+test('el interruptor gana la pelea de especificidad', () => {
+  // ".campo > label{ display:block }" tiene 0,1,1 y ".interruptor" sólo
+  // 0,1,0, así que el display:flex del interruptor no se aplicaba y con
+  // él se caían space-between, align-items y gap. El tilde quedaba
+  // pegado al texto, a 164 px del borde izquierdo tanto en un celular
+  // de 390 como en el panel de 1440, en vez de irse a la derecha.
+  const regla = css.match(/([^\n{]*\.interruptor)\{([^}]*)\}/);
+  assert.ok(regla, 'no encontré la regla del interruptor');
+  assert.ok(regla[1].includes('.campo > label.interruptor'),
+    'el interruptor tiene que ganarle a ".campo > label", que lo deja en '
+    + 'display:block y mata su flex; el selector es ' + regla[1].trim());
+  assert.match(regla[2], /display:flex/, 'el interruptor dejó de ser flex');
+  assert.match(regla[2], /justify-content:space-between/,
+    'sin space-between el tilde no se ancla a la derecha');
+});
+
 test('en la computadora el grupo y el subgrupo comparten renglón', () => {
   // Con todo en una columna la ficha era el formulario del celular
   // estirado: cada control de 656 px con 60 a 127 px de texto adentro,

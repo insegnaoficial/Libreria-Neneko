@@ -988,8 +988,16 @@ img.mini{ display:block; }
 }
 
 /* --- Interruptor --- */
-.interruptor{
+/* El selector lleva ".campo > label" adelante a propósito: sin eso
+   gana ".campo > label{ display:block }", que tiene más especificidad
+   (0,1,1 contra 0,1,0), y entonces el display:flex de acá no se aplica
+   nunca. Con el flex muerto, space-between, align-items y gap quedaban
+   de adorno: el tilde no se iba a la derecha sino que caía justo
+   después del texto, a 164 px del borde izquierdo tanto en un celular
+   de 390 como en el panel de 1440, con media caja vacía al lado. */
+.campo > label.interruptor{
   display:flex; align-items:center; justify-content:space-between; gap:var(--s4);
+  margin-bottom:0;
   min-height:44px; cursor:pointer;
   background:var(--surface); border:1px solid var(--border);
   border-radius:var(--r-sm); padding:var(--s3) var(--s4);
