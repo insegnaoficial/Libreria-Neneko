@@ -283,6 +283,34 @@ Mobile-first: media queries siempre `max-width`.
 
 ## Git
 
-Se trabaja directo sobre `main` (se acordó así para agilizar). Esta línea documenta la
-convención vigente, no una rama puntual — no hay que actualizarla con el nombre de la rama
-de turno.
+Dos ramas, y sólo dos:
+
+- **`main`** es lo que se publica, en `https://neneko-2qu.pages.dev/`.
+- **`preview-claude`** es el banco de pruebas, en
+  `https://preview-claude.neneko-2qu.pages.dev/`.
+
+Lo que se puede romper mirando se empuja primero a `preview-claude`, se mira ahí, y recién
+después va a `main`. Un arreglo chico y verificado puede ir directo a `main`; el criterio
+es si hay algo que mirar antes.
+
+No se abren ramas por tarea. Si `preview-claude` quedó atrás, se la pone al día desde
+`main` (`git push origin main:preview-claude`), que es un avance directo mientras no se le
+escriba nada propio.
+
+### Qué es y qué no es el preview
+
+Cloudflare construye una vista previa para **cualquier** rama que se empuje, así que una
+rama nueva también publica sola. El entorno de preview se configuró así a propósito:
+
+- **Lee la base de producción.** Ves el catálogo, los precios y las fotos de verdad: por eso
+  sirve para juzgar cómo queda la página.
+- **No puede escribir nada.** El entorno de preview no tiene `ACCESS_TEAM_DOMAIN`,
+  `ACCESS_AUD` ni `ADMIN_EMAILS`, y `verificarAcceso` falla cerrado cuando faltan. Toda
+  escritura (POST, PUT, DELETE) pasa por ahí, así que las tres dan 403. Verificado.
+- **El panel no se puede probar ahí.** `/admin` carga la pantalla, pero cada llamada que
+  hace vuelve 403. El panel se prueba en la máquina, con `npm run panel`.
+- **La URL es pública** para quien tenga el link. No está indexada, pero no está protegida.
+
+Si alguna vez hiciera falta probar el panel contra un preview, **no** se le agregan las
+variables de Access a este entorno: eso lo dejaría escribiendo sobre los datos reales de la
+dueña. Haría falta primero una base D1 aparte.
