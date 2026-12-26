@@ -409,6 +409,14 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   #pantalla > .nav{ grid-area:cabecera; }
   #pantalla > main{ grid-area:principal; }
 
+  /* Desde 1024px aparece la barra lateral, que ya encabeza con
+     "Librería Neneko / Panel Web". El título centrado de la barra de
+     arriba decía exactamente lo mismo al revés: las dos frases, dos
+     veces, a la vista al mismo tiempo. En el celular sí hace falta,
+     porque ahí no hay barra lateral. La barra de arriba se queda con
+     Ayuda, que es lo único suyo. */
+  .nav h2{ display:none; }
+
   .lateral{
     grid-area:lateral;
     display:flex; flex-direction:column; gap:var(--s5);
@@ -527,7 +535,11 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
     max-width:1100px; margin-left:0; margin-right:0;
     padding-left:var(--s6); padding-right:var(--s6);
   }
-  #pantalla > .nav .container{ justify-content:space-between; }
+  /* flex-end y no space-between: acá el h2 está oculto y Ayuda es el
+     único hijo visible, así que space-between lo dejaba pegado a la
+     izquierda, al lado de la barra lateral. El h2 era además flex:1
+     y era él quien lo empujaba a la derecha. */
+  #pantalla > .nav .container{ justify-content:flex-end; }
 
   /* A 1100px de ancho el botón principal queda como una franja. Sigue
      siendo la única acción principal, pero no necesita todo el ancho

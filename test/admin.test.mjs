@@ -880,3 +880,18 @@ test('un corte de internet se explica en castellano', () => {
   assert.match(bloque, /no se perdió/,
     'no le dice que lo que escribió sigue ahí, y va a creer que lo perdió');
 });
+
+test('el nombre no se repite dos veces en la pantalla ancha', () => {
+  // La barra lateral encabeza con "Librería Neneko / Panel Web" y el
+  // título centrado de arriba decía lo mismo al revés, las dos cosas
+  // visibles a la vez. En el celular el título sí hace falta, porque
+  // no hay barra lateral.
+  const ancha = css.slice(css.indexOf('@media (min-width:1024px)'));
+  assert.match(ancha.slice(0, 1800), /\.nav h2\{\s*display:\s*none/,
+    'en pantalla ancha el nombre aparece dos veces');
+  // Y la regla base tiene que seguir existiendo, antes del bloque de
+  // 1024px: en el celular no hay barra lateral y el título es lo
+  // único que dice dónde está parada.
+  assert.ok(css.indexOf('.nav h2{') < css.indexOf('@media (min-width:1024px)'),
+    'el título de la barra de arriba tiene que seguir existiendo para el celular');
+});
