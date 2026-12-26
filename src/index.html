@@ -32,10 +32,11 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- Las imágenes de producto viven en postimg: abrir la conexión antes
-     ahorra el ida y vuelta de DNS/TLS cuando aparece la primera tarjeta. -->
-<link rel="preconnect" href="https://i.postimg.cc" crossorigin>
-<link rel="dns-prefetch" href="https://i.postimg.cc">
+<!-- Acá había un preconnect y un dns-prefetch a i.postimg.cc, de
+     cuando las fotos se alojaban ahí. Hoy viven en la misma base (D1)
+     y salen por /img/: cero productos de la base apuntan a postimg.
+     Eran un DNS y un TLS a un tercero en cada carga, para nada, y de
+     paso le avisaban a ese tercero que alguien entró al sitio. -->
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 
 <!-- Datos estructurados para SEO local y AI indexación. El horario tiene que ser idéntico al

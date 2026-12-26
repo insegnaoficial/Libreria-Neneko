@@ -528,3 +528,23 @@ test('el link de categoría del menú funciona también si se entra por esa dire
   assert.ok(!/^\s*checkURLParams\(\);/m.test(html),
     'quedó la llamada al checkURLParams viejo');
 });
+
+test('no se abren conexiones a hosts que el sitio ya no usa', () => {
+  // Quedaron un preconnect y un dns-prefetch a i.postimg.cc después
+  // de migrar las fotos a la base. Un preconnect muerto cuesta un DNS
+  // y un TLS a un tercero en cada carga, y le avisa a ese tercero que
+  // alguien entró al sitio.
+  // Sin comentarios: el comentario que cuenta por qué se sacó nombra
+  // el host, y si no se saca el test se dispara con su propia
+  // documentación.
+  const limpio = html.replace(/<!--[\s\S]*?-->/g, '');
+  const hosts = [...limpio.matchAll(/<link[^>]+rel="(?:preconnect|dns-prefetch)"[^>]*>/g)]
+    .map((m) => (m[0].match(/href="https?:\/\/([^/"]+)/) || [])[1])
+    .filter(Boolean);
+  for (const h of hosts) {
+    assert.ok(limpio.includes('//' + h + '/') || /fonts\.(googleapis|gstatic)/.test(h),
+      `se abre conexión a ${h} pero no se le pide nada`);
+  }
+  assert.ok(!/(?:href|src)="[^"]*postimg/.test(limpio),
+    'quedó alguna referencia a postimg, que ya no aloja ninguna foto');
+});
