@@ -631,22 +631,39 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
    precios. Antes era un bloque gris con un párrafo adentro que pesaba
    más que la lista misma. */
 .subir-precios{
-  display:flex; align-items:center; gap:var(--s3); flex-wrap:wrap;
-  margin-bottom:var(--s4); padding:var(--s3) var(--s4);
+  margin-bottom:var(--s4);
   background:var(--surface); border:1px solid var(--border);
   border-radius:var(--r-md);
 }
-.subir-precios label{ font-size:.9375rem; color:var(--text-2); }
-.subir-precios .pct{ display:flex; align-items:center; gap:var(--s2); }
-.subir-precios .pct input{ width:4.5rem; min-height:44px; text-align:right; }
-.subir-precios .pct span{ font-size:1rem; color:var(--text-2); }
+.subir-precios summary{
+  display:flex; align-items:center; gap:var(--s3);
+  min-height:48px; padding:var(--s2) var(--s4);
+  cursor:pointer; list-style:none;
+  font-size:.9375rem; font-weight:600; color:var(--text);
+}
+.subir-precios summary::-webkit-details-marker{ display:none; }
+.subir-precios summary::after{
+  content:''; margin-left:auto; flex:none; width:9px; height:9px;
+  border-right:2px solid var(--text-3); border-bottom:2px solid var(--text-3);
+  transform:rotate(45deg) translate(-2px,-2px);
+  transition:transform .2s var(--curva);
+}
+.subir-precios[open] summary::after{ transform:rotate(-135deg) translate(-2px,-2px); }
+.subir-precios-fila{
+  display:flex; align-items:center; gap:var(--s3); flex-wrap:wrap;
+  padding:0 var(--s4) var(--s4);
+}
+.subir-precios-fila label{ font-size:.9375rem; color:var(--text-2); }
+.subir-precios-fila .pct{ display:flex; align-items:center; gap:var(--s2); }
+.subir-precios-fila .pct input{ width:4.5rem; min-height:44px; text-align:right; }
+.subir-precios-fila .pct span{ font-size:1rem; color:var(--text-2); }
 /* La aclaración va chiquita y al final del renglón, no en un párrafo
    aparte: es una tranquilidad, no una instrucción. */
-.subir-precios .ayuda{
+.subir-precios-fila .ayuda{
   margin:0; margin-left:auto; font-size:.8125rem; color:var(--text-3);
 }
 @media (max-width:620px){
-  .subir-precios .ayuda{ margin-left:0; flex-basis:100%; }
+  .subir-precios-fila .ayuda{ margin-left:0; flex-basis:100%; }
 }
 
 /* OJO con el nombre de esta clase.
@@ -731,6 +748,15 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 }
 .btn-orden[data-activo="true"]{
   background:var(--brand); color:var(--surface); border-color:var(--brand);
+}
+/* En precios, no. Ahí "Listo" convive con "Guardar N precios", y los
+   dos rellenos de --brand quedaban idénticos: dos botones principales
+   del mismo color en la misma pantalla, sin forma de saber cuál es el
+   que importa. El relleno queda para Guardar, que es la acción de esta
+   pantalla; Listo se lee como lo que es, la salida. En "Cambiar el
+   orden" sigue relleno, porque ahí es el único botón que hay. */
+#btn-precios[data-activo="true"]{
+  background:var(--surface); color:var(--brand); border-color:var(--brand);
 }
 .fila-orden{
   display:flex; align-items:center; gap:var(--s3);
@@ -1328,13 +1354,22 @@ img.mini{ display:block; }
          precios nuevos antes de confirmar, y si se equivocó de número
          sale sin tocar nada. Un botón que escribe en la base de una
          da miedo, y con razón. -->
-    <div class="subir-precios" id="subir-precios" hidden>
-      <label for="f-porcentaje">Subir todos un</label>
-      <div class="pct"><input type="text" id="f-porcentaje" inputmode="decimal"
-             autocomplete="off" placeholder="10" aria-label="Porcentaje de aumento"><span>%</span></div>
-      <button class="btn-chico" id="btn-aplicar-pct">Ver cómo queda</button>
-      <p class="ayuda" id="pct-ayuda">No se guarda nada hasta que toques Guardar.</p>
-    </div>
+    <!-- Plegado, como "Más opciones" en la ficha. Abierto ocupaba 160 px
+         fijos arriba de la lista, y entre eso y el resto del encabezado
+         el primer precio arrancaba al 61% de la pantalla: se veían 3,5
+         filas de 16 en una pantalla cuyo único trabajo es escribir
+         números. Subir todos un porcentaje se usa de vez en cuando;
+         escribir un precio, siempre. -->
+    <details class="subir-precios" id="subir-precios" hidden>
+      <summary>Subir todos un porcentaje</summary>
+      <div class="subir-precios-fila">
+        <label for="f-porcentaje">Subir todos un</label>
+        <div class="pct"><input type="text" id="f-porcentaje" inputmode="decimal"
+               autocomplete="off" placeholder="10" aria-label="Porcentaje de aumento"><span>%</span></div>
+        <button class="btn-chico" id="btn-aplicar-pct">Ver cómo queda</button>
+        <p class="ayuda" id="pct-ayuda">No se guarda nada hasta que toques Guardar.</p>
+      </div>
+    </details>
 
     <div id="vista-resumen" hidden></div>
     <div id="contenido" class="cargando">Cargando…</div>
@@ -2860,6 +2895,9 @@ img.mini{ display:block; }
     }
     $('#f-porcentaje').value = '';
     $('#pct-ayuda').textContent = 'No se guarda nada hasta que toques Guardar.';
+    // Plegado de nuevo: entrar y encontrarlo abierto de la vez pasada
+    // le devuelve los 160 px al encabezado sin que nadie los pidiera.
+    $('#subir-precios').open = false;
     dibujar();
   });
   $('#btn-aplicar-pct').addEventListener('click', aplicarPorcentaje);

@@ -319,6 +319,35 @@ function finDeBloque(desde) {
   return css.length;
 }
 
+test('en precios no hay dos botones principales', () => {
+  // "Listo" y "Guardar N precios" quedaban los dos rellenos de --brand,
+  // idénticos, en la misma pantalla: rgb(63,117,117) los dos. El
+  // relleno es para Guardar, que es la acción de esta pantalla.
+  assert.match(css, /#btn-precios\[data-activo="true"\]\{[^}]*background:var\(--surface\)/,
+    'el "Listo" de precios vuelve a competir con Guardar');
+  assert.match(css, /#btn-guardar-precios:not\(:disabled\)\{[^}]*background:var\(--brand\)/,
+    'Guardar dejó de ser el botón principal');
+  // En "Cambiar el orden" sí sigue relleno: ahí es el único botón.
+  assert.match(css, /\.btn-orden\[data-activo="true"\]\{[^}]*background:var\(--brand\)/,
+    'el "Listo" de ordenar tiene que seguir relleno, es el único que hay');
+});
+
+test('el porcentaje va plegado y no le come la pantalla a los precios', () => {
+  // Abierto ocupaba 160 px fijos arriba de la lista y el primer precio
+  // arrancaba al 61% de la pantalla: 3,5 filas de 16 visibles en una
+  // pantalla cuyo único trabajo es escribir números.
+  assert.match(html, /<details class="subir-precios" id="subir-precios"/,
+    'el porcentaje dejó de estar plegado');
+  const caja = html.slice(html.indexOf('id="subir-precios"'));
+  assert.ok(caja.indexOf('<summary>') < caja.indexOf('f-porcentaje'),
+    'el campo del porcentaje tiene que estar adentro del desplegable');
+  assert.match(script, /\$\('#subir-precios'\)\.open = false;/,
+    'entrar a precios tiene que encontrarlo plegado, no abierto de la vez pasada');
+  const h = script.match(/\$\('#btn-precios'\)\.addEventListener\([\s\S]*?\n  \}\);/)[0];
+  assert.ok(h.includes("$('#subir-precios').open = false;"),
+    'el plegado no se hace al entrar y salir de precios');
+});
+
 test('el interruptor gana la pelea de especificidad', () => {
   // ".campo > label{ display:block }" tiene 0,1,1 y ".interruptor" sólo
   // 0,1,0, así que el display:flex del interruptor no se aplicaba y con
