@@ -258,9 +258,51 @@ test('un paso cuyo elemento no está en pantalla se saltea solo', () => {
 });
 
 test('el tutorial se puede volver a ver y no solo la primera vez', () => {
+  // Antes esto afirmaba que el signo de pregunta llamara a abrirTutorial
+  // derecho. Ahora abre la ayuda, y el paseo está abajo de las
+  // respuestas: para acordarse de una sola cosa no hace falta hacerlo
+  // entero. Lo que no puede pasar es que el paseo quede sin puerta.
   assert.match(html, /id="btn-tutorial"/, 'falta el botón de ayuda');
-  assert.match(html, /\$\('#btn-tutorial'\)\.addEventListener\('click', abrirTutorial\)/,
-    'el botón de ayuda no abre el tutorial');
+  assert.match(html, /id="btn-ver-paseo"/, 'falta el botón que vuelve a abrir el paseo');
+  assert.match(script, /\$\('#btn-tutorial'\)\.addEventListener\('click', abrirAyuda\)/,
+    'el signo de pregunta no abre la ayuda');
+  assert.match(script, /\$\('#btn-ver-paseo'\)\.addEventListener\([\s\S]{0,200}?abrirTutorial\(\)/,
+    'desde la ayuda no se puede volver a ver el paseo');
+});
+
+test('la ayuda se cierra antes de empezar el paseo', () => {
+  // El paseo señala cosas de la pantalla de atrás. Con la hoja de ayuda
+  // abierta encima no se vería ninguna.
+  const h = script.match(/\$\('#btn-ver-paseo'\)\.addEventListener\([\s\S]*?\n  \}\);/);
+  assert.ok(h, 'no encontré el handler de #btn-ver-paseo');
+  assert.ok(h[0].indexOf('cerrarAyuda()') < h[0].indexOf('abrirTutorial()'),
+    'hay que cerrar la ayuda antes de abrir el paseo, o el paseo señala '
+    + 'elementos tapados por la hoja.');
+});
+
+test('la ayuda responde lo que el panel hace de verdad', () => {
+  // Las respuestas nombran botones. Si alguno se renombra y la ayuda no,
+  // la manda a buscar algo que no existe, que es peor que no tener ayuda.
+  const ayuda = html.slice(html.indexOf('id="ayuda-pantalla"'),
+                           html.indexOf('id="ficha"'));
+  assert.ok(ayuda.length > 500, 'no encontré la pantalla de ayuda');
+  for (const rotulo of ['Agregar un producto', 'Actualizar precios', 'Cambiar el orden',
+                        'Mostrar en la página', 'Elegir una foto', 'Borrar este producto',
+                        'Guardar']) {
+    assert.ok(ayuda.includes(rotulo),
+      `la ayuda ya no nombra "${rotulo}"`);
+    assert.ok(html.split(rotulo).length > 2,
+      `la ayuda nombra "${rotulo}" pero ese rótulo no existe en el panel`);
+  }
+});
+
+test('la ayuda se puede cerrar y no deja respuestas abiertas', () => {
+  const fn = script.match(/function cerrarAyuda\(\)[\s\S]*?\n  \}/);
+  assert.ok(fn, 'no encontré cerrarAyuda');
+  assert.match(fn[0], /details\[open\]/,
+    'abrirla y encontrar media pantalla desplegada de la vez pasada confunde');
+  assert.match(script, /if \(e\.key === 'Escape'\) cerrarAyuda\(\)/,
+    'la ayuda no se cierra con Escape');
 });
 
 test('si el tutorial abrió la ficha, la cierra al salir', () => {

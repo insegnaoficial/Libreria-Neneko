@@ -863,6 +863,66 @@ img.mini{ display:block; }
 }
 .aviso ul{ margin:var(--s2) 0 0; padding-left:var(--s5); }
 
+/* --- Ayuda (respuestas cortas) --- */
+/* Usa la misma hoja que la ficha: misma barra, mismo subir, mismo
+   Cerrar arriba a la izquierda. Una pantalla nueva con otra forma sería
+   una cosa más que aprender.
+
+   Las respuestas van en <details> nativos: se abre una, se lee, se
+   cierra. Sin JS, con teclado y lector de pantalla incluidos, y sin que
+   la lista de preguntas se vuelva un muro de texto. */
+.ayuda-lista{ padding-top:var(--s5); padding-bottom:var(--s8); }
+.ayuda-intro{ margin:0 0 var(--s5); color:var(--text-2); font-size:.9375rem; }
+
+.ayuda-item{
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--r-md); margin-bottom:var(--s3);
+}
+.ayuda-item summary{
+  display:flex; align-items:center; justify-content:space-between; gap:var(--s3);
+  min-height:52px; padding:var(--s3) var(--s4);
+  cursor:pointer; list-style:none;
+  font-weight:600; font-size:.9375rem; color:var(--text);
+}
+.ayuda-item summary::-webkit-details-marker{ display:none; }
+.ayuda-item summary::after{
+  content:''; flex:none; width:10px; height:10px;
+  border-right:2px solid var(--text-3); border-bottom:2px solid var(--text-3);
+  transform:rotate(45deg) translate(-2px,-2px);
+  transition:transform .2s var(--curva);
+}
+.ayuda-item[open] summary::after{ transform:rotate(-135deg) translate(-2px,-2px); }
+.ayuda-item summary:hover{ background:var(--surface-2); border-radius:var(--r-md); }
+/* La abierta se distingue por el fondo, no sólo por el chevron: con
+   varias cerradas alrededor, el renglón de arriba de un texto tiene que
+   decir de qué pregunta es ese texto. */
+.ayuda-item[open] summary{
+  background:var(--surface-2);
+  border-radius:var(--r-md) var(--r-md) 0 0;
+}
+.ayuda-item p{
+  margin:0; padding:0 var(--s4) var(--s4);
+  color:var(--text-2); font-size:.9375rem; line-height:1.55;
+}
+
+/* El paseo queda abajo y como acción secundaria: lo que una busca
+   cuando no se acuerda de algo puntual es la respuesta, no nueve pasos.
+   Antes el signo de pregunta llevaba derecho al paseo y era la única
+   opción. */
+.ayuda-paseo{
+  margin-top:var(--s7); padding-top:var(--s5);
+  border-top:1px solid var(--border);
+}
+.ayuda-paseo p{ margin:0 0 var(--s3); color:var(--text-2); font-size:.9375rem; }
+.ayuda-paseo button{
+  display:flex; align-items:center; justify-content:center; gap:var(--s2);
+  width:100%; min-height:52px;
+  background:var(--surface); color:var(--brand);
+  border:1.5px solid var(--brand); border-radius:var(--r-md);
+  font:inherit; font-size:1rem; font-weight:600; cursor:pointer;
+}
+.ayuda-paseo button:hover{ background:var(--surface-2); }
+
 /* --- Ficha (hoja que sube) --- */
 .ficha{
   position:fixed; inset:0; z-index:40;
@@ -1255,6 +1315,67 @@ img.mini{ display:block; }
 
 
 <!-- ============ Ficha del producto ============ -->
+<!-- Respuestas cortas. Antes el signo de pregunta abría el paseo de
+     nueve pasos y era la única ayuda que había: para acordarse de una
+     cosa puntual había que volver a hacerlo entero, con el tutorial
+     llevándola de pantalla en pantalla. -->
+<section class="ficha" id="ayuda-pantalla" hidden aria-label="Ayuda">
+  <div class="ficha-panel">
+  <div class="ficha-barra">
+    <div class="container">
+      <button class="texto-btn" id="btn-cerrar-ayuda">Cerrar</button>
+      <h2>Ayuda</h2>
+      <span style="width:72px"></span>
+    </div>
+  </div>
+  <div class="ficha-scroll">
+    <div class="container ayuda-lista">
+      <p class="ayuda-intro">Tocá la pregunta y se abre la respuesta.</p>
+      <details class="ayuda-item">
+        <summary>Agregar un producto</summary>
+        <p>Entrá al grupo donde va y tocá «Agregar un producto». Te pide el nombre, el precio y el grupo. La foto podés ponerla después.</p>
+      </details>
+      <details class="ayuda-item">
+        <summary>Cambiarle el precio a uno</summary>
+        <p>Tocá el producto en la lista, cambiá lo que dice en «¿Cuánto sale?» y tocá «Guardar» abajo de todo.</p>
+      </details>
+      <details class="ayuda-item">
+        <summary>Cambiar varios precios juntos</summary>
+        <p>Adentro del grupo tocá «Actualizar precios»: te quedan todos en una lista para escribir uno abajo del otro. También podés subirlos todos un porcentaje. Cuando terminás tocá «Listo» y se guardan.</p>
+      </details>
+      <details class="ayuda-item">
+        <summary>Ponerle una foto</summary>
+        <p>Abrí el producto y tocá «Elegir una foto». Sacala con el celular tranquila, que se achica sola. Cuadrada queda mejor, porque así se muestran en la página.</p>
+      </details>
+      <details class="ayuda-item">
+        <summary>Sacar algo que se me terminó</summary>
+        <p>Abrí el producto y destildá «Mostrar en la página». Deja de verse pero no se borra: cuando vuelva a haber, lo volvés a tildar.</p>
+      </details>
+      <details class="ayuda-item">
+        <summary>Cambiar el orden en que se ven</summary>
+        <p>Adentro del grupo tocá «Cambiar el orden» y movelos con las flechas. Se va guardando solo, no hace falta confirmar nada.</p>
+      </details>
+      <details class="ayuda-item">
+        <summary>Borrar un producto</summary>
+        <p>Abrí el producto y tocá «Borrar este producto», abajo de todo. Esto no se puede deshacer: casi siempre lo que querés es destildar «Mostrar en la página».</p>
+      </details>
+      <details class="ayuda-item">
+        <summary>Qué es «Novedades» y qué es «Catálogo completo»</summary>
+        <p>«Novedades» es lo que se ve apenas alguien entra a la página. «Catálogo completo» es la lista larga que aparece en el menú.</p>
+      </details>
+      <details class="ayuda-item">
+        <summary>No veo el cambio en mi página</summary>
+        <p>Esperá un minuto y recargá la página. Los cambios tardan un poquito en llegar. Fijate también que el producto tenga tildado «Mostrar en la página».</p>
+      </details>
+      <div class="ayuda-paseo">
+        <p>¿Preferís que te lo muestre en la pantalla?</p>
+        <button type="button" id="btn-ver-paseo">Ver el paseo completo</button>
+      </div>
+    </div>
+  </div>
+  </div>
+</section>
+
 <section class="ficha" id="ficha" hidden aria-label="Ficha del producto">
   <!-- .ficha-panel y .ficha-scroll solo hacen algo de 1024px para
        arriba, donde la ficha deja de ser pantalla completa y pasa a
@@ -2768,7 +2889,8 @@ img.mini{ display:block; }
       // dice "Ayuda" cuando en su pantalla hay un "?" es lo que frena a
       // alguien que recién empieza. El signo está en los dos casos.
       texto: 'Te muestro en un minuto cómo cargar y cambiar los productos de tu página. ' +
-             'Podés salir cuando quieras y volver desde el signo de pregunta de arriba.',
+             'Podés salir cuando quieras: en el signo de pregunta de arriba está ' +
+             'esto y también las respuestas cortas.',
     },
     {
       sel: '#segmentos',
@@ -2826,7 +2948,8 @@ img.mini{ display:block; }
     {
       titulo: '¡Listo!',
       texto: 'Eso es todo. Si alguna vez no te acordás de algo, tocá el signo de ' +
-             'pregunta arriba a la derecha y volvemos a pasar por acá.',
+             'pregunta arriba a la derecha: ahí están las respuestas cortas, y ' +
+             'abajo de todo podés volver a ver este paseo.',
     },
   ];
 
@@ -3033,7 +3156,34 @@ img.mini{ display:block; }
     if (tute.activo) ubicar(PASOS[tute.i]);
   });
 
-  $('#btn-tutorial').addEventListener('click', abrirTutorial);
+  // El signo de pregunta abre la ayuda, no el paseo. Antes iba derecho
+  // al paseo de nueve pasos: para acordarse de una sola cosa había que
+  // hacerlo entero. El paseo sigue estando, abajo de las respuestas.
+  function abrirAyuda() {
+    if (tute.activo) return;
+    $('#ayuda-pantalla').hidden = false;
+    $('#btn-cerrar-ayuda').focus();
+  }
+  function cerrarAyuda() {
+    const a = $('#ayuda-pantalla');
+    if (a.hidden) return;
+    // Las respuestas quedan cerradas para la próxima: abrirla y
+    // encontrar media pantalla desplegada de la vez pasada confunde.
+    a.querySelectorAll('details[open]').forEach((d) => { d.open = false; });
+    a.hidden = true;
+    $('#btn-tutorial').focus();
+  }
+  $('#btn-tutorial').addEventListener('click', abrirAyuda);
+  $('#btn-cerrar-ayuda').addEventListener('click', cerrarAyuda);
+  $('#btn-ver-paseo').addEventListener('click', () => {
+    // La ayuda se cierra antes: el paseo señala cosas de la pantalla de
+    // atrás, y con la hoja abierta encima no se vería ninguna.
+    cerrarAyuda();
+    abrirTutorial();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') cerrarAyuda();
+  });
 
   cargar().then(() => {
     // La primera vez arranca solo. Después, solo si lo pide.
