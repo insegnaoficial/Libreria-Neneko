@@ -935,3 +935,61 @@ test('los filtros y las acciones no se ven iguales', () => {
   assert.ok(!/\$\('#btn-(ordenar|precios)'\)\.textContent\s*=/.test(html),
     'el JS volvió a escribir sobre el botón entero y le borra el ícono');
 });
+
+test('las iniciales del círculo no agarran puntuación', () => {
+  // Tomaba el primer carácter de cada palabra, así que
+  // `Témperas "Alba" x12` daba un círculo que decía T": se comía la
+  // comilla de apertura. Se extrae la función del archivo y se la
+  // corre de verdad, para no afirmar sobre una copia.
+  const fuente = (html.match(/const iniciales = \(nombre\) =>[\s\S]*?\|\| '\?';/) || [''])[0];
+  assert.ok(fuente, 'no encontré la función de iniciales');
+  const iniciales = eval(`(${fuente.replace(/^const iniciales = /, '').replace(/;$/, '')})`);
+  const casos = [
+    ['Témperas "Alba" x12', 'TA'],
+    ['Cuaderno A4 rayado', 'CA'],
+    ['(Oferta) Carpeta', 'OC'],
+    ['2x1 Block de notas', '2B'],
+    ['— — —', '?'],
+    ['', '?'],
+  ];
+  for (const [entrada, esperado] of casos) {
+    assert.equal(iniciales(entrada), esperado,
+      `iniciales(${JSON.stringify(entrada)}) tendría que dar ${esperado}`);
+  }
+});
+
+test('el foco no dibuja dos bordes turquesa concéntricos', () => {
+  // El :root pone un anillo de 2,5px a 3px de separación y, además,
+  // el :focus del campo le cambiaba el borde al mismo turquesa: dos
+  // bordes del mismo color separados por tres píxeles de blanco se
+  // leen como un borde doble mal dibujado. Con el anillo puesto, el
+  // borde vuelve al de reposo.
+  for (const sel of ['.campo input:focus-visible', '.buscador input:focus-visible']) {
+    const escapado = sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regla = (css.match(new RegExp(`${escapado}[^{]*\\{[^}]*\\}`)) || [''])[0];
+    assert.ok(regla, `falta la regla de ${sel}: vuelve el borde doble`);
+    assert.ok(!/border-color:\s*var\(--brand\)/.test(regla),
+      `${sel} vuelve a pintar el borde de turquesa encima del anillo`);
+  }
+  // Y el anillo tiene que seguir existiendo.
+  assert.match(css, /:focus-visible\{[^}]*outline:\s*2\.5px/,
+    'desapareció el anillo de foco del teclado');
+});
+
+test('las preguntas de la ficha mantienen el mismo tono', () => {
+  // Los demás rótulos preguntan; "Foto" a secas rompía el patrón.
+  // Sólo los campos de la tapa de la ficha: los de la pantalla de
+  // precios y los de "más opciones", que está plegada, no siguen este
+  // patrón ni tienen por qué.
+  const principales = ['f-nombre', 'f-precio', 'f-categoria', 'f-subcategoria'];
+  for (const id of principales) {
+    const texto = (html.match(new RegExp(`<label for="${id}">([^<]+)</label>`)) || ['', ''])[1].trim();
+    assert.ok(texto, `no encontré el rótulo de ${id}`);
+    assert.ok(texto.startsWith('¿'),
+      `el rótulo de ${id} dejó de preguntar: "${texto}"`);
+  }
+  // Y el de la foto, que es el que rompía el patrón diciendo "Foto".
+  const foto = (html.match(/<label>([^<]*foto[^<]*)<\/label>/i) || ['', ''])[1].trim();
+  assert.ok(foto.startsWith('¿'),
+    `el rótulo de la foto dejó de preguntar: "${foto}"`);
+});

@@ -248,6 +248,7 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   font:inherit; font-size:1rem;
 }
 .buscador input:focus{ border-color:var(--brand); background:var(--surface); }
+.buscador input:focus-visible{ border-color:var(--border-strong); }
 
 /* --- Lista agrupada, estilo Ajustes --- */
 /* Sin borde, apoyada sobre el fondo con una sombra mínima. Es el
@@ -822,6 +823,12 @@ img.mini{ display:block; }
    cambio de borde se queda como señal suave; el anillo lo pone
    :focus-visible cuando se navega con teclado. */
 .campo input:focus, .campo select:focus{ border-color:var(--brand); }
+/* Con el anillo de teclado puesto, el borde vuelve al de reposo. Dos
+   bordes turquesa concéntricos, separados por tres píxeles de blanco,
+   se leen como un borde doble mal dibujado y no como "estás acá". El
+   anillo ya dice dónde está el foco; el recoloreo del borde es para
+   cuando se toca con el dedo o el mouse, que no dispara :focus-visible. */
+.campo input:focus-visible, .campo select:focus-visible{ border-color:var(--border-strong); }
 
 /* El select sin apariencia nativa queda igual que un campo de texto, y
    entonces nadie sabe que se despliega. La flechita lo delata. Se dibuja
@@ -1200,7 +1207,7 @@ img.mini{ display:block; }
     </div>
 
     <div class="campo">
-      <label>Foto</label>
+      <label>¿Tenés una foto?</label>
       <p class="ayuda">Cuadrada queda mejor. Sacala con el celular tranquila, que se
         achica sola. Si no ponés, se ve un dibujito.</p>
       <div class="foto-zona">
@@ -1315,10 +1322,18 @@ img.mini{ display:block; }
     arriba: '<path d="M12 19V5"/><path d="M5 12l7-7 7 7"/>',
     abajo: '<path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/>',
   };
-  /** Dos letras para el circulo cuando el producto no tiene foto. */
+  /** Dos letras para el circulo cuando el producto no tiene foto.
+   *
+   * De cada palabra se toma la primera letra o número, no el primer
+   * carácter: con el primer carácter, `Témperas "Alba" x12` daba un
+   * círculo que decía T" —se comía la comilla de apertura— y cualquier
+   * nombre que empezara con un paréntesis o un guión salía igual. Las
+   * palabras que son sólo puntuación se saltean enteras. */
   const iniciales = (nombre) => String(nombre || '?')
-    .split(/\s+/).filter(Boolean).slice(0, 2)
-    .map((p) => p[0].toUpperCase()).join('') || '?';
+    .split(/\s+/)
+    .map((p) => (p.match(/[\p{L}\p{N}]/u) || [''])[0])
+    .filter(Boolean).slice(0, 2)
+    .map((c) => c.toUpperCase()).join('') || '?';
 
   const svg = (n, w = 2) =>
     `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"

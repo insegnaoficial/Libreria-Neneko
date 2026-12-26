@@ -200,6 +200,20 @@ Todos los colores usan tokens CSS definidos en `:root` con pares en modo oscuro:
 - `--text-2: #B0B7BE` (secundario, 9:1)
 - `--text-3: #8A9199` (terciario, 5.7:1)
 
+**Tokens semánticos** (estado, no marca). Tienen su par como todos los demás, y son los
+únicos colores que no salen de la escala de grises ni del turquesa:
+
+| Token | Claro | Oscuro | Para qué |
+|---|---|---|---|
+| `--ok` | `#17795F` | `#4ECB93` | Abierto ahora; una cifra que ya está resuelta |
+| `--closed` | `#A8452A` | `#F0846A` | Cerrado; la chapa "NO SE VE"; borrar |
+| `--aviso` | `#8A5A0B` | `#E0A94A` | Falta algo pero no está roto (sólo en el panel) |
+
+En el Resumen del panel el punto dice **cuánto falta**, no qué es: "Sin precio: 0" va en
+`--ok` porque no falta ninguno, y "Sin foto: 8" en `--aviso` porque faltan ocho. Cuando una
+de esas cifras llega a cero, el punto se pone verde solo. Y hay dos pesos: una foto que
+falta es `--aviso`, un precio que falta es `--closed`, porque sin precio nadie escribe.
+
 **Excepciones:** Colores de WhatsApp (`#1F2C34`, `#005C4B`) no cambian con tema.
 
 ### Tipografía
