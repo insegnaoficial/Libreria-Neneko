@@ -871,7 +871,7 @@ img.mini{ display:block; }
    Las respuestas van en <details> nativos: se abre una, se lee, se
    cierra. Sin JS, con teclado y lector de pantalla incluidos, y sin que
    la lista de preguntas se vuelva un muro de texto. */
-.ayuda-lista{ padding-top:var(--s5); padding-bottom:var(--s8); }
+.ayuda-lista{ padding-top:var(--s5); padding-bottom:var(--s5); }
 .ayuda-intro{ margin:0 0 var(--s5); color:var(--text-2); font-size:.9375rem; }
 
 .ayuda-item{
@@ -909,14 +909,14 @@ img.mini{ display:block; }
    cuando no se acuerda de algo puntual es la respuesta, no nueve pasos.
    Antes el signo de pregunta llevaba derecho al paseo y era la única
    opción. */
-.ayuda-paseo{
-  margin-top:var(--s7); padding-top:var(--s5);
-  border-top:1px solid var(--border);
-}
-.ayuda-paseo p{ margin:0 0 var(--s3); color:var(--text-2); font-size:.9375rem; }
+/* El pregunta y el botón se acomodan solos: entran lado a lado donde hay
+   lugar y se apilan donde no, sin media query. En el celular, uno al lado
+   del otro, el botón quedaba de 149 px con el texto partido. */
+.ayuda-paseo .container{ flex-wrap:wrap; gap:var(--s3); align-items:center; }
+.ayuda-paseo p{ flex:1 1 230px; margin:0; color:var(--text-2); font-size:.9375rem; }
 .ayuda-paseo button{
   display:flex; align-items:center; justify-content:center; gap:var(--s2);
-  width:100%; min-height:52px;
+  flex:1 1 230px; min-height:52px;
   background:var(--surface); color:var(--brand);
   border:1.5px solid var(--brand); border-radius:var(--r-md);
   font:inherit; font-size:1rem; font-weight:600; cursor:pointer;
@@ -1367,10 +1367,20 @@ img.mini{ display:block; }
         <summary>No veo el cambio en mi página</summary>
         <p>Esperá un minuto y recargá la página. Los cambios tardan un poquito en llegar. Fijate también que el producto tenga tildado «Mostrar en la página».</p>
       </details>
-      <div class="ayuda-paseo">
-        <p>¿Preferís que te lo muestre en la pantalla?</p>
-        <button type="button" id="btn-ver-paseo">Ver el paseo completo</button>
-      </div>
+    </div>
+  </div>
+  <!-- El paseo va en el pie y no al final de la lista, como el "Guardar"
+       de la ficha. En la computadora el panel tiene alto fijo y la lista
+       no entra por unos 100 px: el botón quedaba cortado al medio,
+       mostrando sólo su borde de arriba, que no se lee como "hay más
+       abajo" sino como un botón roto. Achicar la lista para que entrara
+       sólo alcanzaba en 1440x900; en una notebook de 768 faltan 250 px.
+       Fijo abajo entra a cualquier alto, y es el mismo lugar donde ya
+       vive la acción de la ficha. -->
+  <div class="ficha-pie ayuda-paseo">
+    <div class="container">
+      <p>¿Preferís que te lo muestre en la pantalla?</p>
+      <button type="button" id="btn-ver-paseo">Ver el paseo completo</button>
     </div>
   </div>
   </div>

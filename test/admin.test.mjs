@@ -296,6 +296,30 @@ test('la ayuda responde lo que el panel hace de verdad', () => {
   }
 });
 
+test('el paseo va en el pie fijo, no al final de la lista', () => {
+  // En la computadora el panel de la ayuda tiene alto fijo y la lista no
+  // entra: con el botón al final de lo que scrollea, el borde del panel
+  // lo cortaba al medio y se veía sólo su borde de arriba, que no se lee
+  // como "hay más abajo" sino como un botón roto. Achicar la lista para
+  // que entrara sólo alcanzaba en 1440x900.
+  const hoja = html.slice(html.indexOf('id="ayuda-pantalla"'),
+                          html.indexOf('id="ficha"'));
+  const finScroll = hoja.indexOf('</div>', hoja.indexOf('ficha-scroll'));
+  assert.ok(hoja.indexOf('id="btn-ver-paseo"') > finScroll,
+    'el botón del paseo quedó adentro del área que scrollea: en la '
+    + 'computadora lo corta el borde del panel');
+  assert.match(hoja, /class="ficha-pie ayuda-paseo"/,
+    'el paseo no usa el pie fijo de la ficha');
+});
+
+test('el pie de la ayuda se apila solo en pantallas angostas', () => {
+  // Lado a lado en un celular el botón quedaba de 149 px con el texto
+  // partido en dos renglones. Envuelve solo, sin media query.
+  const css = html.match(/\.ayuda-paseo[\s\S]*?\.ayuda-paseo button\{[^}]*\}/)[0];
+  assert.match(css, /flex-wrap:\s*wrap/, 'el pie no envuelve');
+  assert.match(css, /flex:1 1 230px/, 'sin ancho mínimo, el botón se parte en dos renglones');
+});
+
 test('la ayuda se puede cerrar y no deja respuestas abiertas', () => {
   const fn = script.match(/function cerrarAyuda\(\)[\s\S]*?\n  \}/);
   assert.ok(fn, 'no encontré cerrarAyuda');
