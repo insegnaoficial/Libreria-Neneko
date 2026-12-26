@@ -275,48 +275,49 @@ test('el HTML de respaldo no trae precios inventados', () => {
 // Color de las barras del navegador en el teléfono
 // ---------------------------------------------------------------------------
 
-// Corre el script con un theme-color falso y control sobre el tema activo,
-// para poder afirmar de qué color queda la barra del navegador.
-//   elegido: 'light' | 'dark' | null (sin elección: manda el sistema)
-function correrConTema(elegido, sistemaOscuro = false) {
-  const meta = {
-    valor: '',
-    getAttribute: () => meta.valor,
-    setAttribute: (_, v) => { meta.valor = v; },
-  };
-  const c = {
-    ...ctx,
-    document: {
-      ...ctx.document,
-      documentElement: { getAttribute: () => elegido, setAttribute() {} },
-      querySelector: (sel) => (sel.includes('theme-color') ? meta : { style: {} }),
-    },
-    window: {
-      matchMedia: () => ({ matches: sistemaOscuro, addEventListener() {} }),
-      addEventListener() {},
-    },
-  };
-  vm.createContext(c);
-  vm.runInContext(js, c);
-  return meta;
+// Antes el color de la barra lo escribía el script en cada cambio de tema,
+// porque el visitante podía elegirlo a mano y había que seguirlo. Sin ese
+// botón, el tema lo decide el teléfono y el navegador puede elegir solo entre
+// dos metas con `media`. Lo que se afirma sigue siendo lo mismo: que el color
+// de la barra no se despegue del fondo de la página.
+//
+// Y son el --bg y no el --surface-inv de antes porque la barra ahora flota:
+// lo que toca el borde de arriba de la pantalla es el fondo, no la barra.
+
+function metaTema(modo) {
+  const re = new RegExp(
+    `<meta name="theme-color" content="([^"]+)" media="\\(prefers-color-scheme: ${modo}\\)">`);
+  const m = html.match(re);
+  assert.ok(m, `no hay meta theme-color para el modo ${modo}`);
+  return m[1].toUpperCase();
 }
 
-test('en modo claro la barra del navegador toma el navy del navbar', () => {
-  assert.equal(correrConTema('light').valor, '#243C54');
+function fondoDe(modo) {
+  const bloque = modo === 'light'
+    ? html.match(/:root\{([\s\S]*?)\n\}/)[1]
+    : html.match(/@media \(prefers-color-scheme: dark\)\{\s*:root\{([\s\S]*?)\n  \}/)[1];
+  const m = bloque.match(/--bg:\s*(#[0-9A-Fa-f]{3,8})/);
+  assert.ok(m, `no se encontró --bg en la paleta ${modo}`);
+  return m[1].toUpperCase();
+}
+
+test('el color de la barra del navegador es el fondo de la página, en los dos modos', () => {
+  for (const modo of ['light', 'dark']) {
+    assert.equal(
+      metaTema(modo), fondoDe(modo),
+      `el theme-color de ${modo} no coincide con --bg: la barra del teléfono `
+      + 'queda de un color que la página ya no usa.',
+    );
+  }
 });
 
-test('en modo oscuro toma el navy oscuro', () => {
-  assert.equal(correrConTema('dark').valor, '#16283A');
-});
-
-test('sin elección explícita, sigue al sistema', () => {
-  assert.equal(correrConTema(null, true).valor, '#16283A');
-  assert.equal(correrConTema(null, false).valor, '#243C54');
-});
-
-test('el theme-color del HTML arranca navy, como el navbar', () => {
-  const inicial = html.match(/<meta name="theme-color" content="([^"]+)"/)[1];
-  assert.equal(inicial, '#243C54');
+test('no quedó nada del botón de tema', () => {
+  // Se sacó a pedido: el tema lo decide el teléfono. Si vuelve a aparecer
+  // media palabra de aquello, vuelve también la paleta escrita dos veces.
+  for (const rastro of ['data-theme', 'tema-btn', 'neneko-tema', 'temaActivo']) {
+    assert.ok(!html.includes(rastro),
+      `quedó "${rastro}" en el HTML: el tema ya no se elige a mano.`);
+  }
 });
 
 // ------------------------------------------------------------

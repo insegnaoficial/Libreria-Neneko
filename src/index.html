@@ -8,7 +8,13 @@
 <title>Librería Neneko</title>
 <meta name="description" content="Librería Neneko: fotocopias, anillados, impresiones y útiles escolares y de oficina en Peña 3102, CABA. Pedís por WhatsApp y retirás en el local.">
 <meta name="robots" content="index, follow, max-image-preview:large">
-<meta name="theme-color" content="#243C54">
+<!-- Dos metas y no una línea de JS: desde que el tema lo decide sólo el
+     teléfono, el navegador puede elegir la que corresponde por su cuenta.
+     Son el --bg de cada paleta, porque lo que toca el borde de arriba de
+     la pantalla es el fondo de la página: la barra flota por encima.
+     Un test verifica que no se despeguen de los tokens. -->
+<meta name="theme-color" content="#F8F9FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12161B" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://neneko-2qu.pages.dev/">
 
 <!-- Open Graph: controla cómo se ve el link al compartirlo por WhatsApp -->
@@ -382,21 +388,25 @@
   --thumb-tone-sage: #2E4C6B;
 
   --maxw:1200px;
-  --nav-h:72px;   /* lo usa el hero para calcular cuánto le queda de pantalla */
+  --nav-h:72px;    /* alto de la píldora */
+  --nav-gap:12px;  /* lo que flota: separación del borde, arriba y a los costados */
+  /* Lo que la barra ocupa de verdad: la píldora más el aire de arriba. Lo
+     usan el hero para saber cuánta pantalla le queda, el scroll-padding de
+     los anclajes y la barra pegajosa del catálogo. */
+  --nav-total:calc(var(--nav-h) + var(--nav-gap));
   color-scheme: light;
 }
 
-/* El tema tiene tres estados, no dos:
-     - sin atributo  → sigue al sistema operativo (es como entra todo el mundo)
-     - data-theme="dark"  → el visitante eligió oscuro, gane lo que gane el SO
-     - data-theme="light" → el visitante eligió claro
-   Por eso el bloque del sistema se limita con :not([data-theme="light"]): sin
-   eso, un SO en oscuro le ganaría a alguien que pidió claro a propósito.
-   La paleta oscura va escrita dos veces porque CSS plano no tiene forma de
-   reusar un bloque de declaraciones, y este proyecto no tiene build step.
-   Hay un test que verifica que las dos copias sean idénticas. */
+/* El tema lo decide el teléfono, y nada más.
+   Hubo un botón en la barra para elegirlo a mano, con el estado guardado en
+   localStorage, y eso obligaba a tres estados (sin atributo / dark / light),
+   a escribir la paleta oscura dos veces —CSS plano no sabe reusar un bloque
+   de declaraciones y acá no hay build step— y a un test que vigilara que las
+   dos copias no se despegaran. Nadie pide en una librería de barrio elegir
+   el tema de la página: el celular ya lo sabe, y quien lo quiera distinto lo
+   cambia en el sistema, donde vale para todas las páginas. */
 @media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
+  :root{
     --bg:            #12161B;
     --surface:       #1A1F26;
     --surface-2:     #232932;
@@ -446,47 +456,6 @@
     color-scheme: dark;
   }
 }
-:root[data-theme="dark"]{
-  --bg:            #12161B;
-  --surface:       #1A1F26;
-  --surface-2:     #232932;
-  --surface-inv:   #16283A;
-  --surface-inv-2: #25394D;
-  --surface-inv-3: #36495B;
-
-  --border:        #39434F;
-  --border-strong: #4E5B6C;
-
-  --border-inv:        #3F5162;
-  --border-inv-strong: #8B96A1;
-
-  --text:          #E8ECEF;
-  --text-2:        #B0B7BE;
-  --text-3:        #8A9199;
-  --brand-inv:     #8AD3D3;
-  --text-inv:      #E8ECEF;
-  --text-inv-2:    #AEB7C2;
-
-  --brand:         #6BC2C2;
-  --brand-bright:  #8AD3D3;
-  --ok:            #4ECB93;
-  --closed:        #F0846A;
-  --wa:            #25D366;
-
-  --btn-bg:        #6BC2C2;
-  --btn-bg-hover:  #56A4A4;
-  --btn-text:      #2B2B2B;
-
-  --shadow-sm: 0 1px 2px rgba(0,0,0,.4);
-  --shadow-md: 0 4px 12px rgba(0,0,0,.35), 0 16px 40px -16px rgba(0,0,0,.6);
-  --velo-pedido: rgba(0,0,0,.66);
-
-  /* --- Tonos de producto --- */
-  --thumb-tone-terra: #8AD3D3;
-  --thumb-tone-sage: #A7C4E8;
-
-  color-scheme: dark;
-}
 
 /* ==========================================================================
    BASE
@@ -497,7 +466,7 @@ html{
   scroll-behavior:smooth;
   /* La barra superior es fija: sin este margen, los enlaces del menú dejan el
      borde de la sección justo debajo de la barra y el título queda tapado. */
-  scroll-padding-top:calc(var(--nav-h) + var(--s4));
+  scroll-padding-top:calc(var(--nav-total) + var(--s4));
   /* El canvas (rebote del scroll, franja detrás de la barra del navegador)
      se pinta desde <html>, no desde <body>. */
   background:var(--bg);
@@ -977,24 +946,30 @@ section{ padding-block:var(--s8); }
 /* ==========================================================================
    NAVBAR
    ========================================================================== */
-/* La barra va en el navy del logo: la misma superficie que la banda de reseñas
-   y el footer, así el color de marca es lo primero y lo último que se ve.
-   Sólida y no traslúcida a propósito: con alpha, el crema de la página se
-   filtraba por abajo y la barra quedaba en un navy más claro (#354B60) que las
-   otras dos bandas — y esa diferencia se nota. Sin traslucidez tampoco hace
-   falta el backdrop-filter, que es lo más caro de pintar en cada scroll. */
+/* La barra es una píldora que flota sobre la página, despegada del borde por
+   --nav-gap en los tres lados. Antes era una banda navy pegada al tope.
+   Quien aporta el aire es .navbar, y la píldora es .nav-inner, que ya es el
+   .container: así conserva su max-width y su centrado, y abajo de 1200 se
+   apoya en el padding de la barra en vez de tocar el borde de la pantalla.
+   Sólida y no traslúcida: sin alpha no hace falta backdrop-filter, que es lo
+   más caro de pintar en cada scroll. */
 .navbar{
-  position:sticky; top:0; z-index:60;
-  background:var(--surface-inv);
-  color:var(--text-inv);
-  border-bottom:1px solid rgba(255,255,255,.12);
+  position:sticky; top:var(--nav-gap); z-index:60;
+  margin-top:var(--nav-gap);
+  padding-inline:max(var(--nav-gap), env(safe-area-inset-left, 0px));
 }
-/* Sobre el navy, el foco naranja de --brand da 2,1:1 y no se ve. Dentro de la
-   barra usamos la versión clara, que es la que existe justamente para esto. */
-.navbar :focus-visible{ outline-color:var(--brand-bright); }
 .nav-inner{
   display:flex; align-items:center; justify-content:space-between; gap:var(--s4);
   height:var(--nav-h);
+  background:var(--surface);
+  /* --border-strong y no --border: en modo claro la píldora es blanca sobre
+     un fondo casi blanco (1,04:1 de diferencia de relleno), así que el
+     contorno es lo único que la separa de la página. --border es el token de
+     las divisiones adentro de una tarjeta y contra --bg da 1,44; el de
+     énfasis da 2,07, que es lo que corresponde a algo que flota. */
+  border:1px solid var(--border-strong);
+  border-radius:var(--r-full);
+  box-shadow:var(--shadow-sm);
 }
 .brand{
   display:flex; align-items:center; gap:var(--s3);
@@ -1006,40 +981,18 @@ section{ padding-block:var(--s8); }
 }
 .brand img{ width:45px; height:45px; aspect-ratio:1; object-fit:contain; flex-shrink:0; }
 
-/* La barra lleva la marca, el cambio de tema y el menú. La navegación por
-   secciones vive en el footer y en el botón "Ver productos" del hero: en una
-   página de un solo scroll, tres links arriba competían con el CTA. */
-.nav-right{ display:flex; align-items:center; gap:var(--s6); }
+/* La barra lleva la marca, el CTA y el menú. La navegación por secciones vive
+   en el footer y en el botón "Ver productos" del hero: en una página de un
+   solo scroll, tres links arriba competían con el CTA. */
+.nav-right{ display:flex; align-items:center; gap:var(--s4); }
 
-/* Botón de tema: discreto a propósito. Es una preferencia, no una acción del
-   negocio, así que no compite con el CTA de WhatsApp. */
-.tema-btn{
-  display:flex; align-items:center; justify-content:center;
-  width:44px; height:44px; flex-shrink:0;
-  /* Blancos con alpha y no --border-strong: ese token es un arena cálido
-     pensado para el papel, y sobre el navy leería como una mancha. Es la misma
-     convención que ya usan la banda de reseñas y el footer. */
-  background:transparent; border:1.5px solid rgba(255,255,255,.22);
-  border-radius:var(--r-full); color:var(--text-inv-2);
-  cursor:pointer; padding:0;
-  transition:color .15s ease, border-color .15s ease, background .15s ease;
-}
-.tema-btn:hover{
-  color:var(--text-inv); border-color:rgba(255,255,255,.45);
-  background:rgba(255,255,255,.08);
-}
-.tema-btn svg{ width:18px; height:18px; }
-/* Se muestra el icono del tema al que se va a cambiar, no el actual: es lo que
-   dice qué pasa al tocarlo. */
-.tema-btn .luna{ display:none; }
-:root[data-theme="dark"] .tema-btn .luna{ display:block; }
-:root[data-theme="dark"] .tema-btn .sol{ display:none; }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]) .tema-btn .luna{ display:block; }
-  :root:not([data-theme="light"]) .tema-btn .sol{ display:none; }
-}
-:root[data-theme="light"] .tema-btn .luna{ display:none; }
-:root[data-theme="light"] .tema-btn .sol{ display:block; }
+/* El botón de la barra es más bajo que un .btn suelto: 44 en vez de 48, que
+   sigue siendo área de tap válida y deja respirar la píldora de 72. */
+.nav-wa{ height:44px; padding-inline:var(--s5); font-size:.875rem; }
+.nav-wa svg{ width:18px; height:18px; flex-shrink:0; }
+/* Abajo de 860 manda la barra fija de abajo, así que acá no va. */
+@media (max-width:860px){ .nav-wa{ display:none !important; } }
+
 
 @media (max-width:860px){
   .brand{ font-size:1.625rem; }
@@ -1063,10 +1016,17 @@ section{ padding-block:var(--s8); }
    MENÚ HAMBURGUESA Y PANEL LATERAL
    ========================================================================== */
 .menu-btn{
-  background:none; border:none; padding:0;
+  background:none; border:none;
   color:inherit; cursor:pointer; display:flex; align-items:center;
   justify-content:center; gap:var(--s2); font-size:1rem; font-family:inherit;
-  width:44px; height:44px; flex-shrink:0;
+  /* Ancho por contenido, no 44 fijo. Con 44 declarados y adentro un icono de
+     24 más la palabra "Menú", el contenido medía 72 y se salía: se comía el
+     padding derecho de la barra y el texto terminaba apoyado contra el borde.
+     Con la barra cuadrada de antes casi no se notaba; contra la curva de la
+     píldora quedaba a 11 px del filo. El mínimo sigue siendo 44 para que el
+     área de tap no dependa de cuán larga sea la palabra. */
+  width:auto; min-width:44px; height:44px; flex-shrink:0;
+  padding:0 var(--s2);
   transition:color .15s ease;
 }
 .menu-btn[aria-expanded="true"]{ color:var(--brand-bright); }
@@ -1074,12 +1034,12 @@ section{ padding-block:var(--s8); }
 
 @media (max-width:860px){
   .menu-btn .txt{ display:none; }
+  /* Sin la palabra vuelve a ser un cuadrado de 44. */
+  .menu-btn{ width:44px; padding:0; }
   /* En el teléfono los dos controles de la barra quedan iguales: mismo icono
      de 22px, mismo color, misma área de 44px y sin aro. El aro del botón de
      tema le daba más peso que a la hamburguesa, y es una preferencia, no una
      acción del negocio. */
-  .tema-btn{ border-color:transparent; background:transparent; color:var(--text-inv); }
-  .tema-btn svg{ width:22px; height:22px; }
   .menu-btn svg{ width:22px; height:22px; }
   .nav-right{ gap:var(--s2); }
 }
@@ -1218,8 +1178,8 @@ section{ padding-block:var(--s8); }
    cuando la ventana es baja y el hero crece más que la pantalla. */
 .hero{
   padding-block:var(--s7);
-  min-height:calc(100vh - var(--nav-h));
-  min-height:calc(100svh - var(--nav-h));
+  min-height:calc(100vh - var(--nav-total));
+  min-height:calc(100svh - var(--nav-total));
   display:flex; flex-direction:column; justify-content:center;
 }
 /* En el celular el hero de pantalla entera dejaba 176px de aire entre
@@ -1567,7 +1527,7 @@ section{ padding-block:var(--s8); }
      resto se revela; el encabezado del grupo queda fijo al scrollear para
      no perder de vista en qué subcategoría se está. */
   body[data-category-view="true"] .shop-group-head{
-    position:sticky; top:var(--nav-h); z-index:5;
+    position:sticky; top:var(--nav-total); z-index:5;
     background:var(--surface);
     margin-bottom:var(--s4);
     padding:var(--s3) var(--s4);
@@ -1654,13 +1614,10 @@ section{ padding-block:var(--s8); }
 .product-thumb.tone-terra  { background:color-mix(in srgb, var(--thumb-tone-terra) 12%, var(--surface-2));           color:var(--thumb-tone-terra); }
 .product-thumb.tone-sage   { background:color-mix(in srgb, var(--thumb-tone-sage) 12%, var(--surface-2));           color:var(--thumb-tone-sage); }
 @media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]) .product-thumb.tone-navy   { color:#8FB0DE; }
-  :root:not([data-theme="light"]) .product-thumb.tone-terra  { color:var(--thumb-tone-terra); }
-  :root:not([data-theme="light"]) .product-thumb.tone-sage   { color:var(--thumb-tone-sage); }
+  .product-thumb.tone-navy   { color:#8FB0DE; }
+  .product-thumb.tone-terra  { color:var(--thumb-tone-terra); }
+  .product-thumb.tone-sage   { color:var(--thumb-tone-sage); }
 }
-:root[data-theme="dark"] .product-thumb.tone-navy   { color:#8FB0DE; }
-:root[data-theme="dark"] .product-thumb.tone-terra  { color:var(--thumb-tone-terra); }
-:root[data-theme="dark"] .product-thumb.tone-sage   { color:var(--thumb-tone-sage); }
 
 /* Los estilos de caja del encabezado de categoría están definidos más abajo,
    en un solo lugar. Acá quedan sólo tipografía y color. */
@@ -2290,9 +2247,8 @@ body[data-pedido-lleno="true"] #stickyCta{ display:none; }
 /* El iframe de Google Maps no tiene modo oscuro: bajarle un poco el brillo
    evita el rectángulo blanco que encandila en una página oscura. */
 @media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]) .map iframe{ filter:brightness(.86) contrast(1.05); }
+  .map iframe{ filter:brightness(.86) contrast(1.05); }
 }
-:root[data-theme="dark"] .map iframe{ filter:brightness(.86) contrast(1.05); }
 
 @media (max-width:960px){
   .loc-grid{ grid-template-columns:1fr; gap:var(--s7); }
@@ -2643,10 +2599,14 @@ body[data-category-view="true"] section{
       <span>Librería Neneko</span>
     </a>
     <div class="nav-right">
-    <button class="tema-btn" id="temaBtn" type="button" aria-label="Cambiar entre modo claro y oscuro" aria-pressed="false">
-      <svg class="sol" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8L6 18M18 6l1.8-1.8"/></svg>
-      <svg class="luna" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.3A8.5 8.5 0 019.7 3.5a8.5 8.5 0 1010.8 10.8z"/></svg>
-    </button>
+    <!-- El CTA sólo aparece en escritorio. En el celular ya hay una barra fija
+         de WhatsApp abajo (.sticky-cta): dos CTA del mismo canal a la vez son
+         dos CTA principales compitiendo, que es lo que el material de
+         marketing dice que no hagamos. -->
+    <a class="btn btn-primary nav-wa" href="https://wa.me/5491161691209?text=Hola!%20Escribo%20desde%20el%20sitio" target="_blank" rel="noopener">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3.1.8.8-3-.2-.3A8.2 8.2 0 1112 20.2z"/><path d="M17.5 14.4c-.3-.1-1.7-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.7 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.5-.5c.1-.2.2-.3.3-.5 0-.2 0-.4 0-.5 0-.1-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3z"/></svg>
+      Escribinos
+    </a>
     <button class="menu-btn" id="menuBtn" type="button" aria-label="Abrir menú de navegación" aria-expanded="false">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
       <span class="txt">Menú</span>
@@ -3312,60 +3272,6 @@ body[data-category-view="true"] section{
 
 <script>
   // ============================================================
-  // TEMA CLARO / OSCURO
-  //
-  // Por defecto la página sigue al sistema operativo, que es lo que espera
-  // la mayoría. El botón de la barra guarda una elección explícita que le
-  // gana al sistema, y queda guardada para las próximas visitas.
-  //
-  // Todo va dentro de try/catch: en ventana privada o con las cookies
-  // bloqueadas, localStorage tira excepción al leerlo. Si eso pasa, el tema
-  // igual funciona en la sesión; lo único que se pierde es recordarlo.
-  // ============================================================
-  const CLAVE_TEMA = 'neneko-tema';
-  const raiz = document.documentElement;
-
-  const temaGuardado = (() => {
-    try{ return localStorage.getItem(CLAVE_TEMA); }catch{ return null; }
-  })();
-  if(temaGuardado === 'dark' || temaGuardado === 'light'){
-    raiz.setAttribute('data-theme', temaGuardado);
-  }
-
-  // Cuál se está viendo ahora mismo, haya elección explícita o no.
-  function temaActivo(){
-    const elegido = raiz.getAttribute('data-theme');
-    if(elegido) return elegido;
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  }
-
-  const temaBtn = document.getElementById('temaBtn');
-  if(temaBtn){
-    const sincronizarBoton = () => {
-      const oscuro = temaActivo() === 'dark';
-      temaBtn.setAttribute('aria-pressed', String(oscuro));
-      temaBtn.setAttribute('aria-label',
-        oscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
-    };
-    sincronizarBoton();
-
-    temaBtn.addEventListener('click', () => {
-      const nuevo = temaActivo() === 'dark' ? 'light' : 'dark';
-      raiz.setAttribute('data-theme', nuevo);
-      try{ localStorage.setItem(CLAVE_TEMA, nuevo); }catch{}
-      sincronizarBoton();
-      actualizarColorDeBarra();
-    });
-
-    // Si el visitante nunca eligió, seguimos al sistema en vivo: cambiar el
-    // tema del SO con la pestaña abierta tiene que verse al instante.
-    window.matchMedia('(prefers-color-scheme: dark)')
-      .addEventListener('change', () => {
-        if(!raiz.getAttribute('data-theme')){ sincronizarBoton(); actualizarColorDeBarra(); }
-      });
-  }
-
-  // ============================================================
   // CATÁLOGO
   //
   // Los productos salen de la base (D1) a través del Worker. Antes
@@ -3783,7 +3689,12 @@ body[data-category-view="true"] section{
   // el navegador corrige, vuelve). Saltamos directo, ya con el layout nuevo.
   function _nenekoIrA(el){
     if(!el) return;
-    const navH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 72;
+    // Se mide la barra en vez de leer --nav-h: desde que la barra flota, lo
+    // que tapa es la píldora más el aire de arriba (--nav-total), y ése es un
+    // calc(), que parseInt no sabe leer — devolvería NaN y caería al 72 de
+    // respaldo sin que nadie se enterara. El elemento siempre dice la verdad.
+    const barra = document.querySelector('.navbar');
+    const navH = barra ? barra.getBoundingClientRect().bottom : 84;
     const y = Math.max(0, el.getBoundingClientRect().top + window.scrollY - navH);
     // 'instant' pisa el scroll-behavior:smooth del CSS, que es para los enlaces
     // del menú. Acá no queremos animación: el layout acaba de cambiar de alto.
@@ -4147,26 +4058,6 @@ body[data-category-view="true"] section{
   // ============================================================
   const navbar = document.querySelector('.navbar');
 
-  // ------------------------------------------------------------
-  // Color de las barras del navegador en el teléfono
-  // ------------------------------------------------------------
-  // Safari en iOS pinta sus barras con el theme-color de la página. Antes esto
-  // seguía a la sección que tocaba el borde de abajo de la pantalla, porque
-  // arriba había una barra clara y abajo un footer oscuro y ningún valor fijo
-  // servía para los dos. Ahora la barra es navy y el footer también, así que
-  // alcanza con un color por tema: el mismo --surface-inv de cada paleta.
-  // Un test verifica que estos dos valores no se despeguen de los tokens.
-  const metaTema = document.querySelector('meta[name="theme-color"]');
-  const BARRA = { light: '#243C54', dark: '#16283A' };   // = --surface-inv
-
-  function actualizarColorDeBarra(){
-    if(!metaTema) return;
-    const color = BARRA[temaActivo()] || BARRA.light;
-    // Escribir el mismo valor una y otra vez hace parpadear la barra en iOS.
-    if(metaTema.getAttribute('content') !== color){
-      metaTema.setAttribute('content', color);
-    }
-  }
 
   let scrollPendiente = false;
   window.addEventListener('scroll', () => {
@@ -4182,7 +4073,6 @@ body[data-category-view="true"] section{
     });
   }, { passive: true });
 
-  actualizarColorDeBarra();
 
   // ============================================================
   // BARRA FIJA DE WHATSAPP

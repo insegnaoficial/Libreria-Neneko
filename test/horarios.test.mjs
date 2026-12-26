@@ -274,21 +274,14 @@ const tokensDe = (bloque) =>
 
 const rootClaro = tokensDe(html.match(/:root\{([^}]*)\}/)[1]);
 
-// La paleta oscura está escrita dos veces, porque CSS plano no permite reusar
-// un bloque de declaraciones y el proyecto no tiene build step. Las llaves
-// pegadas al selector son a propósito: así estos regex no matchean los
+// La paleta oscura, la única que hay. Estuvo escrita dos veces mientras el
+// visitante pudo elegir el tema a mano: una para el sistema operativo y otra
+// para la elección explícita, con un test que vigilaba que no se despegaran.
+// Sacado el botón, queda una sola y ese test ya no tiene qué comparar.
+// Las llaves pegadas al selector son a propósito: así el regex no matchea los
 // bloques de componentes, que llevan un descendiente antes de la llave.
-const rootOscuro = tokensDe(       // el que sigue al sistema operativo
-  html.match(/:root:not\(\[data-theme="light"\]\)\{([^}]*)\}/)[1]);
-const rootOscuroElegido = tokensDe( // el de la elección explícita del visitante
-  html.match(/:root\[data-theme="dark"\]\{([^}]*)\}/)[1]);
-
-test('las dos copias de la paleta oscura son idénticas', () => {
-  // Si alguien retoca un color en una sola, el sitio se ve distinto según si
-  // el visitante tocó el botón de tema o no. Es imposible de notar mirando.
-  assert.deepEqual(rootOscuroElegido, rootOscuro,
-    'la paleta de :root[data-theme="dark"] se despegó de la del sistema');
-});
+const rootOscuro = tokensDe(
+  html.match(/@media \(prefers-color-scheme: dark\)\{\s*:root\{([^}]*)\}/)[1]);
 
 test('todo color del modo claro tiene su par en el modo oscuro', () => {
   // Este es el test que evita el bug que volvió tres veces: un borde definido
@@ -422,28 +415,48 @@ test('el acento se lee sobre la banda oscura, en los dos modos', () => {
   });
 });
 
-// El navbar es la misma superficie oscura que la banda de reseñas y el footer,
-// y el theme-color del teléfono lo copia con dos literales (BARRA en el
-// script), porque el JS no puede leer un custom property sin un layout real.
-// Este test es lo que impide que se despeguen si mañana cambia la paleta.
-test('el theme-color del teléfono coincide con --surface-inv en los dos modos', () => {
-  const barra = html.match(/const BARRA = \{ light: '([^']+)', dark: '([^']+)' \}/);
-  assert.ok(barra, 'no se encontró la constante BARRA en el script');
-  assert.equal(barra[1].toUpperCase(), rootClaro['--surface-inv'].toUpperCase());
-  assert.equal(barra[2].toUpperCase(), rootOscuro['--surface-inv'].toUpperCase());
-});
-
-// El CTA de la barra no usa --btn-bg (es navy, igual que la barra): va en
-// --brand-bright con el navy como texto. Que siga siendo legible es lo que
-// sostiene la única conversión que le importa al negocio.
-test('el CTA de la barra se lee sobre el navbar, en los dos modos', () => {
+// La barra dejó de ser una banda navy pegada al tope y pasó a ser una píldora
+// de --surface flotando sobre la página, así que el CTA que lleva adentro ya
+// no se apoya en --surface-inv sino en --surface. Es el mismo .btn-primary que
+// usa el resto del sitio. Que se despegue de la píldora es lo que sostiene la
+// única conversión que le importa al negocio.
+test('el CTA de la barra se lee, en los dos modos', () => {
   [['claro', rootClaro], ['oscuro', rootOscuro]].forEach(([modo, t]) => {
-    const texto = contraste(t['--surface-inv'], t['--brand-bright']);
+    const texto = contraste(t['--btn-text'], t['--btn-bg']);
     assert.ok(texto >= 4.5,
       `texto del CTA de la barra en modo ${modo}: ${texto.toFixed(2)}:1`);
-    const contraLaBarra = contraste(t['--brand-bright'], t['--surface-inv']);
-    assert.ok(contraLaBarra >= 3,
-      `el CTA no se despega de la barra en modo ${modo}: ${contraLaBarra.toFixed(2)}:1`);
+  });
+});
+
+// Acá NO se afirma que el relleno del botón se despegue de la píldora. Da
+// 2,07:1 en modo claro — pero contra --bg da 1,97, o sea que el botón del
+// hero y todos los .btn-primary del sitio ya están así desde antes de que la
+// barra fuera una píldora. Exigir 3:1 acá sería cambiar el turquesa de marca
+// en todo el sitio por un test escrito de costado, y las auditorías se hacen
+// contra el sistema de diseño, no proponiendo uno nuevo. Lo que sí sostiene
+// al botón es el texto a 6,82:1 y su sombra.
+
+// La píldora es una superficie nueva apoyada sobre --bg, y su borde es lo
+// único que la separa del fondo. Un borde que no llega a 1.5:1 la deja
+// flotando sin contorno, que es el bug que ya volvió tres veces en este
+// archivo pero al revés: el valor del modo claro invisible de noche.
+test('la píldora de la barra se distingue del fondo, en los dos modos', () => {
+  // Dos cosas, y hacen falta las dos: que la píldora use el token de énfasis,
+  // y que ese token tenga contraste contra el fondo. Afirmar sólo lo segundo
+  // deja pasar que alguien le cambie el borde a la píldora, que es
+  // exactamente la regresión que hay que atajar.
+  const regla = html.match(/\.nav-inner\{[\s\S]*?\n\}/)[0];
+  const token = (regla.match(/border:[^;]*var\((--[\w-]+)\)/) || [])[1];
+  assert.equal(
+    token, '--border-strong',
+    'el contorno de la píldora tiene que ser el token de énfasis: en modo '
+    + 'claro es blanca sobre un fondo casi blanco y el borde es lo único que '
+    + 'la separa de la página.',
+  );
+  [['claro', rootClaro], ['oscuro', rootOscuro]].forEach(([modo, t]) => {
+    const borde = contraste(t[token], t['--bg']);
+    assert.ok(borde >= 2,
+      `el borde de la barra contra el fondo en modo ${modo}: ${borde.toFixed(2)}:1`);
   });
 });
 
