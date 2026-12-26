@@ -783,12 +783,20 @@ section{ padding-block:var(--s8); }
 .faq-summary:hover{ color:var(--brand); }
 .faq-summary:focus-visible{ outline:2.5px solid var(--brand); outline-offset:3px; border-radius:2px; }
 
-/* Chevron con rotación */
+/* Chevron con rotación.
+   Era el carácter ▼, un triángulo relleno: en una página donde todo el
+   resto de los íconos son SVG de línea, parecía un <details> sin
+   estilar. El blog ya abría con este mismo chevron, así que había dos
+   acordeones con dos iconografías distintas. Ahora es uno solo. */
 .faq-chevron{
-  display:inline-block;
+  display:inline-flex; align-items:center;
   transition:transform .25s cubic-bezier(0.4, 0, 0.2, 1);
   flex-shrink:0;
+  color:var(--text-2);
 }
+.faq-chevron svg{ width:20px; height:20px; display:block; }
+.faq-summary:hover .faq-chevron{ color:var(--brand); }
+.faq-details[open] .faq-chevron{ color:var(--brand); }
 .faq-details[open] .faq-chevron{ transform:rotate(180deg); }
 
 /* Contenido expandible */
@@ -852,10 +860,15 @@ section{ padding-block:var(--s8); }
 
 
 /* Blog en fondo oscuro: texto claro */
+/* El borde va en el fuerte y no en el suave: el relleno de la tarjeta
+   contra la banda da 1,24:1 en claro y 1,28:1 en oscuro, o sea que el
+   escalón de superficie prácticamente no se ve y las notas se leían
+   como manchas. Quien dibuja el canto es el borde, así que es el que
+   tiene que llegar. */
 #blog .blog-card{
-  background:var(--surface-inv-3); border-color:var(--border-inv);
+  background:var(--surface-inv-3); border-color:var(--border-inv-strong);
 }
-#blog .blog-card:hover{ border-color:var(--border-inv-strong); }
+#blog .blog-card:hover{ border-color:var(--text-inv-2); }
 #blog .section-head .eyebrow{ color:var(--text-inv-2); }
 #blog .section-head h2{ color:var(--text-inv); }
 #blog .section-head p{ color:var(--text-inv-2); }
@@ -3056,7 +3069,7 @@ body[data-category-view="true"] section{
         <details class="faq-item faq-details" open>
           <summary class="faq-summary">
             <span>¿Dónde queda exactamente?</span>
-            <span class="faq-chevron" aria-hidden="true">▼</span>
+            <span class="faq-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
           </summary>
           <p class="faq-content">
             Peña 3102, esquina Billinghurst, a metros de Coronel Díaz, en Recoleta. Estamos muy cerca de la estación
@@ -3068,7 +3081,7 @@ body[data-category-view="true"] section{
         <details class="faq-item faq-details">
           <summary class="faq-summary">
             <span>¿Cuáles son los horarios?</span>
-            <span class="faq-chevron" aria-hidden="true">▼</span>
+            <span class="faq-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
           </summary>
           <p class="faq-content">
             <strong>Lunes a viernes:</strong> 11:30 a 20:30<br>
@@ -3080,7 +3093,7 @@ body[data-category-view="true"] section{
         <details class="faq-item faq-details">
           <summary class="faq-summary">
             <span>¿Cómo hago para pedir?</span>
-            <span class="faq-chevron" aria-hidden="true">▼</span>
+            <span class="faq-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
           </summary>
           <p class="faq-content">
             Lo más fácil es escribir por WhatsApp al <strong>+54 9 11 6169-1209</strong>. Nos decís qué necesitás,
@@ -3092,7 +3105,7 @@ body[data-category-view="true"] section{
         <details class="faq-item faq-details">
           <summary class="faq-summary">
             <span>¿Hacen fotocopias e impresiones?</span>
-            <span class="faq-chevron" aria-hidden="true">▼</span>
+            <span class="faq-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
           </summary>
           <p class="faq-content">
             Sí, hacemos fotocopias en blanco y negro, impresiones digitales a color, encuadernación con espiral,
@@ -3103,7 +3116,7 @@ body[data-category-view="true"] section{
         <details class="faq-item faq-details">
           <summary class="faq-summary">
             <span>¿Qué marcas tienen de útiles?</span>
-            <span class="faq-chevron" aria-hidden="true">▼</span>
+            <span class="faq-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
           </summary>
           <p class="faq-content">
             Trabajamos con marcas confiables y asequibles: cuadernos de <strong>Éxito, Rivadavia</strong> y marcas locales;
@@ -3116,8 +3129,8 @@ body[data-category-view="true"] section{
 
         <details class="faq-item faq-details">
           <summary class="faq-summary">
-            <span>¿Hay algo que no encontras?</span>
-            <span class="faq-chevron" aria-hidden="true">▼</span>
+            <span>¿Hay algo que no encontrás?</span>
+            <span class="faq-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
           </summary>
           <p class="faq-content">
             No hay problema. Escribí por WhatsApp lo que necesitás y te decimos al toque si lo tenemos o
@@ -3176,7 +3189,7 @@ body[data-category-view="true"] section{
               <span>4 min de lectura</span>
             </div>
             <h3 class="blog-title">
-              Técnicas de apuntes efectivas: escribe menos, aprende más
+              Técnicas de apuntes efectivas: escribí menos, aprendé más
             </h3>
             <p class="blog-excerpt">
               Muchos estudiantes creen que tomar apuntes significa copiar palabra por palabra. Pero la realidad es que escribir todo te hace perder el hilo de la clase. Te enseñamos a filtrar lo importante, usar abreviaturas y crear un sistema que realmente te ayude a estudiar después.

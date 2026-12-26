@@ -651,3 +651,40 @@ test('la prosa larga no se centra en el celular', () => {
     }
   }
 });
+
+test('los dos acordeones de la página abren con el mismo ícono', () => {
+  // El FAQ abría con el carácter ▼, un triángulo relleno, y el blog con
+  // un chevron SVG: dos acordeones con dos iconografías, en una página
+  // donde todos los demás íconos son SVG de línea. El triángulo parecía
+  // un <details> al que se le olvidó el estilo.
+  // Sin comentarios de ningún tipo: el comentario que explica este
+  // arreglo nombra el triángulo que sacamos, y el test se disparaba
+  // solo con su propia documentación.
+  const sinComentarios = html
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!/[▼▲▸▾]/.test(sinComentarios),
+    'volvió un triángulo de texto como flecha: el resto de la página usa SVG de línea');
+  const chevronFaq = (html.match(/<span class="faq-chevron"[^>]*>([\s\S]*?)<\/span>/) || ['', ''])[1];
+  assert.ok(chevronFaq, 'no encontré el chevron del FAQ');
+  assert.match(chevronFaq, /<svg/, 'el chevron del FAQ dejó de ser un SVG');
+  // Y el mismo trazo que el del blog, que se arma desde el script.
+  const trazo = /polyline points="6 9 12 15 18 9"/;
+  assert.match(chevronFaq, trazo, 'el chevron del FAQ no es el mismo que el del blog');
+  // En `html` y no en `js`: `js` es sólo el primer bloque <script>, y
+  // el chevron del blog se arma en otro, más abajo del archivo.
+  const flechaBlog = (html.match(/const flecha = '([^']*)'/) || ['', ''])[1];
+  assert.ok(flechaBlog, 'no encontré el chevron que el script le pone al blog');
+  assert.match(flechaBlog, trazo, 'cambió el chevron del blog y el del FAQ quedó desparejo');
+});
+
+test('las tarjetas del blog se despegan de su banda', () => {
+  // El relleno contra la banda da 1,24:1 en claro y 1,28:1 en oscuro:
+  // el escalón de superficie casi no se ve, así que el canto lo tiene
+  // que dibujar el borde. Con --border-inv llegaba a 1,36; con el
+  // fuerte, a 3,81 y 3,94.
+  const regla = (cssPelado.match(/#blog \.blog-card\{[^}]*\}/) || [''])[0];
+  assert.ok(regla, 'no encontré la regla de las tarjetas del blog');
+  assert.match(regla, /border-color:var\(--border-inv-strong\)/,
+    'las tarjetas del blog volvieron al borde suave y se leen como manchas');
+});
