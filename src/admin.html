@@ -278,8 +278,14 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 
 /* Link para ver la página publicada. Área de tap de 44px aunque el
    texto sea chico. */
+/* Alineado a la izquierda y no centrado: quedaba solo en el medio,
+   entre el botón de agregar y los filtros, que están los dos a la
+   izquierda. Centrado no pertenecía a ninguno de los dos y se leía
+   como un sobrante. Con flex-start entra en la misma columna que todo
+   lo demás y se lee como lo que es, un enlace de servicio. */
 .ver-pagina{
-  display:flex; align-items:center; justify-content:center; gap:var(--s2);
+  display:flex; align-items:center; justify-content:flex-start; gap:var(--s2);
+  width:fit-content;
   min-height:44px; margin:calc(var(--s3) * -1) 0 var(--s5);
   color:var(--brand); text-decoration:none;
   font-size:.9375rem; font-weight:500;

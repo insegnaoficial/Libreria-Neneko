@@ -1434,6 +1434,10 @@ section{ padding-block:var(--s8); }
     font-family:'IBM Plex Mono', monospace;
     font-size:.8125rem; letter-spacing:.06em; line-height:1.5;
     color:var(--text-2); text-align:center;
+    /* Cortaba dejando "Plastificado" solo en su renglón. Con balance el
+       navegador reparte los cuatro servicios entre las dos líneas en vez
+       de llenar la primera y tirar el resto abajo. */
+    text-wrap:balance;
   }
   /* Una sola acción con caja; la secundaria pasa a enlace. */
   .hero-ctas{ flex-direction:column; align-items:stretch; gap:var(--s3); margin-bottom:var(--s6); }
@@ -2688,7 +2692,10 @@ body[data-category-view="true"] section{
         <div class="hero-text-container">
           <h1 class="hero-title">Los esperamos en<br>nuestro local</h1>
           <p class="hero-subtitle">Fotocopias, anillados y los útiles de siempre: <strong>pedís por WhatsApp</strong> y retirás en el momento.</p>
-          <p class="hero-servicios">Fotocopias · Anillados · Útiles · Plastificado</p>
+          <!-- Los espacios duros atan cada "·" a la palabra de antes, así el
+               corte de línea cae siempre después del separador y nunca deja
+               un renglón que empieza con un punto suelto. -->
+          <p class="hero-servicios">Fotocopias&nbsp;· Anillados&nbsp;· Útiles&nbsp;· Plastificado</p>
         </div>
 
         <div class="hero-ctas">
@@ -2808,7 +2815,7 @@ body[data-category-view="true"] section{
             <span class="review-fecha">Hace 2 años</span>
           </div>
           <p>Voy siempre, tienen buenos precios, la atención es muy buena, siempre sonrientes y con buena onda. Imprimen, fotocopian, anillan, y plastifican!</p>
-          <cite>Florencia Fernández Madero · reseña en Google</cite>
+          <cite>Florencia Fernández Madero</cite>
         </blockquote>
         <blockquote class="review">
           <div class="review-head">
@@ -2816,7 +2823,7 @@ body[data-category-view="true"] section{
             <span class="review-fecha">Hace 5 años</span>
           </div>
           <p>Muy buena atención!!! Atención personalizada, variedad en productos y en precios. Son muy atentas a la hora de atender y siempre con una sonrisa. El mejor comercio del barrio!!!</p>
-          <cite>María Eugenia Estarli · reseña en Google</cite>
+          <cite>María Eugenia Estarli</cite>
         </blockquote>
         <blockquote class="review">
           <div class="review-head">
@@ -2824,7 +2831,7 @@ body[data-category-view="true"] section{
             <span class="review-fecha">Hace un año</span>
           </div>
           <p>Excelente atención. Variedad de productos. Muy buenas impresiones y mucha cordialidad y eficiencia. A gusto. Clima agradable. Muy solícitos y amables.</p>
-          <cite>N. Susana Amuchástegui · reseña en Google</cite>
+          <cite>N. Susana Amuchástegui</cite>
         </blockquote>
       </div>
     </div>
