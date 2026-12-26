@@ -21,7 +21,7 @@
 | **Los filtros contaban toda la sección**: parada en un grupo de 4 productos las chapas decían 8 | Cuentan el grupo donde estás. Se acota antes de filtrar y no con `porCategoria`, que ya aplica el filtro: contar sobre lo filtrado haría que "Todos" mostrara lo que deja pasar el chip activo |
 | El precio sobre una fila resaltada daba **4,41:1**, abajo de AA por nueve centésimas, porque el resalte usaba `--surface-2` | El resalte es un lavado del color del texto sobre la superficie. El precio pasa a 5,0 resaltado y sigue en 5,23 en reposo. Y `--surface-2` recupera su significado de "bloque hundido" en vez de gastarse en un estado pasajero |
 
-**8 tests nuevos**, cada uno verificado reintroduciendo su bug. 263 pasando. Contraste: cero
+**8 tests nuevos y uno reforzado**, cada uno verificado reintroduciendo su bug. 263 pasando. Contraste: cero
 por debajo de AA en las nueve pantallas del panel y los dos modos, y en el sitio público. Sin
 desborde horizontal de 320 a 1440 recorriendo todas las pantallas.
 
@@ -46,6 +46,39 @@ Y un agujero en cómo yo verificaba: **mi barrido de contraste leía el alpha de
 pero ignoraba el `opacity` del elemento**, así que medía a fuerza completa un texto que en
 pantalla estaba mucho más flojo. Corregido, y ahora recorre las nueve pantallas en los dos
 modos en vez de quedarse en la primera: 18 combinaciones, cero por debajo de AA.
+
+### El tutorial y la pantalla de Ayuda
+
+Punto ciego mío: **en cada prueba automática puse la marca `neneko-tutorial-visto` para
+saltearlo**, así que nunca lo había mirado — y es lo primero que ve la dueña. El botón de
+Ayuda, además, no abre una pantalla aparte: **vuelve a abrir el mismo tutorial.**
+
+Lo único que había para arreglar: **el último paso ofrecía "Cerrar" y "Listo"**, uno al lado
+del otro. Los dos llaman al mismo cierre (`siguiente` en el último paso se pasa de
+`PASOS.length` y cae en `cerrarTutorial`). Dos salidas con palabras distintas y ninguna pista
+de en qué se diferencian, en la última pantalla de algo hecho para quien recién aprende el
+panel. "Salir" es para abandonar por la mitad; en el último paso no hay nada que abandonar,
+así que ahora no va.
+
+Eso rompió un test que ya existía —"se puede salir del tutorial en cualquier paso"— y estuvo
+bien que lo rompiera: afirmaba el mecanismo (que el botón `salir` estuviera siempre) en vez
+del invariante que al autor le importaba, que es *"es un tutorial, no una trampa"*. Reescrito
+para afirmar la salida y no el botón, quedó **más fuerte**: ahora cacha la doble salida, la
+trampa original, y que "Listo" deje de cerrar.
+
+Todo lo demás del tutorial resultó estar bien resuelto:
+
+- **Arranca solo la primera vez** y sólo si hay productos cargados.
+- **El foco nunca queda tapado por la tarjeta**, en los nueve pasos, ni en celular ni en
+  escritorio, donde la tarjeta además queda siempre entera en pantalla.
+- **Los pasos que piden tocar algo no muestran "Siguiente"**: avanzan con el toque de verdad.
+- **Contraste dentro de la tarjeta**: de 5,07:1 a 12,63:1 en claro y de 5,2 a 13,94 en
+  oscuro. El fondo apagado detrás del velo es intencional y WCAG no lo exige.
+- **Se puede abrir desde Resumen, desde adentro de un grupo, desde el catálogo y desde la
+  pantalla de precios**, y siempre arranca del paso 1 sin romperse.
+- Con la ficha de un producto abierta el botón de Ayuda queda tapado por la hoja modal
+  (z-index 40). Es lo correcto: se cierra la ficha y el botón vuelve.
+- El texto final dice "tocá Ayuda arriba a la derecha", y ahí está el botón.
 
 ### Lo que se miró y está bien
 

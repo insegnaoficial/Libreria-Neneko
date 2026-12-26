@@ -2872,7 +2872,15 @@ img.mini{ display:block; }
       <p>${esc(p.texto)}</p>
       ${p.probalo ? `<span class="tute-probalo">👆 ${esc(p.probalo)}</span>` : ''}
       <div class="tute-pie">
-        <button class="texto-btn" data-tute="salir">${ultimo ? 'Cerrar' : 'Salir'}</button>
+        ${/* "Salir" es para abandonar el recorrido por la mitad. En el
+             último paso no hay nada que abandonar, así que no va: estaba
+             saliendo como "Cerrar" al lado de "Listo", dos botones con
+             palabras distintas que llamaban al mismo cierre (`siguiente`
+             en el último paso se pasa de PASOS.length y termina en
+             cerrarTutorial). Dos salidas y ninguna pista de en qué se
+             diferencian es justo lo que no le podés poner adelante a
+             alguien que recién aprende el panel. */ ''}
+        ${ultimo ? '' : '<button class="texto-btn" data-tute="salir">Salir</button>'}
         <span class="crecer"></span>
         ${i > 0 ? '<button class="texto-btn" data-tute="atras">Atrás</button>' : ''}
         ${p.tocable ? '' :

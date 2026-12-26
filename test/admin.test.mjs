@@ -211,10 +211,34 @@ test('el tutorial tiene pasos y todos dicen algo', () => {
 test('se puede salir del tutorial en cualquier paso', () => {
   // Es un tutorial, no una trampa. Si en algún paso no hubiera salida,
   // quedaría encerrada sin saber qué hacer.
+  //
+  // Lo que se afirma es la salida, no un botón en particular. Antes se
+  // exigía que `salir` estuviera siempre y sin condición, y eso obligaba
+  // a que el último paso mostrara "Cerrar" al lado de "Listo": dos
+  // palabras distintas para el mismo cierre, porque `siguiente` en el
+  // último paso se pasa de PASOS.length y cae en cerrarTutorial(). Dos
+  // salidas que no se distinguen son su propia trampa.
+  //
+  // Así que: en los pasos del medio sale con "Salir"; en el último, con
+  // "Listo". Lo que no puede pasar nunca es que no haya ninguna.
   const tarjeta = html.match(/tute\.tarjeta\.innerHTML = `[\s\S]*?`;/)[0];
+
   assert.match(tarjeta, /data-tute="salir"/, 'la tarjeta no ofrece salir');
-  assert.ok(!/\$\{[^}]*\?[^}]*data-tute="salir"/.test(tarjeta),
-    'el botón de salir está detrás de una condición: tiene que estar siempre');
+  assert.ok(
+    /ultimo \? '' : '<button[^']*data-tute="salir"/.test(tarjeta),
+    'el botón de salir sólo puede faltar en el último paso, y sólo porque '
+    + 'ahí cierra "Listo". Si lo condicionás por otra cosa, hay pasos sin salida.',
+  );
+
+  // Y el último cierra de verdad: "Listo" es `siguiente`, que se pasa del
+  // último índice, e irAPaso cierra cuando se pasa.
+  assert.match(tarjeta, /ultimo \? 'Listo' : 'Siguiente'/,
+    'el último paso no ofrece "Listo"');
+  assert.match(
+    html, /if \(i < 0 \|\| i >= PASOS\.length\) return cerrarTutorial\(\)/,
+    'pasarse del último paso tiene que cerrar el tutorial: si no, "Listo" '
+    + 'no cierra nada y el último paso queda sin salida.',
+  );
 });
 
 test('los pasos que piden tocar algo no muestran "Siguiente"', () => {
@@ -1158,3 +1182,4 @@ test('los nombres de la pantalla de precios no se cortan', () => {
     + 'largo no estire la fila sin control.',
   );
 });
+
