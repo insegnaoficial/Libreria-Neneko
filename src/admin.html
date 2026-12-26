@@ -2762,8 +2762,13 @@ img.mini{ display:block; }
   const PASOS = [
     {
       titulo: '¿Arrancamos?',
+      // No lo llamamos "el botón Ayuda": en un celular angosto ese botón
+      // muestra sólo el signo de pregunta, sin la palabra, que aparece
+      // recién a partir de 430 px de ancho. Mandarla a buscar algo que
+      // dice "Ayuda" cuando en su pantalla hay un "?" es lo que frena a
+      // alguien que recién empieza. El signo está en los dos casos.
       texto: 'Te muestro en un minuto cómo cargar y cambiar los productos de tu página. ' +
-             'Podés salir cuando quieras y volver desde el botón Ayuda.',
+             'Podés salir cuando quieras y volver desde el signo de pregunta de arriba.',
     },
     {
       sel: '#segmentos',
@@ -2820,8 +2825,8 @@ img.mini{ display:block; }
     },
     {
       titulo: '¡Listo!',
-      texto: 'Eso es todo. Si alguna vez no te acordás de algo, tocá Ayuda arriba a la ' +
-             'derecha y volvemos a pasar por acá.',
+      texto: 'Eso es todo. Si alguna vez no te acordás de algo, tocá el signo de ' +
+             'pregunta arriba a la derecha y volvemos a pasar por acá.',
     },
   ];
 

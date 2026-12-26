@@ -1291,3 +1291,22 @@ test('"Ver mi página" no ocupa lugar adentro de un grupo', () => {
     'tiene que estar en el bloque de navegación, antes de que dibujar() '
     + 'se vaya por cualquiera de sus ramas.');
 });
+
+test('el tutorial no manda a buscar una palabra que en el celular no está', () => {
+  // El botón de ayuda muestra la palabra "Ayuda" recién desde 430 px de
+  // ancho; en un celular de 320 o 390 es sólo el signo de pregunta. El
+  // tutorial decía "tocá Ayuda arriba a la derecha", así que la mandaba a
+  // buscar un rótulo que en su pantalla no existe. El panel está hecho
+  // para alguien que sigue las instrucciones al pie de la letra: si dice
+  // Ayuda y ve un "?", se frena.
+  const medias = css.match(/@media[^{]*max-width:\s*(\d+)px[^{]*\{[\s\S]*?\n\}/g) || [];
+  const ocultan = medias.filter((m) => /\.ayuda-txt\{[^}]*display:\s*none/.test(m));
+  assert.ok(ocultan.length, 'ya no se esconde .ayuda-txt: revisá si el texto del tutorial puede volver a nombrarla');
+
+  const pasos = script.slice(script.indexOf('const PASOS'), script.indexOf('const tute ='));
+  assert.ok(!/\bAyuda\b/.test(pasos),
+    'el tutorial vuelve a nombrar "Ayuda": en un celular angosto ese botón '
+    + 'es sólo un signo de pregunta.');
+  assert.match(pasos, /signo de pregunta/,
+    'el tutorial tiene que nombrar el botón por lo que se ve, el signo de pregunta.');
+});
