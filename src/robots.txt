@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://insegnaoficial.github.io/Libreria-Neneko/sitemap.xml
+Sitemap: https://neneko-2qu.pages.dev/sitemap.xml

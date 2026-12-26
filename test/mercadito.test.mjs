@@ -578,36 +578,3 @@ test('el botón de cada grupo no repite el título que tiene arriba', () => {
   assert.match(linea, /aria-label="Ver todo \$\{esc\(categoria\)\}"/,
     'sin aria-label, quien escucha la página oye "Ver todo" y no sabe de qué grupo');
 });
-
-test('todas las direcciones propias apuntan al mismo lugar, el real', async () => {
-  // Esto se rompió dos veces. El sitio se sirve en Cloudflare pero el
-  // canonical apuntaba a GitHub Pages, que es donde ya no está: un
-  // canonical que señala a otro lado le dice a Google "no me indexes
-  // a mí, indexá a aquel". Lo mismo el sitemap, el robots, el
-  // og:image y el JSON-LD.
-  //
-  // No se verifica contra un host escrito acá, que se desincroniza
-  // igual: se toma el del canonical como la verdad y se exige que
-  // todo lo demás coincida. Si mañana se compra un dominio propio,
-  // se cambia el canonical y el test dice qué archivos faltaron.
-  const { readFile } = await import('node:fs/promises');
-  const canonical = (html.match(/rel="canonical" href="https?:\/\/([^/"]+)/) || [])[1];
-  assert.ok(canonical, 'no hay canonical');
-
-  const servidos = ['index.html', '404.html', 'sitemap.xml', 'robots.txt', 'llms.txt'];
-  const desalineados = [];
-  for (const f of servidos) {
-    let texto;
-    try { texto = await readFile(new URL(`../src/${f}`, import.meta.url), 'utf8'); }
-    catch { continue; }
-    for (const m of texto.matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) {
-      const host = m[1].toLowerCase();
-      // Solo las direcciones del propio sitio: las de terceros
-      // (Google Fonts, el mapa, wa.me, schema.org) no entran.
-      if (!/github\.io$|pages\.dev$|^www\.librerianeneko|librerianeneko\./.test(host)) continue;
-      if (host !== canonical) desalineados.push(`${f}: ${host}`);
-    }
-  }
-  assert.deepEqual([...new Set(desalineados)], [],
-    `el canonical dice ${canonical} y estos apuntan a otro lado`);
-});

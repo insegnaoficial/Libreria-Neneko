@@ -45,7 +45,7 @@ Neneko es una librería independiente ubicada en Peña 3102, Recoleta, Buenos Ai
 - ¿Envíos? → Consultá por WhatsApp según la zona
 
 ## Enlaces Importantes
-- Sitio web: https://insegnaoficial.github.io/Libreria-Neneko/
+- Sitio web: https://neneko-2qu.pages.dev/
 - WhatsApp: https://wa.me/5491161691209
 - Google Maps: https://www.google.com/maps/place/Neneko
-- Política de Privacidad: https://insegnaoficial.github.io/Libreria-Neneko/privacy.html
+- Política de Privacidad: https://neneko-2qu.pages.dev/privacy.html

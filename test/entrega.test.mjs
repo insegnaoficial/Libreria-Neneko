@@ -63,10 +63,32 @@ test('no hay identificadores de Cloudflare commiteados', () => {
 });
 
 test('no hay direcciones de una cuenta de Cloudflare, solo marcadores', () => {
+  // Una excepción, estrecha y a propósito: la dirección pública del
+  // sitio, la que declara el canonical. El sitio TIENE que decirle a
+  // Google dónde vive, y un canonical que apunta a otro lado le dice
+  // que indexe aquel y no este. Mientras no haya dominio propio, esa
+  // dirección es la de Cloudflare y no hay forma de que no esté.
+  //
+  // Es temporal. Cuando se compre el dominio se corre
+  // "node tools/cambiar-dominio.mjs https://eldominio/" y la
+  // excepción se apaga sola, porque el canonical deja de ser un
+  // .pages.dev.
+  //
+  // Lo que esto NO permite: cualquier OTRO host de esos dominios, ni
+  // el de Access, ni los workers. El riesgo que el test cuida —que la
+  // entrega arrastre la cuenta del demo y alguien escriba en la base
+  // equivocada— sigue cubierto, porque eso viaja en los ids y en el
+  // AUD, que siguen prohibidos por los otros dos tests.
+  const indice = leer(join(raiz, 'src/index.html'));
+  const publico = (indice.match(/rel="canonical" href="https?:\/\/([^/"]+)/) || [])[1] || '';
+  const permitido = publico.replace(/\.(pages\.dev|workers\.dev)$/, '');
+
   const reales = [];
   for (const p of rutas) {
     for (const m of leer(p).matchAll(/([A-Za-z0-9_-]+)\.(pages\.dev|cloudflareaccess\.com|workers\.dev)/g)) {
-      if (!MARCADORES.has(m[1])) reales.push(`${relative(raiz, p)}: ${m[0]}`);
+      if (MARCADORES.has(m[1])) continue;
+      if (permitido && m[0] === publico) continue;
+      reales.push(`${relative(raiz, p)}: ${m[0]}`);
     }
   }
   assert.deepEqual(reales, [],

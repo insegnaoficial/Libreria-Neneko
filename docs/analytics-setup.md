@@ -21,7 +21,7 @@ Medir cuántos visitantes llegan a la página y cuántos cliquean "Pedir por Wha
 ### 2. Crear stream web
 - Haz clic en **"Crear stream"**
 - Plataforma: **Web**
-- URL del sitio: `https://insegnaoficial.github.io/Libreria-Neneko/`
+- URL del sitio: `https://neneko-2qu.pages.dev/`
 - Nombre del stream: "Neneko Web"
 
 ### 3. Copiar el Measurement ID

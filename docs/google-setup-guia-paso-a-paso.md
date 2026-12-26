@@ -20,7 +20,7 @@ En el formulario, completá:
 - **Dirección completa:** Peña 3102, Ciudad Autónoma de Buenos Aires, CABA
 - **Teléfono:** +54 9 11 6169-1209
 - **Dirección:** Peña 3102, esquina Billinghurst (a metros de Coronel Díaz)
-- **Sitio web:** https://insegnaoficial.github.io/Libreria-Neneko/
+- **Sitio web:** https://neneko-2qu.pages.dev/
 
 **⚠️ CRÍTICO:** Los datos tienen que coincidir exactamente con:
 - El sitio web (src/index.html)
@@ -70,7 +70,7 @@ Hasta que no verifique, el perfil es "no verificado" y los datos no sirven para 
 ### Paso 2.1: Entrar a Search Console
 1. Abrí [search.google.com/search-console](https://search.google.com/search-console)
 2. Clickeá **"Agregar propiedad"**
-3. Pegá la URL del sitio: `https://insegnaoficial.github.io/Libreria-Neneko/`
+3. Pegá la URL del sitio: `https://neneko-2qu.pages.dev/`
 
 ### Paso 2.2: Verificar la propiedad
 Google ofrece varias formas de verificar. La más fácil es:
@@ -113,7 +113,7 @@ Cada mes, abrí Search Console y mirá:
 ### Paso 3.2: Crear una vista
 Se llama "Stream" en la versión nueva. Poné:
 - **Nombre del stream:** "Sitio web"
-- **URL:** `https://insegnaoficial.github.io/Libreria-Neneko/`
+- **URL:** `https://neneko-2qu.pages.dev/`
 - **Industria:** Retail (o "Otros")
 
 ### Paso 3.3: Instalar el código
