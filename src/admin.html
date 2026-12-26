@@ -169,7 +169,10 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 .nav .equilibrio{ width:52px; flex-shrink:0; }
 
 /* --- Título grande --- */
-.titulo-grande{ padding-top:var(--s5); padding-bottom:var(--s4); }
+/* El aire de arriba es --s4 y no --s5: encima del título ya vienen la
+   miga y, antes, las solapas, cada una con su propio margen. Sumadas
+   daban 209 px de "dónde estoy" antes de la primera acción. */
+.titulo-grande{ padding-top:var(--s4); padding-bottom:var(--s3); }
 .titulo-grande h1{
   font-size:2.125rem; font-weight:700; line-height:1.08;
   letter-spacing:-.022em;
@@ -179,7 +182,7 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 /* --- Acción principal --- */
 .accion-principal{
   display:flex; align-items:center; justify-content:center; gap:var(--s2);
-  width:100%; min-height:52px; margin-bottom:var(--s5);
+  width:100%; min-height:52px; margin-bottom:var(--s4);
   background:var(--btn-bg); color:var(--btn-text);
   border:none; border-radius:var(--r-md);
   font:inherit; font-size:1.0625rem; font-weight:600; cursor:pointer;
@@ -236,7 +239,7 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 }
 
 /* --- Buscador --- */
-.buscador{ position:relative; margin-bottom:var(--s5); }
+.buscador{ position:relative; margin-bottom:var(--s4); }
 .buscador svg{
   position:absolute; left:var(--s3); top:50%; transform:translateY(-50%);
   width:18px; height:18px; color:var(--text-3); pointer-events:none;
@@ -1589,6 +1592,19 @@ img.mini{ display:block; }
 
     const enGrupo = !!estado.categoria && !enResumen;
     $('#miga').hidden = !enGrupo;
+
+    // "Ver mi página" no va adentro de un grupo: ahí está editando una
+    // lista, y el link se comía 64 px (44 de alto más el aire) justo
+    // entre el botón de agregar y el buscador, en el medio del área de
+    // trabajo. Medido en un celular de 844 px, el primer producto
+    // empezaba al 71% de la pantalla y entraban tres.
+    //
+    // Es el mismo criterio que las solapas de nivel 2, a las que adentro
+    // de un grupo las reemplaza la miga: lo que no sirve en esta pantalla
+    // no ocupa lugar en esta pantalla. Sigue estando en la sección y en el
+    // Resumen, a un toque de la miga, que es adonde una va cuando quiere
+    // mirar cómo quedó.
+    if ($('#ver-pagina')) $('#ver-pagina').hidden = enGrupo;
     if (enGrupo) {
       const rotulo = SECCIONES_ROTULO[estado.seccion] || 'Productos';
       $('#miga-seccion-txt').textContent = rotulo;
@@ -1688,9 +1704,11 @@ img.mini{ display:block; }
       // celular quedabas encerrada con un "Volver" pelado. Salir con
       // precios a medio escribir lo cuida el aviso de salirDePrecios(),
       // no esconder la salida.
-    } else if ($('#ver-pagina')) {
-      $('#ver-pagina').hidden = false;
     }
+    // Fuera de precios no se toca acá: lo decide el bloque de navegación,
+    // que es el único que corre en todas las vistas. Decidirlo acá dejaba
+    // el link escondido al volver al Resumen desde adentro de un grupo,
+    // porque el Resumen no pasa por esta rama y el hidden quedaba pegado.
 
     if (estado.cargando) {
       cont.className = 'cargando';
@@ -1998,10 +2016,15 @@ img.mini{ display:block; }
     return Number.isFinite(n) ? n : null;
   }
 
+  /**
+   * Guarda los precios tocados. Devuelve true si no quedó ninguno sin
+   * guardar: "Listo" lo necesita para saber si puede salir, porque salir
+   * después de un guardado fallido perdería los números igual.
+   */
   async function guardarPrecios() {
     const btn = $('#btn-guardar-precios');
     const cambiados = inputsDePrecio().filter((i) => i.dataset.cambiado === 'si');
-    if (!cambiados.length) return;
+    if (!cambiados.length) return true;
     btn.disabled = true;
     btn.textContent = 'Guardando…';
     const fallaron = [];
@@ -2028,9 +2051,10 @@ img.mini{ display:block; }
     marcarCambiados();
     if (fallaron.length) {
       avisar(`No se pudieron guardar ${fallaron.length} precios. Probá de nuevo.`, 'error');
-    } else {
-      avisar('Precios guardados. En la página puede tardar un minuto en verse.');
+      return false;
     }
+    avisar('Precios guardados. En la página puede tardar un minuto en verse.');
+    return true;
   }
 
   function dibujarOrdenables(cont, lista) {
@@ -2641,8 +2665,34 @@ img.mini{ display:block; }
     dibujar();
   });
 
-  $('#btn-precios').addEventListener('click', () => {
-    estado.precios = !estado.precios;
+  $('#btn-precios').addEventListener('click', async () => {
+    // "Listo" guarda. Antes sólo invertía el estado, y como los precios
+    // no se guardan hasta tocar Guardar, el botón más visible de la
+    // pantalla tiraba el trabajo a la basura sin decir nada: escribir
+    // diez precios y tocar Listo los perdía los diez.
+    //
+    // No alcanzaba con avisar. En "Cambiar el orden" cada movimiento se
+    // guarda solo y Listo sólo sale, así que la dueña aprende ahí que
+    // Listo quiere decir "listo, ya está guardado" — y después aplica lo
+    // mismo acá. La palabra tiene que significar lo mismo en los dos
+    // modos, y lo que significa es que terminó.
+    //
+    // salirDePrecios() sigue preguntando donde corresponde: la miga y la
+    // solapa Resumen son irse a otro lado, no terminar.
+    if (estado.precios) {
+      const btn = $('#btn-precios');
+      btn.disabled = true;
+      try {
+        // Si algo no se pudo guardar nos quedamos acá, con los números
+        // puestos: salir igual sería perderlos, que es el bug original.
+        if (!(await guardarPrecios())) return;
+      } finally {
+        btn.disabled = false;
+      }
+      estado.precios = false;
+    } else {
+      estado.precios = true;
+    }
     $('#f-porcentaje').value = '';
     $('#pct-ayuda').textContent = 'No se guarda nada hasta que toques Guardar.';
     dibujar();

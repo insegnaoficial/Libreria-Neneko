@@ -751,8 +751,14 @@ test('al volver a una sección se sale del resumen', () => {
 test('la pantalla de precios apaga las herramientas de la lista', () => {
   // Quedaban "Agregar un producto" en grande, los filtros y "Cambiar
   // el orden" mientras escribías números. Eso la hacía ver desprolija.
+  // El corte iba hasta un '} else if' que después dejó de existir, y sin
+  // ese límite el test leía el resto del archivo y encontraba los
+  // selectores en cualquier lado. Ahora corta donde cierra el bloque:
+  // la primera llave sola en la indentación de la rama.
   const bloque = script.slice(script.indexOf('if (estado.precios) {'));
-  const dentro = bloque.slice(0, bloque.indexOf('} else if'));
+  const cierre = bloque.search(/\n {4}\}/);
+  assert.ok(cierre > 0, 'no se encontró el final de la rama de precios');
+  const dentro = bloque.slice(0, cierre);
   for (const sel of ['#btn-nuevo', '#filtros', '#btn-ordenar', '#ver-pagina']) {
     assert.ok(dentro.includes(sel), `precios no apaga ${sel}`);
   }
@@ -764,8 +770,15 @@ test('la pantalla de precios NO apaga la navegación', () => {
   // ahí porque vivía en la barra: el mismo estado navegaba distinto
   // según el aparato. Salir con precios a medio escribir lo cuida el
   // aviso, no esconder la salida.
+  // Mismo corte que el test de arriba, y por el mismo motivo: el
+  // '} else if' que lo delimitaba dejó de existir, y sin límite este test
+  // leía el resto del archivo y encontraba los selectores en cualquier
+  // lado. Cortar mal acá es peor que en el otro, porque el test se vuelve
+  // ruidoso en vez de ciego.
   const bloque = script.slice(script.indexOf('if (estado.precios) {'));
-  const dentro = bloque.slice(0, bloque.indexOf('} else if'));
+  const cierre = bloque.search(/\n {4}\}/);
+  assert.ok(cierre > 0, 'no se encontró el final de la rama de precios');
+  const dentro = bloque.slice(0, cierre);
   for (const sel of ['#nivel1', '#btn-resumen', '#btn-productos', '#segmentos', '#miga']) {
     assert.ok(!dentro.includes(sel), `precios vuelve a apagar ${sel}: te deja sin salida`);
   }
@@ -1218,4 +1231,63 @@ test('las cuatro cifras del Resumen entran en un renglón', () => {
     `con minmax(${min}px) las cuatro cifras piden ${4 * min + 3 * hueco}px `
     + `y la columna de escritorio da ${columna}: la cuarta queda sola en su renglón.`,
   );
+});
+
+test('"Listo" en precios guarda, no descarta', () => {
+  // Era una trampa de pérdida de datos. Los precios no se guardan hasta
+  // tocar "Guardar N precios", y el botón "Listo" —el más visible de la
+  // pantalla— sólo invertía el estado: escribir diez precios y tocar
+  // Listo los perdía los diez, sin aviso.
+  //
+  // La protección ya existía (salirDePrecios) y estaba puesta en la miga
+  // y en la solapa Resumen. Estaban cuidadas todas las salidas menos la
+  // principal, la que dice "Listo".
+  //
+  // Guardar y no preguntar, porque en "Cambiar el orden" cada movimiento
+  // se guarda solo y Listo sólo sale: la dueña aprende ahí que Listo
+  // quiere decir "listo, ya está guardado". La palabra tiene que
+  // significar lo mismo en los dos modos.
+  const h = script.match(/\$\('#btn-precios'\)\.addEventListener\([\s\S]*?\n  \}\);/);
+  assert.ok(h, 'no encontré el handler de #btn-precios');
+  assert.match(h[0], /await guardarPrecios\(\)/,
+    '"Listo" tiene que guardar antes de salir del modo precios.');
+  assert.ok(
+    /if \(!\(await guardarPrecios\(\)\)\) return;/.test(h[0]),
+    'si el guardado falla hay que quedarse en la pantalla: salir igual '
+    + 'perdería los precios, que es el bug original.');
+
+  // Que la llamada exista no alcanza: con una salida temprana antes del
+  // guardado, el bug vuelve entero y guardarPrecios queda de adorno más
+  // abajo. Lo que importa es el orden.
+  const guarda = h[0].indexOf('await guardarPrecios()');
+  const apaga = h[0].indexOf('estado.precios = false');
+  assert.ok(apaga > guarda,
+    'el modo precios se apaga antes de guardar: así se pierden los '
+    + 'números igual que antes.');
+
+  // Y guardarPrecios tiene que informar si pudo, o el chequeo de arriba
+  // sería siempre verdadero y el "return" nunca ocurriría.
+  const g = script.match(/async function guardarPrecios\(\)[\s\S]*?\n  \}/);
+  assert.ok(g, 'no encontré guardarPrecios');
+  assert.match(g[0], /return false;/, 'guardarPrecios no avisa cuando falla');
+  assert.match(g[0], /return true;/, 'guardarPrecios no avisa cuando funciona');
+});
+
+test('"Ver mi página" no ocupa lugar adentro de un grupo', () => {
+  // Adentro de un grupo el link se comía 64 px justo entre el botón de
+  // agregar y el buscador: el primer producto empezaba al 71% de un
+  // celular de 844 px y entraban tres. Sigue estando en la sección y en
+  // el Resumen.
+  //
+  // La decisión va en el bloque de navegación, que es el único que corre
+  // en todas las vistas. Puesta en la rama de productos, el link quedaba
+  // escondido al volver al Resumen desde adentro de un grupo, porque esa
+  // rama no corre ahí y el hidden quedaba pegado.
+  assert.match(script, /\$\('#ver-pagina'\)\.hidden = enGrupo;/,
+    'la visibilidad de "Ver mi página" tiene que decidirse junto a la del '
+    + 'resto de la navegación, con enGrupo.');
+  const nav = script.slice(script.indexOf('const enGrupo'));
+  assert.ok(nav.indexOf("$('#ver-pagina').hidden = enGrupo;") < nav.indexOf('if (estado.cargando)'),
+    'tiene que estar en el bloque de navegación, antes de que dibujar() '
+    + 'se vaya por cualquiera de sus ramas.');
 });
