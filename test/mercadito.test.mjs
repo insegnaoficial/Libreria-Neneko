@@ -548,3 +548,33 @@ test('no se abren conexiones a hosts que el sitio ya no usa', () => {
   assert.ok(!/(?:href|src)="[^"]*postimg/.test(limpio),
     'quedó alguna referencia a postimg, que ya no aloja ninguna foto');
 });
+
+test('las columnas de Ubicación pueden achicarse', () => {
+  // Un item de grid trae min-width:auto y no baja de su contenido. La
+  // columna medía 272px, el contenido 328, y a 320px de ancho la
+  // página se iba de costado. El ellipsis que ya estaba escrito para
+  // esa línea no servía de nada mientras el elemento no pudiera
+  // achicarse.
+  assert.match(css, /\.loc-grid\s*>\s*\*\{[^}]*min-width:\s*0/,
+    'sin min-width:0 las columnas de Ubicación no se achican y la página scrollea de costado');
+  // Hace falta en los dos niveles: cada li es a su vez un flex y el
+  // bloque de texto repone su propio mínimo. Con uno solo no alcanza,
+  // comprobado midiendo.
+  assert.match(css, /\.loc-list li\s*>\s*\*\{[^}]*min-width:\s*0/,
+    'falta el min-width:0 adentro del li: el texto desborda igual');
+});
+
+test('el botón de cada grupo no repite el título que tiene arriba', () => {
+  // Decía "Ver todo Útiles escolares y de oficina" justo debajo de un
+  // h3 que ya decía "Útiles escolares y de oficina". Además .btn es
+  // white-space:nowrap, así que a 320px no entraba y empujaba la
+  // página de costado. El nombre completo queda en aria-label.
+  // Se busca en el HTML entero: el botón se arma dentro de un
+  // template literal y `script` no siempre lo trae como texto suelto.
+  const linea = (html.match(/<button class="btn btn-secondary"[\s\S]{0,260}?<\/button>/) || [''])[0];
+  assert.ok(linea, 'no encontré el botón "Ver todo" de los grupos');
+  assert.ok(!/>Ver todo \$\{esc\(categoria\)\}</.test(linea),
+    'el botón vuelve a escribir la categoría entera y no entra en pantallas chicas');
+  assert.match(linea, /aria-label="Ver todo \$\{esc\(categoria\)\}"/,
+    'sin aria-label, quien escucha la página oye "Ver todo" y no sabe de qué grupo');
+});
