@@ -701,3 +701,33 @@ test('la barra de arriba no repite el CTA de WhatsApp', () => {
     'volvió un enlace de WhatsApp a la barra de arriba.',
   );
 });
+
+test('la banda de la barra tapa lo que pasa por detrás', () => {
+  // La barra es una píldora que no llega a los bordes, así que al hacer
+  // scroll el contenido se veía pasar por el aire de arriba y por los
+  // costados: en la grilla asomaban los bordes de cuatro tarjetas alrededor
+  // de la barra y parecía una calcomanía pegada sobre la página. Sólo se
+  // notaba con la página scrolleada, no en el tope.
+  //
+  // Lo arregla una banda opaca del ancho completo, del mismo color que el
+  // fondo: no se ve, y es lo único que impide que se vea lo de atrás.
+  const regla = html.match(/\.navbar\{[\s\S]*?\n\}/);
+  assert.ok(regla, 'no se encontró la regla .navbar');
+  const fondo = (regla[0].match(/background:\s*var\((--[\w-]+)\)/) || [])[1];
+  assert.equal(
+    fondo, '--bg',
+    'la banda de la barra tiene que ser opaca y del color del fondo: sin eso '
+    + 'el contenido se ve pasar alrededor de la píldora al hacer scroll.',
+  );
+});
+
+test('la barra no se sombrea desde el JS', () => {
+  // Había una sombra que el scroll pintaba a mano con rgba(0,0,0,.22): un
+  // color literal esquivando la regla de tokens por estar afuera del CSS.
+  // Era para despegar la banda navy del crema; ahora el objeto es la píldora
+  // y lleva su propia sombra, así que una sombra bajo la banda la delataría.
+  assert.ok(
+    !/navbar\.style\.boxShadow/.test(html),
+    'volvió la sombra de la barra escrita desde el JS.',
+  );
+});

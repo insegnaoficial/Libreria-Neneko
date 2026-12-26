@@ -390,10 +390,10 @@
   --maxw:1200px;
   --nav-h:72px;    /* alto de la píldora */
   --nav-gap:12px;  /* lo que flota: separación del borde, arriba y a los costados */
-  /* Lo que la barra ocupa de verdad: la píldora más el aire de arriba. Lo
-     usan el hero para saber cuánta pantalla le queda, el scroll-padding de
-     los anclajes y la barra pegajosa del catálogo. */
-  --nav-total:calc(var(--nav-h) + var(--nav-gap));
+  /* Lo que la barra ocupa de verdad: la píldora más el aire, que va arriba
+     y abajo. Lo usan el hero para saber cuánta pantalla le queda, el
+     scroll-padding de los anclajes y la barra pegajosa del catálogo. */
+  --nav-total:calc(var(--nav-h) + var(--nav-gap) * 2);
   color-scheme: light;
 }
 
@@ -954,8 +954,18 @@ section{ padding-block:var(--s8); }
    Sólida y no traslúcida: sin alpha no hace falta backdrop-filter, que es lo
    más caro de pintar en cada scroll. */
 .navbar{
-  position:sticky; top:var(--nav-gap); z-index:60;
-  margin-top:var(--nav-gap);
+  position:sticky; top:0; z-index:60;
+  /* La banda va en --bg y ocupa todo el ancho, aunque la píldora no.
+     Sin esto, al hacer scroll el contenido se veía pasar por el aire de
+     arriba y por los costados: en la grilla de productos asomaban los
+     bordes de cuatro tarjetas alrededor de la barra, y parecía una
+     calcomanía pegada encima de la página en vez de una barra. La banda
+     no se nota, porque es el mismo color que el fondo; lo único que hace
+     es tapar lo que pasa por detrás.
+     Opaca y no con backdrop-filter: el blur es lo más caro de pintar en
+     cada scroll, y acá no hay nada que ganar mostrando lo de atrás. */
+  background:var(--bg);
+  padding-block:var(--nav-gap);
   padding-inline:max(var(--nav-gap), env(safe-area-inset-left, 0px));
 }
 .nav-inner{
@@ -4037,25 +4047,14 @@ body[data-category-view="true"] section{
     }
   }
 
-  // ============================================================
-  // NAV — sombra al hacer scroll
-  // ============================================================
-  const navbar = document.querySelector('.navbar');
-
-
-  let scrollPendiente = false;
-  window.addEventListener('scroll', () => {
-    // Un scroll dispara decenas de eventos por segundo; sin esto escribimos
-    // estilos en cada uno y forzamos recalculos de layout de más.
-    if(scrollPendiente) return;
-    scrollPendiente = true;
-    requestAnimationFrame(() => {
-      // Más opaca que antes: una sombra al 9% debajo de una barra navy sobre
-      // el crema no se ve, y es lo único que despega la barra del contenido.
-      if(navbar) navbar.style.boxShadow = window.scrollY > 8 ? '0 4px 18px rgba(0,0,0,.22)' : 'none';
-      scrollPendiente = false;
-    });
-  }, { passive: true });
+  // La barra ya no se sombrea al hacer scroll. Esa sombra existía cuando era
+  // una banda navy de borde a borde y había que despegarla del crema; se
+  // pintaba desde el JS con un rgba(0,0,0,.22) escrito a mano, que es un
+  // color literal esquivando la regla de tokens por estar afuera del CSS.
+  // Ahora el objeto es la píldora, que lleva su propia --shadow-sm siempre,
+  // y la banda detrás es sólo una máscara del mismo color que el fondo: una
+  // sombra abajo la delataría como barra. De paso se va un listener de
+  // scroll que escribía estilos en cada cuadro.
 
 
   // ============================================================
