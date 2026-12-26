@@ -895,3 +895,43 @@ test('el nombre no se repite dos veces en la pantalla ancha', () => {
   assert.ok(css.indexOf('.nav h2{') < css.indexOf('@media (min-width:1024px)'),
     'el título de la barra de arriba tiene que seguir existiendo para el celular');
 });
+
+test('la selección de los filtros no se apaga de noche', () => {
+  // El elegido se pintaba con --surface-inv. De día eso es navy sobre
+  // página clara y daba 10,77:1; de noche --surface-inv vale #16283A y
+  // contra el fondo oscuro quedaba en 1,21:1, menos que el borde de un
+  // filtro NO elegido, que llega a 1,81:1. O sea que de noche la
+  // selección se leía al revés. --brand sí tiene par en los dos modos.
+  const regla = (css.match(/\.filtro\[aria-pressed="true"\]\{[^}]*\}/) || [''])[0];
+  assert.ok(regla, 'no encontré la regla del filtro elegido');
+  assert.ok(!/--surface-inv/.test(regla),
+    'el filtro elegido vuelve a usar --surface-inv, que de noche se funde con el fondo');
+  assert.match(regla, /var\(--brand\)/,
+    'el filtro elegido tiene que marcarse con el acento, que es el que tiene par en los dos modos');
+});
+
+test('los filtros y las acciones no se ven iguales', () => {
+  // Eran cinco pastillas idénticas en dos filas y dos de ellas hacían
+  // algo en vez de filtrar. Las pastillas redondas dicen estado; las
+  // acciones van en rectángulo redondeado y con ícono.
+  // Hay dos reglas `.filtro{`: una sola de flex:none y la de verdad.
+  // Se juntan las dos, que es como las lee el navegador.
+  const filtro = (css.match(/^\.filtro\{[^}]*\}/gm) || []).join('\n');
+  const accion = (css.match(/^\.btn-orden\{[^}]*\}/gm) || []).join('\n');
+  assert.ok(filtro && accion, 'no encontré las reglas de .filtro y .btn-orden');
+  assert.match(filtro, /border-radius:\s*var\(--r-full\)/,
+    'los filtros dejaron de ser pastillas redondas');
+  assert.ok(!/border-radius:\s*var\(--r-full\)/.test(accion),
+    'las acciones volvieron a tener la forma de los filtros');
+  for (const id of ['btn-ordenar', 'btn-precios']) {
+    const boton = (html.match(new RegExp(`<button class="btn-orden" id="${id}">[\\s\\S]*?</button>`)) || [''])[0];
+    assert.ok(boton, `no encontré el botón ${id}`);
+    assert.match(boton, /<svg/, `${id} perdió el ícono que lo distingue de un filtro`);
+    assert.match(boton, /<span class="btn-orden-texto">/,
+      `${id} necesita su span de texto: sin él el JS le pisa el ícono`);
+  }
+  // Y el JS tiene que escribir en el span, no en el botón: con
+  // textContent sobre el botón, el ícono se borraba en el primer toque.
+  assert.ok(!/\$\('#btn-(ordenar|precios)'\)\.textContent\s*=/.test(html),
+    'el JS volvió a escribir sobre el botón entero y le borra el ícono');
+});

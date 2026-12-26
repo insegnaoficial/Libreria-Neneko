@@ -548,28 +548,42 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 }
 
 .barra-orden{
-  display:flex; align-items:center; justify-content:flex-end;
+  display:flex; align-items:center; justify-content:flex-start;
   gap:var(--s3); flex-wrap:wrap; margin-bottom:var(--s3);
 }
 /* El texto de "arrastrá para ordenar" va al principio del renglón y
-   empuja los botones a la derecha. */
+   empuja los botones a la derecha. Ese margen alcanza para empujarlos:
+   el margin-left:auto que además tenía cada botón sobraba, y con los
+   íconos puestos los dos ya no entran en un renglón de 390px, así que
+   cada uno se iba por su cuenta al extremo derecho de su propia línea
+   y quedaban escalonados. Alineados a la izquierda, el envoltorio se
+   lee como una pila prolija debajo de los filtros. */
 .barra-orden #orden-texto{ margin:0; margin-right:auto; }
 .orden-texto{ flex:1; margin:0; font-size:.875rem; color:var(--text-2); }
+/* Dos formas, dos significados. Los filtros de arriba son pastillas
+   redondas y dicen en qué estado está la lista; éstos son acciones, y
+   antes eran la misma pastilla, con el mismo radio, el mismo fondo y el
+   mismo turquesa. Para la dueña eran cinco botones iguales en dos
+   filas, y dos de ellos hacían algo. Ahora van en rectángulo redondeado
+   y con ícono —la convención de "esto ejecuta"—, y el turquesa queda
+   reservado para lo elegido y para los enlaces. */
 .btn-orden{
-  min-height:44px; padding:0 var(--s4); margin-left:auto;
-  background:var(--surface); color:var(--brand);
-  border:1px solid var(--border); border-radius:var(--r-full);
+  display:inline-flex; align-items:center; gap:var(--s2);
+  min-height:44px; padding:0 var(--s4);
+  background:var(--surface); color:var(--text);
+  border:1px solid var(--border-strong); border-radius:var(--r-md);
   font:inherit; font-size:.9375rem; font-weight:500; cursor:pointer;
   letter-spacing:-.01em;
   box-shadow:var(--shadow-hair);
   transition:background .18s var(--curva), border-color .18s var(--curva),
              transform .12s var(--curva);
 }
+/* Sin color propio: hereda el del botón, así en el estado activo
+   ("Listo", relleno de marca) el ícono acompaña al texto en vez de
+   quedarse en el gris de reposo. */
+.btn-orden svg{ width:17px; height:17px; flex:none; }
 .btn-orden:active{ transform:scale(.97); }
 .btn-orden:hover{ background:var(--surface-2); }
-/* El primero se empuja a la derecha con margin-left:auto; el segundo
-   tiene que quedar pegado a su lado, no empujado otra vez. */
-.btn-orden + .btn-orden{ margin-left:0; }
 
 /* Atajo opcional, no el centro de la pantalla: el centro son los
    precios. Antes era un bloque gris con un párrafo adentro que pesaba
@@ -710,8 +724,22 @@ img.mini{ display:block; }
   transition:background .2s var(--curva), border-color .2s var(--curva);
 }
 .filtro:hover{ border-color:var(--border-strong); }
+/* El elegido se marca con el acento, no con --surface-inv.
+   --surface-inv es navy: contra la página clara daba 10,77:1 y se
+   entendía, pero de noche vale #16283A y contra el fondo oscuro queda
+   en 1,21:1 — menos que el borde de un filtro NO elegido, que llega a
+   1,81:1. Es decir que de noche la selección se leía al revés.
+   --brand sí tiene par en los dos modos, así que el mismo código dice
+   lo mismo de día y de noche. Va delineado y apenas teñido, no relleno
+   sólido, para no confundirse con la acción principal, que es el único
+   botón turquesa lleno de la pantalla. */
 .filtro[aria-pressed="true"]{
-  background:var(--surface-inv); color:var(--text-inv); border-color:var(--surface-inv);
+  /* 8% y no 12%: con 12 el texto de marca sobre su propio teñido daba
+     4,46:1 en modo claro, a cuatro centésimas de AA. El que marca la
+     selección es el borde igual (4,96:1 contra la página); el relleno
+     sólo acompaña. */
+  background:color-mix(in srgb, var(--brand) 8%, var(--surface));
+  color:var(--brand); border-color:var(--brand);
 }
 .filtro .n{ opacity:.7; font-weight:500; }
 
@@ -1086,8 +1114,14 @@ img.mini{ display:block; }
          en la pantalla de grupos no hay nada que ordenar. -->
     <div class="barra-orden" id="barra-orden" hidden>
       <p class="orden-texto" id="orden-texto" hidden>Movelos con las flechas. Se guarda solo.</p>
-      <button class="btn-orden" id="btn-ordenar">Cambiar el orden</button>
-      <button class="btn-orden" id="btn-precios">Actualizar precios</button>
+      <button class="btn-orden" id="btn-ordenar">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M7 4L4 7M7 4l3 3M17 20V4M17 20l3-3M17 20l-3-3"/></svg>
+        <span class="btn-orden-texto">Cambiar el orden</span>
+      </button>
+      <button class="btn-orden" id="btn-precios">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M16.5 7.5c0-1.7-2-2.5-4.5-2.5s-4.5.8-4.5 2.8c0 3.7 9 2 9 5.9 0 2-2 2.8-4.5 2.8s-4.5-.8-4.5-2.5"/></svg>
+        <span class="btn-orden-texto">Actualizar precios</span>
+      </button>
     </div>
 
     <!-- El aumento llena las casillas pero NO guarda. Ella ve los
@@ -1499,10 +1533,13 @@ img.mini{ display:block; }
     $('#barra-orden').hidden = !(puedeOrdenar || puedePrecios);
     $('#orden-texto').hidden = !estado.ordenando;
     $('#btn-ordenar').hidden = !puedeOrdenar;
-    $('#btn-ordenar').textContent = estado.ordenando ? 'Listo' : 'Cambiar el orden';
+    // El texto va en su span y no en el botón: con textContent sobre el
+    // botón, el ícono que lo distingue de los filtros se borraba en el
+    // primer toque.
+    $('#btn-ordenar .btn-orden-texto').textContent = estado.ordenando ? 'Listo' : 'Cambiar el orden';
     $('#btn-ordenar').dataset.activo = String(estado.ordenando);
     $('#btn-precios').hidden = !puedePrecios || estado.ordenando;
-    $('#btn-precios').textContent = estado.precios ? 'Listo' : 'Actualizar precios';
+    $('#btn-precios .btn-orden-texto').textContent = estado.precios ? 'Listo' : 'Actualizar precios';
     $('#btn-precios').dataset.activo = String(estado.precios);
     $('#subir-precios').hidden = !estado.precios;
 
