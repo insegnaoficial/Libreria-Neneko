@@ -955,16 +955,17 @@ section{ padding-block:var(--s8); }
    más caro de pintar en cada scroll. */
 .navbar{
   position:sticky; top:0; z-index:60;
-  /* La banda va en --bg y ocupa todo el ancho, aunque la píldora no.
-     Sin esto, al hacer scroll el contenido se veía pasar por el aire de
-     arriba y por los costados: en la grilla de productos asomaban los
-     bordes de cuatro tarjetas alrededor de la barra, y parecía una
-     calcomanía pegada encima de la página en vez de una barra. La banda
-     no se nota, porque es el mismo color que el fondo; lo único que hace
-     es tapar lo que pasa por detrás.
-     Opaca y no con backdrop-filter: el blur es lo más caro de pintar en
-     cada scroll, y acá no hay nada que ganar mostrando lo de atrás. */
-  background:var(--bg);
+  /* Sin fondo: la píldora flota sola y el contenido pasa por detrás.
+     Hubo un intento con una banda opaca del ancho completo, para que no
+     se viera pasar nada por el aire de arriba ni por los costados. Tapaba,
+     sí, pero sobre la sección navy quedaba un rectángulo claro cruzando la
+     pantalla, que es peor que lo que venía a arreglar: se veía un recuadro
+     detrás de la barra en vez de una barra flotando.
+     Lo que hacía que pareciera pegada no era el contenido de atrás sino la
+     sombra: con --shadow-sm la píldora estaba al ras. Con --shadow-md se
+     despega, y entonces lo de atrás se lee como lo que es, algo que pasa
+     por debajo. */
+  background:transparent;
   padding-block:var(--nav-gap);
   padding-inline:max(var(--nav-gap), env(safe-area-inset-left, 0px));
 }
@@ -979,7 +980,9 @@ section{ padding-block:var(--s8); }
      énfasis da 2,07, que es lo que corresponde a algo que flota. */
   border:1px solid var(--border-strong);
   border-radius:var(--r-full);
-  box-shadow:var(--shadow-sm);
+  /* --shadow-md y no sm: es lo único que la separa del contenido que le
+     pasa por debajo, porque detrás no hay banda. */
+  box-shadow:var(--shadow-md);
 }
 .brand{
   display:flex; align-items:center; gap:var(--s3);

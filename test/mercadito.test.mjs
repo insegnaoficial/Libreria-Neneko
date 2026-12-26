@@ -702,23 +702,23 @@ test('la barra de arriba no repite el CTA de WhatsApp', () => {
   );
 });
 
-test('la banda de la barra tapa lo que pasa por detrás', () => {
-  // La barra es una píldora que no llega a los bordes, así que al hacer
-  // scroll el contenido se veía pasar por el aire de arriba y por los
-  // costados: en la grilla asomaban los bordes de cuatro tarjetas alrededor
-  // de la barra y parecía una calcomanía pegada sobre la página. Sólo se
-  // notaba con la página scrolleada, no en el tope.
+test('la barra flota: no tiene una banda detrás', () => {
+  // Hubo una banda opaca del ancho completo para que no se viera pasar el
+  // contenido alrededor de la píldora. Tapaba, pero sobre la sección navy
+  // dejaba un rectángulo claro cruzando la pantalla: se veía un recuadro
+  // detrás de la barra en vez de una barra flotando.
   //
-  // Lo arregla una banda opaca del ancho completo, del mismo color que el
-  // fondo: no se ve, y es lo único que impide que se vea lo de atrás.
-  const regla = html.match(/\.navbar\{[\s\S]*?\n\}/);
-  assert.ok(regla, 'no se encontró la regla .navbar');
-  const fondo = (regla[0].match(/background:\s*var\((--[\w-]+)\)/) || [])[1];
-  assert.equal(
-    fondo, '--bg',
-    'la banda de la barra tiene que ser opaca y del color del fondo: sin eso '
-    + 'el contenido se ve pasar alrededor de la píldora al hacer scroll.',
-  );
+  // Lo que la sostiene ahora es la sombra. Si alguien le baja el peso, la
+  // píldora vuelve a quedar al ras del contenido que le pasa por debajo y
+  // parece pegada, que es el problema que la banda intentaba resolver.
+  const barra = html.match(/\.navbar\{[\s\S]*?\n\}/)[0];
+  assert.match(barra, /background:\s*transparent/,
+    'la barra no puede tener fondo: detrás se ve el recuadro.');
+
+  const pildora = html.match(/\.nav-inner\{[\s\S]*?\n\}/)[0];
+  assert.match(pildora, /box-shadow:\s*var\(--shadow-md\)/,
+    'sin banda detrás, la píldora necesita --shadow-md para despegarse del '
+    + 'contenido que le pasa por debajo.');
 });
 
 test('la barra no se sombrea desde el JS', () => {
