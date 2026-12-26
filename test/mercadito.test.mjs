@@ -628,3 +628,26 @@ test('el horario sigue estando en el pie del celular', () => {
   assert.match(html, /<span id="footerHorario">/,
     'desapareció el span del horario del pie: el script no tiene dónde escribirlo');
 });
+
+test('la prosa larga no se centra en el celular', () => {
+  // En modo ancho estos tres bloques ya iban a la izquierda; sólo el
+  // celular los centraba. Centrar texto corrido obliga al ojo a buscar
+  // dónde arranca cada renglón: aguanta una frase, no un párrafo de
+  // trece. Los títulos y los antetítulos sí siguen centrados, que ahí
+  // el centrado es deliberado y funciona.
+  const centrados = [
+    ['#nosotros .about-history p', 'los párrafos de Quiénes somos'],
+    ['.review', 'el cuerpo de las reseñas'],
+    ['#blog .blog-card-inner', 'las tarjetas del blog'],
+  ];
+  for (const [selector, qué] of centrados) {
+    const escapado = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regla = new RegExp(`${escapado}\\{[^}]*\\}`, 'g');
+    const encontradas = cssPelado.match(regla) || [];
+    assert.ok(encontradas.length, `no encontré ninguna regla para ${selector}`);
+    for (const r of encontradas) {
+      assert.ok(!/text-align:\s*center/.test(r),
+        `${qué} volvieron a centrarse: ${r.trim()}`);
+    }
+  }
+});

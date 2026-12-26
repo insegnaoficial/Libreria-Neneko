@@ -891,11 +891,15 @@ section{ padding-block:var(--s8); }
   .section-head p{ margin-left:auto; margin-right:auto; }
   .eyebrow{ display:block; }
 
-  #blog .blog-card-inner{ text-align:center; }
-  #blog .blog-meta{ justify-content:center; }
+  /* La tarjeta va a la izquierda, como en modo ancho: fecha, título y
+     resumen son texto para leer, no un cartel. */
+  #blog .blog-card-inner{ text-align:left; }
+  #blog .blog-meta{ justify-content:flex-start; }
   /* El subtítulo queda más cerca de la primera nota. */
   #blog .section-head{ margin-bottom:var(--s6); }
-  #blog .blog-toggle{ justify-content:center; width:auto; margin-inline:auto; gap:var(--s2); margin-bottom:calc(var(--s2) * -1); }
+  /* Y el "Leer la nota" acompaña: con la tarjeta a la izquierda, un
+     botón centrado abajo queda descolgado del texto que abre. */
+  #blog .blog-toggle{ justify-content:flex-start; width:auto; margin-inline:0; gap:var(--s2); margin-bottom:calc(var(--s2) * -1); }
 }
 
 /* ==========================================================================
@@ -1438,7 +1442,10 @@ section{ padding-block:var(--s8); }
   .trust-head{ flex-direction:column; justify-content:center; align-items:center; text-align:center; }
   .trust .section-head{ text-align:center; }
   .score{ justify-content:center; margin-left:auto; margin-right:auto; }
-  .review{ text-align:center; }
+  /* El bloque del promedio sí va centrado, arriba. La reseña no: son
+     cinco renglones de texto de otra persona, y centrados cuestan de
+     leer. La fila de estrellas y la firma mantienen su propio layout. */
+  .review{ text-align:left; }
   #ubicacion .section-head{ text-align:center; }
   #ubicacion .section-head h2{ text-align:center; }
   #nosotros .section-head{ text-align:center; }
@@ -1464,8 +1471,13 @@ section{ padding-block:var(--s8); }
   #nosotros .btn{ display:none; }
   /* Ajustar padding en secciones */
   #nosotros > .container > div:last-child{ padding:0 var(--s3); }
+  /* El contenedor sigue centrado porque de él cuelga el "Leer más", que
+     va centrado; los párrafos no. Son trece líneas de prosa corrida, y
+     centrada obliga al ojo a buscar dónde arranca cada renglón. En modo
+     ancho ya iban a la izquierda: esto alinea el celular con eso, no
+     inventa nada. */
   #nosotros .about-history{ text-align:center; }
-  #nosotros .about-history p{ text-align:center; text-wrap:pretty; }
+  #nosotros .about-history p{ text-align:left; text-wrap:pretty; }
   #nosotros .about-leer-mas{ display:block; margin-left:auto; margin-right:auto; }
 }
 
