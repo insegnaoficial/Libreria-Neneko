@@ -671,3 +671,47 @@ test('en la computadora el título de la categoría no se va al filo derecho', (
     'el grupo del título sigue alineado a la derecha, de cuando vivía '
     + 'contra ese filo');
 });
+
+test('en el celular el título de la categoría queda centrado de verdad', () => {
+  // La flecha vive a la izquierda y el título ocupa el resto, así que
+  // sin compensar queda centrado en lo que sobra, no en la fila. La
+  // compensación decía 32px: la caja de la flecha (44) menos los 12
+  // que se corre para afuera. Se olvidaba el gap, así que el título
+  // quedaba 4 px corrido a la derecha en 320, 360, 390, 430 y 480.
+  //
+  // Este test hace la cuenta, no compara contra un número escrito: si
+  // mañana cambia el gap, el ancho de la flecha o su corrimiento, cae
+  // hasta que la compensación los siga.
+  const tokens = {};
+  for (const m of cssTodo.matchAll(/(--s\d+)\s*:\s*(\d+)px/g)) tokens[m[1]] = +m[2];
+
+  // El bloque de ≤480 que trae el encabezado de categoría.
+  const i = cssTodo.indexOf('.category-title-group{\n    order:2;');
+  assert.ok(i > 0, 'no encontré el bloque móvil del encabezado de categoría');
+  const bloque = cssTodo.slice(cssTodo.lastIndexOf('@media', i), i + 2000);
+
+  const valor = (expr) => {
+    // Primero los tokens, después los paréntesis: al revés, el
+    // strip de paréntesis rompe var(--s2) antes de poder leerlo.
+    const limpio = expr
+      .replace(/calc\(\s*var\((--s\d+)\)\s*\*\s*-1\s*\)/g, (_, t) => '-' + tokens[t])
+      .replace(/var\((--s\d+)\)/g, (_, t) => String(tokens[t]))
+      .replace(/calc\(|\)/g, '')
+      .replace(/px/g, '')
+      .trim();
+    assert.match(limpio, /^[-\d\s+*]+$/, 'no sé resolver la expresión ' + expr);
+    return limpio.split('+').reduce((a, parte) => a
+      + parte.split('-').reduce((x, y, k) => (k ? x - +y : +y), 0), 0);
+  };
+
+  const ancho = valor(bloque.match(/\.category-header button\{[^}]*?width:\s*([^;]+);/)[1]);
+  const corrim = valor(bloque.match(/\.category-header button\{[^}]*?margin-left:\s*([^;]+);/)[1]);
+  const gap = valor(bloque.match(/\.category-header\{[^}]*?gap:\s*([^;]+);/)[1]);
+  const compensa = valor(bloque.match(/\.category-title-group\{[^}]*?padding-right:\s*([^;]+);/)[1]);
+
+  assert.equal(compensa, ancho + corrim + gap,
+    'la compensación no coincide con lo que la flecha ocupa a la izquierda: '
+    + 'caja ' + ancho + ' + corrimiento ' + corrim + ' + separación ' + gap
+    + ' = ' + (ancho + corrim + gap) + ', pero compensa ' + compensa
+    + '; el título queda corrido ' + Math.abs(ancho + corrim + gap - compensa) / 2 + 'px');
+});

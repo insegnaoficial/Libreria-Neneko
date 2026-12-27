@@ -2404,8 +2404,14 @@ body[data-category-view="true"] section{
     align-items:center;
     text-align:center;
     gap:0;
-    /* Compensa el ancho de la flecha para que el título quede al centro. */
-    padding-right:32px;
+    /* Compensa lo que la flecha ocupa a la izquierda, para que el
+       título quede centrado en la fila y no en el hueco que sobra.
+       Son tres cosas: su caja de 44, los 12 que se corre para afuera
+       con el margin-left negativo, y los 8 que los separa.
+       Decía 32, que es sólo 44 menos 12: se olvidaba el gap, así que
+       el título quedaba 4 px corrido a la derecha en todos los anchos
+       de celular — medido en 320, 360, 390, 430 y 480, siempre 4. */
+    padding-right:calc(44px - var(--s3) + var(--s2));
   }
   .category-title-group h2{
     font-family:'Bricolage Grotesque', sans-serif;
