@@ -609,3 +609,44 @@ test('el botón de ver el pedido centra su contenido', () => {
   assert.ok(regla, 'no encontré la regla del botón de ver el pedido');
   assert.match(regla[1], /justify-content:center/);
 });
+
+test('la vista de categoría no enumera a mano lo que esconde', () => {
+  // Era una lista escrita: hero, services, trust, nosotros, faq, blog.
+  // Ubicación nunca estuvo en ella, así que al abrir una categoría
+  // seguían apareciendo el mapa y la tabla de horarios —1094 px— pegados
+  // abajo de los productos.
+  //
+  // Escrita al revés no se puede olvidar ninguna. Este test afirma el
+  // mecanismo, no la lista: si alguien vuelve a enumerar, cae.
+  const regla = cssTodo.match(/([^{]*data-category-view[^{]*)\{\s*display:none\s*!important/);
+  assert.ok(regla, 'no encontré la regla que esconde lo que no es el catálogo');
+  const sel = regla[1];
+  assert.ok(sel.includes('main > section:not(#productos)'),
+    'la vista de categoría volvió a esconder una lista escrita a mano; '
+    + 'el selector es ' + sel.trim().replace(/\s+/g, ' ').slice(0, 120));
+
+  // Y que ninguna sección quede nombrada de a una: eso sería la lista
+  // de vuelta, aunque convivan las dos formas.
+  const secciones = [...html.matchAll(/<section\b([^>]*)>/g)]
+    .map((m) => (m[1].match(/id="([^"]+)"/) || [])[1])
+    .filter((id) => id && id !== 'productos');
+  const sueltas = secciones.filter((id) => sel.includes('#' + id));
+  assert.deepEqual(sueltas, [],
+    'hay secciones nombradas de a una en la vista de categoría: '
+    + 'la lista se desincroniza, por eso se escribe al revés');
+});
+
+test('en la vista de categoría queda un WhatsApp a un tap', () => {
+  // El CTA flotante estaba escondido en esta vista. Mientras Ubicación
+  // quedaba visible no se notaba: sus dos botones de WhatsApp eran los
+  // que sostenían la regla. Al esconder Ubicación esos botones se van
+  // con ella, y sin el CTA flotante la clienta no tendría ningún modo
+  // de escribir hasta sumar un producto.
+  const regla = cssTodo.match(/([^{]*data-category-view[^{]*)\{\s*display:none\s*!important/);
+  assert.ok(!regla[1].includes('sticky-cta'),
+    'el CTA flotante volvió a esconderse en la vista de categoría, y '
+    + 'con Ubicación escondida no queda ningún WhatsApp a la vista');
+  const cta = html.match(/<div class="sticky-cta"[\s\S]*?<\/div>/);
+  assert.ok(cta && /href="[^"]*wa\.me/.test(cta[0]),
+    'el CTA flotante ya no lleva a WhatsApp');
+});

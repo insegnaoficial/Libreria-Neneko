@@ -2299,17 +2299,35 @@ body[data-pedido-lleno="true"] #stickyCta{ display:none; }
 /* ==========================================================================
    VISTA DE CATEGORÍA — Ocultar distracciones al filtrar
    ========================================================================== */
-body[data-category-view="true"] .hero,
-body[data-category-view="true"] .services,
-body[data-category-view="true"] .trust,
-body[data-category-view="true"] #nosotros,
-body[data-category-view="true"] #faq,
-body[data-category-view="true"] #blog,
+/* Se esconde todo lo que no sea el catálogo, al revés de como estaba.
+   Antes era una lista escrita a mano —hero, services, trust, nosotros,
+   faq, blog— y Ubicación nunca estuvo en ella: al abrir una categoría
+   seguían apareciendo abajo el mapa y la tabla de horarios, 1094 px de
+   otra cosa pegados al final de los productos.
+   Escrita al revés no se puede olvidar ninguna: la sección que se
+   agregue mañana queda fuera de la vista de categoría sola, que es lo
+   que corresponde cuando la pantalla es "estos productos y nada más".
+   Las dos de abajo no son secciones sino partes de #productos, así que
+   van aparte. */
+body[data-category-view="true"] main > section:not(#productos),
 body[data-category-view="true"] #productos .section-head,
-body[data-category-view="true"] .catalog-note,
-body[data-category-view="true"] .sticky-cta{
+body[data-category-view="true"] .catalog-note{
   display:none !important;
 }
+
+/* El CTA flotante SÍ se ve acá, y antes no.
+   Estaba en la lista de arriba, escondido. Mientras Ubicación quedaba
+   visible no se notaba, porque sus dos botones de WhatsApp eran los que
+   sostenían la regla de tener el CTA a un tap desde cualquier punto de
+   la página. Al sacar Ubicación esos botones se van con ella: sin esto,
+   la vista de categoría se quedaba sin ningún modo de escribir hasta
+   que la clienta sumara un producto.
+   No se pisa con la barra del pedido: cuando hay algo elegido,
+   body[data-pedido-lleno] lo esconde, así que abajo nunca hay dos.
+   Acá no va ninguna regla a propósito: alcanza con haberlo sacado de
+   la lista de arriba. Un display:block propio lo mostraría también en
+   la computadora, donde el CTA flotante no va — es none de base y sólo
+   pasa a block hasta 860 px. */
 
 /* Reducir padding-top en vista de categoría */
 body[data-category-view="true"] section{
