@@ -650,3 +650,24 @@ test('en la vista de categoría queda un WhatsApp a un tap', () => {
   assert.ok(cta && /href="[^"]*wa\.me/.test(cta[0]),
     'el CTA flotante ya no lleva a WhatsApp');
 });
+
+test('en la computadora el título de la categoría no se va al filo derecho', () => {
+  // .category-header tenía justify-content:space-between, así que el h2
+  // de la pantalla —el nombre de lo que estás mirando— terminaba contra
+  // el borde derecho: en 1440 quedaban 609 px de nada entre "Volver al
+  // inicio" y "Todo Librería Artística", y el título caía lejos de la
+  // primera tarjeta que describe. Son tres partes de una misma frase:
+  // de dónde volvés, dónde estás y cuántos hay.
+  //
+  // El bloque de ≤480 es otro asunto: ahí la flecha es sólo una flecha
+  // y el título va centrado, y eso no lo toca este test.
+  const base = cssTodo.match(/(?:^|\n)\.category-header\{([^}]*)\}/);
+  assert.ok(base, 'no encontré la regla del encabezado de categoría');
+  assert.ok(!/justify-content:\s*space-between/.test(base[1]),
+    'volvió el space-between: el título se va al filo derecho y deja '
+    + 'medio encabezado vacío en el medio');
+  const grupo = cssTodo.match(/\.category-header > div:last-child\{([^}]*)\}/);
+  assert.ok(grupo && !/text-align:\s*right/.test(grupo[1]),
+    'el grupo del título sigue alineado a la derecha, de cuando vivía '
+    + 'contra ese filo');
+});

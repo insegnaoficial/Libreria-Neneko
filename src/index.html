@@ -2354,7 +2354,15 @@ body[data-category-view="true"] section{
 .category-header{
   display:flex;
   align-items:center;
-  justify-content:space-between;
+  /* Agrupados a la izquierda, no separados a los extremos.
+     Con space-between el titulo se iba contra el filo derecho: en
+     1440 quedaban 609 px de nada entre "Volver al inicio" y "Todo
+     Libreria Artistica", y el nombre de lo que estas mirando —que es
+     el h2 de la pantalla— terminaba en el rincon de la derecha, lejos
+     de la primera tarjeta que describe. Son tres partes de una misma
+     frase: de donde volves, donde estas y cuantos hay. Van juntas.
+     Abajo de 480 manda el bloque de mas abajo, que centra el titulo
+     porque ahi la flecha es solo una flecha. */
   gap:var(--s4);
   margin-bottom:var(--s6);
   padding-bottom:var(--s4);
@@ -2373,8 +2381,10 @@ body[data-category-view="true"] section{
   flex-shrink:0;
 }
 
+/* Antes decia text-align:right, de cuando el grupo vivia contra el
+   filo derecho. */
 .category-header > div:last-child{
-  text-align:right;
+  text-align:left;
 }
 
 @media (max-width:480px){
