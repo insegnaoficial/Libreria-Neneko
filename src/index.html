@@ -2409,16 +2409,22 @@ body[data-pedido-lleno="true"] #stickyCta{ display:none; }
    rectángulo blanco que encandila en una página oscura. Es un iframe de otro
    dominio, así que el filtro es lo único que se le puede hacer desde acá.
 
-   Estaba en .86, que medido dejaba el mapa en 203 de brillo medio sobre una
-   página cuyo fondo anda en 22: seguía siendo un bloque encendido. En .60
-   queda en 140 y recién ahí se lee como parte de la sección.
+   El valor no se elige a ojo. La medida que importa no es el brillo del mapa
+   sino cuánto resalta sobre la banda en la que está, y la referencia es el
+   modo claro, donde nadie se queja: de día el mapa mide 232 sobre una banda
+   de 80, o sea 2,91 veces. De noche la banda cae a 54, así que el mismo mapa
+   sin atenuar resalta mucho más. Con el .86 que había antes daba 3,74 veces
+   —más que de día, y por eso encandilaba—. Con .60 da 2,59: un poco menos
+   que de día, que es donde tiene que estar.
 
-   El contrato es bajar el brillo sin arruinar el mapa: bajarlo achica también
-   el contraste entre las calles y sus nombres, que es lo que hay que leer. El
-   rango interno del mapa va de 15,91:1 en .86 a 7,65:1 en .60 y a 5,32:1 en
-   .50. Por eso no se baja más: .50 y .60 se ven casi igual y .50 cuesta
-   contraste a cambio de nada. El contrast(1.12) devuelve parte de lo que el
-   brillo se lleva. */
+   Y no se baja más porque atenuar achica el contraste entre las calles y sus
+   nombres, que es lo que hay que leer: el rango interno del mapa va de 15,91:1
+   en .86 a 7,65:1 en .60 y a 5,32:1 en .50. El .50 lo dejaría en 2,10 veces,
+   más apagado que de día, pagando contraste por pasarse de largo. El
+   contrast(1.12) devuelve parte de lo que el brillo se lleva.
+
+   Anotado porque a ojo estos pasos no se distinguen: .86 y .60 se ven iguales
+   en una captura y difieren 30%. Si hay que volver a tocarlo, medir. */
 @media (prefers-color-scheme: dark){
   .map iframe{ filter:brightness(.6) contrast(1.12); }
 }

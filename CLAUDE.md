@@ -290,10 +290,19 @@ falta es `--aviso`, un precio que falta es `--closed`, porque sin precio nadie e
 
 Y el **iframe del mapa**, que es de otro dominio y no tiene modo oscuro. No se puede
 tematizar desde acá: lo único que se le puede hacer es un `filter`. De noche va en
-`brightness(.6) contrast(1.12)`, que lo baja de 203 a 140 de brillo medio. No se baja más
-porque atenuar también achica el contraste entre las calles y sus nombres: el rango interno
-del mapa cae de 15,91:1 a 7,65:1 en .60, y a 5,32:1 en .50 sin verse distinto. Un test
-afirma que el filtro existe y que baja el brillo.
+`brightness(.6) contrast(1.12)`.
+
+El valor no se elige a ojo, porque a ojo estos pasos no se distinguen: `.86` y `.60` se ven
+iguales en una captura y difieren 30%. La medida es **cuánto resalta el mapa sobre la banda
+en la que está**, y la referencia es el modo claro, donde nadie se queja: de día el mapa mide
+232 sobre una banda de 80, o sea **2,91 veces**. De noche la banda cae a 54, así que el mismo
+mapa resalta más: con el `.86` que había antes daba **3,74** — más que de día, y por eso
+encandilaba. Con `.60` da **2,59**, apenas por debajo del día.
+
+No se baja más porque atenuar achica el contraste entre las calles y sus nombres: el rango
+interno del mapa cae de 15,91:1 en `.86` a 7,65:1 en `.60` y a 5,32:1 en `.50`, que además lo
+dejaría en 2,10 veces, más apagado que de día. Un test afirma que el filtro existe y que baja
+el brillo.
 
 ### Tipografía
 
