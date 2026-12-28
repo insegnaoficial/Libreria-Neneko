@@ -868,3 +868,20 @@ test('la chapa de oferta se despega de cualquier foto que tenga atrás', () => {
     }
   }
 });
+
+test('no hay clases de botón fantasma', () => {
+  // El botón "Ver todo" decía class="btn btn-secondary" y .btn-secondary
+  // no existía en ninguna parte del CSS. Una clase que no existe no
+  // falla: el botón se queda con el estilo del navegador, que de día es
+  // un gris clarito con texto negro — lo bastante parecido a un botón
+  // como para que nadie lo mire dos veces — y de noche un gris medio.
+  // Era el único elemento de la página que no salía de la paleta.
+  const definidas = new Set(
+    [...cssTodo.matchAll(/\.(btn-[\w-]+)\s*[{,:]/g)].map((m) => m[1]));
+  const usadas = new Set(
+    [...html.matchAll(/class="[^"]*\b(btn-[\w-]+)/g)].map((m) => m[1]));
+
+  const fantasma = [...usadas].filter((c) => !definidas.has(c));
+  assert.deepEqual(fantasma, [],
+    `estas clases de botón se usan y no están en el CSS: ${fantasma.join(', ')}`);
+});

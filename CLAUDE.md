@@ -254,6 +254,13 @@ pintada de ese rojo se lee como un error. La chapa va **llena**, no teñida: es 
 tarjeta que tiene que verse antes que la foto, y llena tampoco depende de lo que haya atrás —
 y atrás hay una foto. Texto en `--oferta-ink`, 7,25:1 de día y 9,20 de noche.
 
+Y lleva un **aro** en `--oferta-ink`, que no es adorno: una foto no cambia con el tema, pero
+el token sí. Las fotos del catálogo son todas producto sobre fondo blanco, y contra ese
+blanco la chapa de noche da 1,97:1 — por debajo del 3:1 de un elemento de interfaz — así que
+flotaba sin borde. El aro cubre los cuatro casos, porque es justo el color que contrasta con
+la chapa. El test no puede saber qué hay en una foto: afirma contra blanco puro y negro puro
+que, en cada modo, la chapa **o** su aro llegan a 3:1.
+
 En el Resumen del panel el punto dice **cuánto falta**, no qué es: "Sin precio: 0" va en
 `--ok` porque no falta ninguno, y "Sin foto: 8" en `--aviso` porque faltan ocho. Cuando una
 de esas cifras llega a cero, el punto se pone verde solo. Y hay dos pesos: una foto que

@@ -572,7 +572,11 @@ test('el botón de cada grupo no repite el título que tiene arriba', () => {
   // página de costado. El nombre completo queda en aria-label.
   // Se busca en el HTML entero: el botón se arma dentro de un
   // template literal y `script` no siempre lo trae como texto suelto.
-  const linea = (html.match(/<button class="btn btn-secondary"[\s\S]{0,260}?<\/button>/) || [''])[0];
+  // Se lo busca por data-category y no por su clase: la clase es una
+  // decisión de estilo y ya cambió una vez (btn-secondary no existía en
+  // el CSS y el botón quedaba con el gris del navegador). Un test que
+  // se engancha al estilo se rompe cuando se arregla el estilo.
+  const linea = (html.match(/<button class="btn[^"]*" data-category=[\s\S]{0,260}?<\/button>/) || [''])[0];
   assert.ok(linea, 'no encontré el botón "Ver todo" de los grupos');
   assert.ok(!/>Ver todo \$\{esc\(categoria\)\}</.test(linea),
     'el botón vuelve a escribir la categoría entera y no entra en pantallas chicas');
