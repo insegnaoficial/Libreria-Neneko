@@ -145,6 +145,19 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   padding-block:var(--s2);
 }
 .nav .container{ display:flex; align-items:center; gap:var(--s2); min-height:52px; }
+/* El contenido no arranca pegado al borde de la barra.
+   La barra es sticky y tiene un borde abajo, y lo primero que viene es
+   el riel segmentado: una cápsula gris con las esquinas redondeadas.
+   Apoyada justo sobre el borde, la línea le cruzaba la curva de arriba
+   y el riel no se leía como un control apoyado en la página sino como
+   uno cortado por la barra. Pasaba en las seis pantallas del celular,
+   no sólo en Productos.
+   --s4 es el mismo respiro que ya hay entre el riel y las solapas, y
+   entre las solapas y el título: 16, 16, 16.
+   En la computadora no corre, y por eso se anula más abajo: ahí el
+   riel se muda a la barra lateral y lo primero del contenido es el
+   h1, que ya trae su propio aire. */
+#pantalla > main.container{ padding-top:var(--s4); }
 /* Hasta dos renglones en vez de cortar con puntos suspensivos: los
    nombres de categoría son largos ("Útiles escolares y de oficina") y
    "Útiles escolares y de ofi…" no le dice a nadie dónde está parado. */
@@ -576,6 +589,9 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
     max-width:720px; margin-left:0; margin-right:0;
     padding-left:var(--s6); padding-right:var(--s6);
   }
+  /* Acá lo primero del contenido es el h1 y no el riel, así que el
+     aire ya lo pone él. Con el padding del celular quedaban 44 px. */
+  #pantalla > main.container{ padding-top:0; }
   /* flex-end y no space-between: acá el h2 está oculto y Ayuda es el
      único hijo visible, así que space-between lo dejaba pegado a la
      izquierda, al lado de la barra lateral. El h2 era además flex:1

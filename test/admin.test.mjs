@@ -1495,3 +1495,37 @@ test('el tutorial devuelve a donde estaba', () => {
   assert.match(cerrar[0], /estado\.ordenando = false/, 'vuelve con el modo orden prendido');
   assert.match(cerrar[0], /estado\.precios = false/, 'vuelve con el modo precios prendido');
 });
+
+test('el contenido del panel no arranca pegado a la barra de arriba', () => {
+  // La barra es sticky y tiene borde abajo. Lo primero del contenido en
+  // el celular es el riel segmentado —una cápsula gris con las esquinas
+  // redondeadas— y arrancaba exactamente sobre el borde: la línea le
+  // cruzaba la curva de arriba y el riel no se leía como un control
+  // apoyado en la página sino como uno cortado por la barra. Pasaba en
+  // las seis pantallas, no sólo en Productos.
+  //
+  // El aire de arriba tiene que ser el mismo que el de abajo del riel,
+  // que es lo que arma el ritmo 16-16-16 con las solapas y el título.
+  // Por eso el test compara los dos y no contra un número escrito.
+  const main = css.match(/#pantalla > main\.container\{([^}]*)\}/);
+  assert.ok(main, 'no encontré la regla de la columna de contenido del panel');
+  const arriba = (main[1].match(/padding-top:\s*var\((--s\d+)\)/) || [])[1];
+  const abajo = (css.match(/(?:^|\n)\.segmentos\{[^}]*margin-bottom:\s*var\((--s\d+)\)/) || [])[1];
+  assert.ok(abajo, 'no encontré el margen de abajo del riel segmentado');
+  assert.equal(arriba, abajo,
+    'el aire arriba del riel no coincide con el de abajo: arriba '
+    + (arriba || 'ninguno') + ', abajo ' + abajo
+    + (arriba ? '' : ' — sin padding, la cápsula se apoya sobre el borde de la barra'));
+});
+
+test('en la computadora ese aire se anula, porque ahí el riel no está', () => {
+  // Arriba del corte el riel se muda a la barra lateral y lo primero
+  // del contenido es el h1, que ya trae el suyo: con el padding del
+  // celular quedaban 44 px entre la barra y el título.
+  const i = css.indexOf('@media (min-width:1024px)');
+  assert.ok(i > 0, 'no encontré el bloque de escritorio del panel');
+  const bloque = css.slice(i);
+  const regla = bloque.match(/#pantalla > main\.container\{([^}]*)\}/);
+  assert.ok(regla && /padding-top:\s*0/.test(regla[1]),
+    'el padding del celular se está colando en la computadora');
+});
