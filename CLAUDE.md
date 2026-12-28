@@ -227,7 +227,8 @@ Todos los colores usan tokens CSS definidos en `:root` con pares en modo oscuro:
 - `--text-2: #5A6169` (texto secundario, contraste 6:1)
 - `--text-3: #696F77` (texto terciario, contraste 4.8:1 — AA mínimo)
 - `--border: #CBD3DA` (divisiones finas, 1.5:1)
-- `--border-strong: #A6B1BA` (énfasis, 2.5:1)
+- `--border-strong: #A6B1BA` (énfasis, 2.07:1 contra `--bg` — medido; es también el borde
+  del botón secundario, que en reposo usa este token y en hover sube a `--text-3`)
 
 **Modo Oscuro:**
 - `--bg: #12161B` (fondo muy oscuro)
