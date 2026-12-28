@@ -715,3 +715,56 @@ test('en el celular el título de la categoría queda centrado de verdad', () =>
     + ' = ' + (ancho + corrim + gap) + ', pero compensa ' + compensa
     + '; el título queda corrido ' + Math.abs(ancho + corrim + gap - compensa) / 2 + 'px');
 });
+
+// Las bandas oscuras de Ubicación no se ven peladas: encima llevan velos de
+// blanco translúcido que las aclaran (la tarjeta de horarios, su cabecera,
+// las pastillas de icono). Un texto medido contra la banda pelada puede
+// aprobar y fallar contra el velo, que es lo que pasó con "Abierto ahora":
+// iba en --brand-bright, daba 2,74:1 en modo claro sobre el compuesto y
+// nadie lo vio porque el cartel sólo se dibuja en horario de atención.
+//
+// Los velos no se escriben acá: se buscan en el CSS, igual que las bandas.
+const sobreVelo = (velo, fondo) => {
+  const c = fondo.replace('#', '');
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const base = parseInt(c.slice(i, i + 2), 16);
+    return Math.round(255 * velo + base * (1 - velo));
+  });
+  return '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
+};
+
+test('el cartel de abierto/cerrado se lee sobre el fondo que realmente tiene', () => {
+  // La cabecera de horarios no es la banda pelada: lleva un velo de blanco
+  // translúcido encima que la aclara. "Abierto ahora" iba en --brand-bright
+  // y daba 2,74:1 en modo claro sobre ese compuesto —abajo de AA— mientras
+  // "hasta 20:30", al lado y en --text-inv, se leía el doble de bien.
+  //
+  // No se vio antes porque el cartel sólo se dibuja en horario de atención:
+  // todos los barridos habían corrido con el local cerrado. Por eso vive
+  // acá, donde no depende de a qué hora se corran los tests.
+  //
+  // La banda, el velo y el token salen del código, no están escritos acá.
+  const banda = html.match(/<section id="ubicacion"[^>]*background:\s*var\((--[\w-]+)\)/)[1];
+  const velo = parseFloat(cssTodo
+    .match(/#ubicacion \.horarios-head\{[^}]*background:\s*rgba\(255,\s*255,\s*255,\s*(\.?\d*\.?\d+)\)/)[1]);
+  const token = cssTodo.match(/#ubicacion \.status b\{[^}]*color:\s*var\((--[\w-]+)\)/)[1];
+
+  [['claro', rootClaro], ['oscuro', rootOscuro]].forEach(([modo, t]) => {
+    const fondo = sobreVelo(velo, t[banda]);
+    const r = contraste(t[token], fondo);
+    assert.ok(r >= 4.5,
+      `${token} sobre ${banda} con el velo de ${velo} en modo ${modo}: `
+      + `${r.toFixed(2)}:1, hace falta 4.5:1`);
+  });
+});
+
+test('los dos estados del cartel se pintan igual', () => {
+  // Si uno de los dos vuelve a tener su propia regla, vuelve a poder
+  // quedarse sin medir contra el velo, que es exactamente lo que pasó.
+  const sueltas = [...cssTodo.matchAll(/#ubicacion \.status\[data-abierto[^{]*\{([^}]*)\}/g)]
+    .filter((m) => /(?:^|[;\s])color:/.test(m[1]))
+    .map((m) => m[0].split('{')[0].trim());
+  assert.deepEqual(sueltas, [],
+    'un estado del cartel volvió a pintarse por su cuenta: los dos van en '
+    + 'el mismo token, y el punto de color da la señal');
+});

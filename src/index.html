@@ -2178,12 +2178,22 @@ body[data-pedido-lleno="true"] #stickyCta{ display:none; }
 #ubicacion .status .dot{ background:var(--text-inv-2); }
 #ubicacion .status[data-abierto="si"] .dot{ background:var(--ok); }
 #ubicacion .status[data-abierto="no"] .dot{ background:var(--closed); }
-#ubicacion .status[data-abierto="si"] b{ color:var(--brand-bright); }
-/* El rojo de --closed sobre esta banda da 1.34:1 — ilegible. Ningún rojo llega
+/* Los dos estados en blanco, por el mismo motivo.
+   El rojo de --closed sobre esta banda da 1.34:1 — ilegible. Ningún rojo llega
    a AA sobre --surface-inv-2, así que el estado cerrado va en blanco, igual que
    la celda "Cerrado" de la tabla de acá abajo. El punto rojo sigue dando la
-   señal de color, y es decorativo (aria-hidden): el dato está en la palabra. */
-#ubicacion .status[data-abierto="no"] b{ color:var(--text-inv); }
+   señal de color, y es decorativo (aria-hidden): el dato está en la palabra.
+   "Abierto ahora" decía --brand-bright y nunca se midió contra el fondo que
+   realmente tiene: esta cabecera no es la banda pelada sino la banda con un
+   velo de blanco al 8% encima, que la aclara. Contra ese compuesto el turquesa
+   da 2,74:1 en modo claro, abajo de AA, y 4,73 de noche, raspando. Al lado,
+   "hasta 20:30" va en --text-inv y se lee el doble de bien: el cartel quedaba
+   más apagado que su propio complemento.
+   Sólo aparece en horario de atención, que es por qué ningún barrido lo había
+   visto: hasta ahora todos habían corrido con el local cerrado.
+   --brand-inv llegaba a 4,56:1, pero este proyecto ya se quemó con un valor
+   que raspaba el mínimo: --text-inv da 5,20 y 6,79. */
+#ubicacion .status b{ color:var(--text-inv); }
 
 /* Las filas de dos líneas (la dirección) alinean el icono con la primera, que
    es lo correcto. Las de una sola (el teléfono) no: contra un icono de 42px el
