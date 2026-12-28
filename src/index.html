@@ -3860,11 +3860,22 @@ body[data-category-view="true"] section{
 
     // Agrupar por subcategoría si hay múltiples (solo si no estamos filtrando por subcategoría)
     const bySubcat = new Map();
-    productos.forEach((p, i) => {
-      const subcat = p.subcategoria || 'Otros';
-      if(!bySubcat.has(subcat)) bySubcat.set(subcat, []);
-      bySubcat.get(subcat).push({...p, index: i});
-    });
+    if(categoryName === GRUPO_OFERTAS && !subcategoryName){
+      // Ofertas no es un grupo del local: es un cruce, y sus productos
+      // vienen de cualquier parte. Subdividir por el subgrupo de origen
+      // desparrama pocas ofertas en muchos títulos de una tarjeta cada
+      // uno — con siete productos daban cinco títulos y cuatro
+      // pantallas de scroll. Acá el subgrupo no dice nada: el que entra
+      // viene a ver qué está rebajado, no de qué estante salió.
+      // La clave null es la que apaga la cabecera más abajo.
+      bySubcat.set(null, productos.map((p, i) => ({ ...p, index: i })));
+    } else {
+      productos.forEach((p, i) => {
+        const subcat = p.subcategoria || 'Otros';
+        if(!bySubcat.has(subcat)) bySubcat.set(subcat, []);
+        bySubcat.get(subcat).push({...p, index: i});
+      });
+    }
 
     const cards = [...bySubcat].map(([subcat, prods]) => {
       const cardsHtml = prods.map((p, idx) => {
@@ -3910,13 +3921,25 @@ body[data-category-view="true"] section{
         </div>`;
       }).join('');
 
-      const sobran = prods.length - 4;
+      // El corte en 4 es para que un subgrupo no se coma la pantalla
+      // cuando hay varios. Con un grupo solo no hay nada que acotar, y
+      // aplicarlo igual escondía 3 de 7 ofertas detrás de un botón:
+      // antes de sacar los subgrupos se veían todas, así que el corte
+      // acá empeoraba lo que vino a arreglar. Y el título de arriba
+      // dice "Todo".
+      const sobran = subcat === null ? 0 : prods.length - 4;
       const verMas = sobran > 0
         ? `<button type="button" class="grupo-ver-mas" onclick="window.neneko_verMasGrupo(this)">Ver más</button>`
         : '';
 
+      // Sin subcat no va cabecera: el título "Todo Ofertas" de arriba ya
+      // dice qué es esto y cuántos son, y repetirlo sería un título que
+      // encabeza la pantalla entera.
+      const cabecera = subcat === null ? ''
+        : `<div class="shop-group-head"><h3>${esc(subcat)}</h3><span>${prods.length}</span></div>`;
+
       return `<div class="shop-group" data-categoria="${esc(categoryName)}"${sobran > 0 ? ' data-limitado="true"' : ''}>
-        <div class="shop-group-head"><h3>${esc(subcat)}</h3><span>${prods.length}</span></div>
+        ${cabecera}
         <div class="product-grid">${cardsHtml}</div>
         ${verMas}
       </div>`;

@@ -176,6 +176,12 @@ El orden tampoco se deja al azar: antes salía del orden alfabético del grupo g
 primer producto en oferta, así que con uno de "Acrílicos" Ofertas quedaba arriba y con uno de
 "Resmas" quedaba abajo.
 
+Y en el "Ver todo", Ofertas **no se subdivide por subgrupo** ni corta en cuatro, al revés que
+cualquier otro grupo. Los demás son estantes del local y la pantalla los respeta; Ofertas es
+un cruce, y sus productos vienen de cualquier parte: dividirlos por el subgrupo de origen
+desparramaba siete ofertas en cinco títulos de una tarjeta cada uno. El que entra ahí viene a
+ver qué está rebajado, no de qué estante salió.
+
 En el catálogo real la oferta está escrita adentro del nombre ("2x1 Cuaderno A4 Rayado",
 "25% off Carpeta N°3"). Eso es lo que estas columnas vienen a sacar del nombre.
 

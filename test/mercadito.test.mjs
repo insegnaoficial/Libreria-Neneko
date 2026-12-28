@@ -852,3 +852,89 @@ test('Ofertas va primero, llegue el producto en oferta donde llegue', async () =
       `llegando ${productos.map((p) => p.nombre).join(' y después ')} quedó: ${grupos.join(', ')}`);
   }
 });
+
+// --- La pantalla "Ver todo" -------------------------------------------
+//
+// Devuelve el HTML que renderCategoryView escribe para un grupo, con los
+// productos que le damos.
+function verTodo(categoria, productos, subcategoria) {
+  const wrap = { innerHTML: '', querySelectorAll: () => [] };
+  const c = {
+    ...ctx,
+    document: {
+      ...ctx.document,
+      body: { setAttribute() {}, removeAttribute() {}, classList: { add() {}, remove() {} } },
+      getElementById: (id) => (id === 'mercaditoDynamic' ? wrap : null),
+    },
+  };
+  vm.createContext(c);
+  vm.runInContext(js, c);
+  c.window._neneko_home_products = { [categoria]: productos };
+  c.renderCategoryView(categoria, subcategoria);
+  return wrap.innerHTML;
+}
+
+test('"Ver todo" de un grupo del local sí divide por subgrupo', () => {
+  // Es lo que tiene que seguir pasando: Librería Escolar está ordenada
+  // en estantes y la pantalla los respeta.
+  const escritura = ['Bic Cristal', 'Bic Opaca', 'Simball City', 'Consul Trío', 'Pilot G2']
+    .map((n) => prod('Librería Escolar', n, '$ 100', { subcategoria: 'Escritura' }));
+  const html = verTodo('Librería Escolar', [
+    ...escritura,
+    prod('Librería Escolar', 'Carpeta N3', '$ 900', { subcategoria: 'Carpetas' }),
+  ]);
+  assert.match(html, /<h3>Escritura<\/h3>/);
+  assert.match(html, /<h3>Carpetas<\/h3>/);
+  // Y el corte en 4 sigue rigiendo acá, que es para lo que está: cinco
+  // en un subgrupo se muestran de a cuatro. La excepción es sólo para
+  // Ofertas, que no tiene subgrupos que acotar.
+  assert.match(html, /grupo-ver-mas/,
+    'un subgrupo de cinco tiene que seguir cortando en cuatro');
+});
+
+test('"Ver todo" de Ofertas no divide por subgrupo', () => {
+  // Ofertas es un cruce, no un estante: sus productos vienen de
+  // cualquier parte. Dividirlos por el subgrupo de origen desparramaba
+  // siete ofertas en cinco títulos de una tarjeta cada uno. Acá el
+  // subgrupo no dice nada.
+  // Seis, para pasarse del corte en 4 que rige en los demás grupos.
+  const html = verTodo('Ofertas', [
+    prod('Ofertas', 'Cuaderno A4 Rayado', '$ 2.000', { subcategoria: 'Papelería', oferta: '2x1' }),
+    prod('Ofertas', 'Block de Notas', '$ 4.300', { subcategoria: 'Escritura', oferta: '3x2' }),
+    prod('Ofertas', 'Fotocopia B/N', '$ 100', { subcategoria: '', oferta: '2x1' }),
+    prod('Ofertas', 'Carpeta N°3', '$ 1.875', { subcategoria: 'Carpetas', oferta: 'rebaja' }),
+    prod('Ofertas', 'Cartuchera', '$ 4.200', { subcategoria: 'Cartucheras', oferta: 'rebaja' }),
+    prod('Ofertas', 'Plastificado A4', '$ 600', { subcategoria: '', oferta: '2x1' }),
+  ]);
+  for (const t of ['Papelería', 'Escritura', 'Otros']) {
+    assert.doesNotMatch(html, new RegExp(`<h3>${t}</h3>`),
+      `Ofertas no tiene que encabezar por subgrupo, y encabezó por "${t}"`);
+  }
+  // Y los tres siguen estando, en una sola grilla.
+  for (const n of ['Cuaderno A4 Rayado', 'Block de Notas', 'Fotocopia B/N']) {
+    assert.ok(html.includes(n), `falta ${n}`);
+  }
+  assert.equal((html.match(/class="product-grid"/g) || []).length, 1,
+    'las ofertas tienen que quedar en una sola grilla');
+  // Y ninguna cabecera, ni vacía. Sin esto, dejar la cabecera prendida
+  // sobre el grupo único pasaba el test y pintaba un <h3>null</h3>:
+  // el subgrupo de ese grupo es null a propósito.
+  assert.doesNotMatch(html, /shop-group-head/,
+    'la pantalla de todo el grupo no lleva cabecera de subgrupo');
+  // Y sin corte en 4: el corte existe para que un subgrupo no se coma
+  // la pantalla cuando hay varios. Con uno solo escondería ofertas que
+  // antes se veían, que es lo contrario de lo que vino a arreglar.
+  assert.doesNotMatch(html, /grupo-ver-mas/,
+    'la pantalla de todo Ofertas no esconde productos detrás de "Ver más"');
+  assert.doesNotMatch(html, /data-limitado/,
+    'la grilla de Ofertas no va limitada');
+});
+
+test('al entrar a un subgrupo de Ofertas sí se encabeza', () => {
+  // La excepción es sólo para la pantalla de todo el grupo. Si alguien
+  // entra a un subgrupo puntual, el título dice en cuál está.
+  const html = verTodo('Ofertas', [
+    prod('Ofertas', 'Cuaderno A4 Rayado', '$ 2.000', { subcategoria: 'Papelería', oferta: '2x1' }),
+  ], 'Papelería');
+  assert.match(html, /<h3>Papelería<\/h3>/);
+});
