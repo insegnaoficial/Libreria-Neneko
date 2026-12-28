@@ -1669,6 +1669,18 @@ section{ padding-block:var(--s8); }
      depende de lo que haya atrás — y atrás hay una foto. */
   background:var(--oferta);
   color:var(--oferta-ink);
+  border:2px solid var(--oferta-ink);
+  /* El aro no es adorno. Atrás de la chapa hay una foto, y una foto no
+     cambia con el tema: las del catálogo son todas producto sobre
+     fondo blanco. De día la chapa es rosa oscuro y contra ese blanco
+     da 7,25:1; de noche es rosa claro y da 1,97:1, por debajo del 3:1
+     que pide un elemento de interfaz. La chapa flotaba sin borde.
+     El aro va en --oferta-ink, que es justo el color que contrasta con
+     la chapa, así que sirve en los cuatro casos: de noche es casi
+     negro y la despega del blanco de la foto; de día es blanco y la
+     despega de una foto oscura, y sobre una foto clara no se ve pero
+     tampoco hace falta, porque ahí la chapa sola ya contrasta. */
+
   box-shadow:var(--shadow-sm);
   font-family:'IBM Plex Mono', ui-monospace, monospace;
   font-size:.875rem; font-weight:600; letter-spacing:.01em;

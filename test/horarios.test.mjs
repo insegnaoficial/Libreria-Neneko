@@ -835,3 +835,36 @@ test('las dos caras de la píldora son el mismo vidrio', () => {
   assert.equal(new Set(alfas).size, 1,
     `las dos caras tienen opacidades distintas (${alfas.join(', ')}): es un vidrio, no dos`);
 });
+
+test('la chapa de oferta se despega de cualquier foto que tenga atrás', () => {
+  // Atrás de la chapa hay una foto, y una foto no cambia con el tema.
+  // Los tokens sí: de día la chapa es rosa oscuro, de noche rosa claro.
+  // Sobre las fotos del catálogo, que son producto sobre fondo blanco,
+  // la de noche daba 1,97:1 — por debajo del 3:1 que pide un elemento
+  // de interfaz — y la chapa flotaba sin borde.
+  //
+  // No se puede saber qué hay en una foto, así que se afirma contra
+  // los dos extremos: blanco puro y negro puro. En cada modo y contra
+  // cada extremo, la chapa o su aro tienen que llegar a 3:1. El aro
+  // existe justamente para los casos en que la chapa sola no llega.
+  const regla = cssTodo.match(/\.oferta-chapa\{([^}]*)\}/);
+  assert.ok(regla, 'no encontré la regla de .oferta-chapa');
+
+  const borde = regla[1].match(/border\s*:\s*[^;]*var\((--[\w-]+)\)/);
+  assert.ok(borde, 'la chapa no tiene aro: sin él no se despega de una foto clara');
+
+  const MIN = 3;
+  for (const [modo, tokens] of [['claro', rootClaro], ['oscuro', rootOscuro]]) {
+    const chapa = tokens['--oferta'];
+    const aro = tokens[borde[1]];
+    assert.ok(chapa && aro, `faltan los tokens de la chapa en el modo ${modo}`);
+
+    for (const [queFoto, extremo] of [['blanca', '#FFFFFF'], ['negra', '#000000']]) {
+      const cChapa = contraste(chapa, extremo);
+      const cAro = contraste(aro, extremo);
+      assert.ok(Math.max(cChapa, cAro) >= MIN,
+        `modo ${modo} sobre una foto ${queFoto}: la chapa da ${cChapa.toFixed(2)}:1 y el aro ` +
+        `${cAro.toFixed(2)}:1, y ninguno llega a ${MIN}:1`);
+    }
+  }
+});
