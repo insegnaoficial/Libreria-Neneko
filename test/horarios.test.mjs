@@ -768,3 +768,70 @@ test('los dos estados del cartel se pintan igual', () => {
     'un estado del cartel volvió a pintarse por su cuenta: los dos van en '
     + 'el mismo token, y el punto de color da la señal');
 });
+
+// La píldora de la barra es de vidrio: traslúcida, con el contenido pasando
+// difuminado por detrás. Eso significa que su fondo ya no es un color sino
+// lo que haya abajo, y lo que haya abajo puede ser cualquier cosa: una foto
+// de producto, una banda navy, el blanco de la página.
+//
+// Así que el piso no se puede medir contra un fondo: se mide contra el peor
+// fondo imaginable, negro puro o blanco puro. Si aguanta ahí, aguanta todo.
+//
+// Medido en el navegador recorriendo la página entera, el peor real fue
+// 5,10:1 en el celular. Este test no mide eso —no hay navegador acá—, mide
+// el límite teórico, que es más exigente y no depende de qué haya en la
+// página hoy.
+const sobreFondo = (hex, alfa, detras) => {
+  const c = hex.replace('#', '');
+  const v = [0, 2, 4].map((i) => {
+    const base = parseInt(c.slice(i, i + 2), 16);
+    return Math.round(base * alfa + detras * (1 - alfa));
+  });
+  return '#' + v.map((x) => x.toString(16).padStart(2, '0')).join('');
+};
+
+test('el vidrio de la barra no baja del piso que deja leer el texto', () => {
+  const capas = [
+    ['la píldora clara', /\.nav-inner\{[^}]*background:\s*color-mix\(in srgb,\s*var\((--[\w-]+)\)\s*(\d+)%/,
+      '--text'],
+    ['la píldora sobre bandas oscuras',
+      /\.navbar\[data-sobre="oscuro"\] \.nav-inner\{[^}]*background:\s*color-mix\(in srgb,\s*var\((--[\w-]+)\)\s*(\d+)%/,
+      '--text-inv'],
+  ];
+
+  capas.forEach(([nombre, patron, tokenTexto]) => {
+    const m = cssTodo.match(patron);
+    assert.ok(m, `${nombre} dejó de ser de vidrio, o cambió de forma`);
+    const [, tokenFondo, pct] = m;
+    const alfa = Number(pct) / 100;
+
+    [['claro', rootClaro], ['oscuro', rootOscuro]].forEach(([modo, t]) => {
+      // los dos extremos: lo más oscuro y lo más claro que puede pasar por detrás
+      [0, 255].forEach((detras) => {
+        const r = contraste(t[tokenTexto], sobreFondo(t[tokenFondo], alfa, detras));
+        assert.ok(r >= 4.5,
+          `${nombre} en modo ${modo}: con ${pct}% de ${tokenFondo} y `
+          + `${detras === 0 ? 'negro' : 'blanco'} detrás, ${tokenTexto} da ${r.toFixed(2)}:1. `
+          + 'Hace falta 4.5:1 — subí la opacidad.');
+      });
+    });
+  });
+});
+
+test('las dos caras de la píldora son el mismo vidrio', () => {
+  // Si cada una declara su propio filtro, al cruzar el borde de una banda
+  // se ve cambiar la materia y no sólo el color. El filtro vive en un token
+  // y se nombra una sola vez.
+  // Sólo la barra: hay otros backdrop-filter legítimos en la página.
+  const reglasBarra = [...cssTodo.matchAll(/[^{}]*\.nav-inner\{[^}]*\}/g)].map((m) => m[0]);
+  const sueltos = reglasBarra
+    .flatMap((r) => [...r.matchAll(/(?<!-webkit-)backdrop-filter:\s*([^;]+);/g)].map((m) => m[1].trim()))
+    .filter((v) => v !== 'var(--nav-vidrio)');
+  assert.deepEqual(sueltos, [],
+    'hay un backdrop-filter escrito a mano en la barra: el vidrio va en --nav-vidrio');
+
+  const alfas = [...cssTodo.matchAll(/\.nav-inner\{[^}]*?color-mix\(in srgb,\s*var\(--[\w-]+\)\s*(\d+)%/g)]
+    .map((m) => m[1]);
+  assert.equal(new Set(alfas).size, 1,
+    `las dos caras tienen opacidades distintas (${alfas.join(', ')}): es un vidrio, no dos`);
+});
