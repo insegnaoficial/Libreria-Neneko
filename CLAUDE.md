@@ -158,6 +158,16 @@ pantalla de precios para que el cartel quedara diciendo otra cosa que los númer
 lado — y el cartel es lo primero que se lee. Si los dos precios no se pueden comparar, o el
 anterior no es mayor, **no se dibuja ningún cartel**: antes ninguno que uno que miente.
 
+**Todo lo que tiene oferta se dibuja bajo "Ofertas", y Ofertas va primero.** No importa en
+qué grupo esté guardado: el grupo no se toca, así que el día que la oferta se termina el
+producto vuelve solo al suyo. Y la portada junta además las ofertas del catálogo
+(`consultaListado` lo hace sólo para `novedades`, nunca al revés, o aparecerían dos veces):
+una oferta tiene que verse donde la gente mira, no enterrada treinta productos abajo.
+
+El orden tampoco se deja al azar: antes salía del orden alfabético del grupo guardado del
+primer producto en oferta, así que con uno de "Acrílicos" Ofertas quedaba arriba y con uno de
+"Resmas" quedaba abajo.
+
 En el catálogo real la oferta está escrita adentro del nombre ("2x1 Cuaderno A4 Rayado",
 "25% off Carpeta N°3"). Eso es lo que estas columnas vienen a sacar del nombre.
 
@@ -237,11 +247,12 @@ Todos los colores usan tokens CSS definidos en `:root` con pares en modo oscuro:
 | `--closed` | `#A8452A` | `#F0846A` | Cerrado; la chapa "NO SE VE"; borrar |
 | `--aviso` | `#8A5A0B` | `#E0A94A` | Falta algo pero no está roto (sólo en el panel) |
 | `--oferta` | `#9A2B62` | `#F2A0C8` | 2x1, 3x2, precio rebajado |
+| `--oferta-ink` | `#FFFFFF` | `#12161B` | Lo que se escribe encima de la chapa |
 
 `--oferta` es rosa y no rojo porque `--closed` ya significa "cerrado" y "borrar": una oferta
-pintada de ese rojo se lee como un error. La chapa es opaca
-(`color-mix(… var(--oferta) 14%, var(--surface))`), no traslúcida, porque va encima de la foto
-del producto y atrás puede haber cualquier color; opaca, los 5,77:1 medidos valen siempre.
+pintada de ese rojo se lee como un error. La chapa va **llena**, no teñida: es lo único de la
+tarjeta que tiene que verse antes que la foto, y llena tampoco depende de lo que haya atrás —
+y atrás hay una foto. Texto en `--oferta-ink`, 7,25:1 de día y 9,20 de noche.
 
 En el Resumen del panel el punto dice **cuánto falta**, no qué es: "Sin precio: 0" va en
 `--ok` porque no falta ninguno, y "Sin foto: 8" en `--aviso` porque faltan ocho. Cuando una

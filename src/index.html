@@ -372,6 +372,7 @@
      Medido sobre la chapa teñida que lo usa: 5,77:1 de día, 6,35 de
      noche. */
   --oferta:        #9A2B62;   /* 2x1, 3x2, precio rebajado */
+  --oferta-ink:    #FFFFFF;   /* lo que se escribe encima de la chapa */
   --wa:            #1FA855;   /* verde WhatsApp legible sobre claro */
 
   /* --- Botón primario --- */
@@ -453,6 +454,7 @@
     --ok:            #4ECB93;
     --closed:        #F0846A;
     --oferta:        #F2A0C8;
+    --oferta-ink:    #12161B;
     --wa:            #25D366;
 
     /* El botón no se invierte con el tema: es el chip de marca, y turquesa
@@ -1659,13 +1661,17 @@ section{ padding-block:var(--s8); }
    de esa foto. Opaco, los 5,77:1 medidos valen siempre. */
 .oferta-chapa{
   position:absolute; top:var(--s2); left:var(--s2); z-index:2;
-  padding:3px var(--s2);
+  padding:var(--s1) var(--s3);
   border-radius:var(--r-full);
-  background:color-mix(in srgb, var(--oferta) 14%, var(--surface));
-  border:1px solid color-mix(in srgb, var(--oferta) 38%, var(--surface));
-  color:var(--oferta);
+  /* Llena y no teñida. Empezó teñida, del color de la chapa sobre un
+     fondo casi blanco, y en la grilla no frenaba el ojo: es lo único de
+     la tarjeta que tiene que verse antes que la foto. Llena tampoco
+     depende de lo que haya atrás — y atrás hay una foto. */
+  background:var(--oferta);
+  color:var(--oferta-ink);
+  box-shadow:var(--shadow-sm);
   font-family:'IBM Plex Mono', ui-monospace, monospace;
-  font-size:.6875rem; font-weight:600; letter-spacing:.02em;
+  font-size:.875rem; font-weight:600; letter-spacing:.01em;
   white-space:nowrap;
 }
 .product-thumb svg{ width:72px; height:72px; }
@@ -1988,9 +1994,12 @@ body[data-pedido-lleno="true"] #stickyCta{ display:none; }
 .product-info .price-con-oferta{
   flex-direction:column; align-items:flex-start; gap:0; line-height:1.15;
 }
+/* El precio anterior es la mitad del argumento: sin él, "-30%" es una
+   afirmación sin número. Empezó en .75em y --text-3 y quedaba como una
+   nota al pie. */
 .price-antes{
-  font-size:.75em; font-weight:400; color:var(--text-3);
-  text-decoration-thickness:1px;
+  font-size:.9375em; font-weight:400; color:var(--text-2);
+  text-decoration-thickness:1.5px;
 }
 .product-info .price{
   display:flex;
@@ -3676,6 +3685,9 @@ body[data-category-view="true"] section{
     return ICONOS[regla ? regla[1] : 'generico'];
   }
 
+  // El grupo donde cae todo lo que está en oferta.
+  const GRUPO_OFERTAS = 'Ofertas';
+
   function buildMercaditoHTML(rows, cardIndex = 0){
     // Detectar formato: 7+ columnas (Cat|Subcat|Prod|Price|Detail|Image|Keywords) o 6 columnas (Cat|Subcat|Prod|Price|Detail|Image) o 3-5 columnas (Cat|Prod|Price[|Detail[|Image]])
     const tieneNueve = rows.length > 0 && rows[0].length >= 9;
@@ -3707,14 +3719,27 @@ body[data-category-view="true"] section{
 
       if(!categoria || !nombre) return;
 
-      if(!grupos.has(categoria)) grupos.set(categoria, []);
-      grupos.get(categoria).push({ subcategoria, nombre, precio, detalle, imagen, keywords,
-                                   oferta, precio_antes });
+      // Todo lo que tenga oferta se dibuja bajo "Ofertas", sin importar
+      // en qué grupo esté guardado. No se le cambia el grupo en la
+      // base: el día que la oferta se termina, el producto vuelve solo
+      // al suyo. Guardarlo sería perder de qué grupo salió.
+      const grupo = oferta ? GRUPO_OFERTAS : categoria;
+      if(!grupos.has(grupo)) grupos.set(grupo, []);
+      grupos.get(grupo).push({ subcategoria, nombre, precio, detalle, imagen, keywords,
+                               oferta, precio_antes });
     });
 
     // Renderizar todos los productos agrupados por Categoría
     let globalCardIndex = cardIndex;
-    return [...grupos].map(([categoria, productos]) => {
+    // Ofertas primero, siempre. Sin esto el orden salía del orden
+    // alfabético del grupo guardado del primer producto que cayera en
+    // Ofertas: con "Acrílicos" de Librería Artística quedaba arriba,
+    // con "Resmas" de Papelería quedaba abajo. Nada que dependa de eso
+    // puede decidir qué es lo primero que se ve.
+    const ordenados = [...grupos].sort((a, b) =>
+      (a[0] === GRUPO_OFERTAS ? 0 : 1) - (b[0] === GRUPO_OFERTAS ? 0 : 1));
+
+    return ordenados.map(([categoria, productos]) => {
       const cards = productos.map((p, i) => {
         const tone = TONES[i % TONES.length];
         const detalle = p.detalle
@@ -3955,8 +3980,12 @@ body[data-category-view="true"] section{
     const grupos = new Map();
     for(const p of productos){
       if(!p.categoria || !p.nombre) continue;
-      if(!grupos.has(p.categoria)) grupos.set(p.categoria, []);
-      grupos.get(p.categoria).push({
+      // Mismo criterio que la grilla: con oferta, el producto se
+      // muestra en Ofertas. Si acá dijera otra cosa, el "Ver todo" de
+      // un grupo abriría una lista distinta de la que se ve arriba.
+      const grupo = p.oferta ? GRUPO_OFERTAS : p.categoria;
+      if(!grupos.has(grupo)) grupos.set(grupo, []);
+      grupos.get(grupo).push({
         subcategoria: p.subcategoria || '', nombre: p.nombre,
         precio: p.precio || '', detalle: p.detalle || '',
         imagen: p.imagen || '', keywords: p.keywords || '',

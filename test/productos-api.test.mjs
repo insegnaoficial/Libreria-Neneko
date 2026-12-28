@@ -407,3 +407,22 @@ test('la base rechaza un precio anterior sin rebaja', () => {
     `insert into productos (id, categoria, nombre, precio_antes) values ('x', 'c', 'n', '$ 1.000')`
   ).run());
 });
+
+test('la portada junta las ofertas del catálogo, el catálogo no junta nada', () => {
+  const db = baseNueva();
+  // Con oferta a propósito: es el único producto que distingue "el
+  // catálogo no junta nada" de "junta y no se nota".
+  alta(db, 'p1', { seccion: 'novedades', categoria: 'Novedades', nombre: 'Fotocopia',
+                   precio: '100', oferta: '3x2' });
+  alta(db, 'p2', { seccion: 'menu', categoria: 'Librería', nombre: 'Cuaderno',
+                   precio: '700', oferta: '2x1' });
+  alta(db, 'p3', { seccion: 'menu', categoria: 'Librería', nombre: 'Regla', precio: '200' });
+
+  const portada = traer(db, consultaListado('novedades')).map((p) => p.nombre).sort();
+  assert.deepEqual(portada, ['Cuaderno', 'Fotocopia']);
+
+  // El catálogo ya tiene todo lo suyo: si juntara también lo de la
+  // portada, los productos en oferta aparecerían dos veces.
+  const catalogo = traer(db, consultaListado('menu')).map((p) => p.nombre).sort();
+  assert.deepEqual(catalogo, ['Cuaderno', 'Regla']);
+});

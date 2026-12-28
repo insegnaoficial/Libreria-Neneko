@@ -284,12 +284,23 @@ export function validarProducto(entrada, { parcial = false } = {}) {
  * Devuelve { sql, binds } en vez de ejecutar, para que las rutas lo
  * corran con D1 y los tests con SQLite sin duplicar la consulta.
  */
+/**
+ * Lo que la página dibuja de una sección.
+ *
+ * La portada junta además toda oferta, viva en la sección que viva. Si
+ * la dueña le pone 2x1 a algo del catálogo, la oferta tiene que verse
+ * donde la gente mira, no enterrada treinta productos abajo: era el
+ * caso en que marcaba la oferta, miraba la portada y no pasaba nada.
+ * El catálogo no junta nada en sentido contrario, porque ahí ya está
+ * todo.
+ */
 export function consultaListado(seccion) {
+  const juntaOfertas = seccion === 'novedades';
   return {
     sql: `select categoria, subcategoria, nombre, precio, detalle, imagen, keywords,
                  oferta, precio_antes
             from productos
-           where activo = 1 and seccion = ?
+           where activo = 1 and (seccion = ?${juntaOfertas ? ' or oferta is not null' : ''})
            order by categoria collate nocase, orden, nombre collate nocase`,
     binds: [seccion],
   };

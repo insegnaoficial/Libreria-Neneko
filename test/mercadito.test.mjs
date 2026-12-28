@@ -801,3 +801,50 @@ test('la oferta viaja hasta el mensaje de WhatsApp', async () => {
   const rebaja = await conOferta({ oferta: 'rebaja', precio_antes: '$ 1.000' });
   assert.match(rebaja.html, /data-oferta="-30%"/);
 });
+
+test('lo que tiene oferta se dibuja bajo Ofertas, venga del grupo que venga', async () => {
+  // Era el caso que parecía "no guardó": le ponía 2x1 a algo de
+  // Librería, miraba la portada y el producto seguía donde estaba.
+  const { html } = await correrConApi([
+    { categoria: 'Librería', subcategoria: '', nombre: 'Cuaderno',
+      precio: '$ 700', detalle: '', imagen: '', keywords: '', oferta: '2x1' },
+    { categoria: 'Librería', subcategoria: '', nombre: 'Regla',
+      precio: '$ 200', detalle: '', imagen: '', keywords: '' },
+  ]);
+  const grupos = [...html.matchAll(/shop-group-head[\s\S]*?<h3[^>]*>([^<]+)</g)].map((m) => m[1].trim());
+  assert.deepEqual(grupos.sort(), ['Librería', 'Ofertas']);
+  // Y el que no tiene oferta se queda en el suyo.
+  const ofertas = html.slice(html.indexOf('Ofertas'));
+  assert.match(ofertas, /Cuaderno/);
+});
+
+test('sacarle la oferta lo devuelve solo a su grupo', async () => {
+  // Por eso el grupo no se guarda en la base: si se guardara, el
+  // producto quedaría en Ofertas para siempre.
+  const { html } = await correrConApi([
+    { categoria: 'Librería', subcategoria: '', nombre: 'Cuaderno',
+      precio: '$ 700', detalle: '', imagen: '', keywords: '', oferta: '' },
+  ]);
+  assert.doesNotMatch(html, />Ofertas</);
+  assert.match(html, />Librería</);
+});
+
+test('Ofertas va primero, llegue el producto en oferta donde llegue', async () => {
+  // Los grupos se arman en el orden en que llegan los productos, y ése
+  // sale del orden alfabético del grupo GUARDADO. Con un producto de
+  // "Acrílicos" en oferta, Ofertas quedaba arriba; con uno de "Resmas",
+  // abajo. Lo primero que se ve no puede depender de eso, así que el
+  // caso que importa es justamente el que llega último.
+  const conOfertaAlFinal = [
+    { categoria: 'Librería', subcategoria: '', nombre: 'Sin oferta',
+      precio: '$ 200', detalle: '', imagen: '', keywords: '' },
+    { categoria: 'Resmas', subcategoria: '', nombre: 'Con oferta',
+      precio: '$ 700', detalle: '', imagen: '', keywords: '', oferta: '2x1' },
+  ];
+  for (const productos of [conOfertaAlFinal, [...conOfertaAlFinal].reverse()]) {
+    const { html } = await correrConApi(productos);
+    const grupos = [...html.matchAll(/shop-group-head[\s\S]*?<h3[^>]*>([^<]+)</g)].map((m) => m[1].trim());
+    assert.equal(grupos[0], 'Ofertas',
+      `llegando ${productos.map((p) => p.nombre).join(' y después ')} quedó: ${grupos.join(', ')}`);
+  }
+});

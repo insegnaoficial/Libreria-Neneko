@@ -948,13 +948,19 @@ img.mini{ display:block; }
  * y llega a 5,9:1, ya dice el estado con palabras. */
 .fila[data-oculto="true"] .fila-titulo,
 .fila[data-oculto="true"] .fila-sub{ color:var(--text-3); }
-.marca-oculto{
+/* Las dos chapas de la fila comparten tamaño porque van una al lado de
+   la otra: con medidas distintas la fila se ve rota. Sólo cambia el
+   color, que es lo que dice de qué habla cada una. */
+.marca-oculto, .marca-oferta{
   display:inline-block; margin-top:2px;
   font-family:'IBM Plex Mono', monospace; font-size:.625rem; font-weight:600;
   text-transform:uppercase; letter-spacing:.04em;
-  color:var(--closed); border:1px solid var(--closed);
   padding:1px var(--s2); border-radius:var(--r-full);
 }
+.marca-oculto{ color:var(--closed); border:1px solid var(--closed); }
+/* Para que al ponerle la oferta se vea que quedó puesta: sin esto la
+   fila queda igual que antes y parece que no guardó nada. */
+.marca-oferta{ color:var(--oferta); border:1px solid var(--oferta); }
 
 /* --- Estados --- */
 .vacio, .cargando{
@@ -2130,6 +2136,7 @@ img.mini{ display:block; }
             <span class="fila-titulo">${esc(p.nombre)}</span>
             ${sub ? `<span class="fila-sub">${sub}</span>` : ''}
             ${p.activo ? '' : '<span class="marca-oculto">No se ve</span>'}
+            ${p.oferta ? `<span class="marca-oferta">${esc(p.oferta === 'rebaja' ? 'Rebaja' : p.oferta)}</span>` : ''}
           </span>
           <span class="chevron">${svg('chevron', 2.2)}</span>
         </button>`;
