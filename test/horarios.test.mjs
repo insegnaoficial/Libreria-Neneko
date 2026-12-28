@@ -885,3 +885,34 @@ test('no hay clases de botón fantasma', () => {
   assert.deepEqual(fantasma, [],
     `estas clases de botón se usan y no están en el CSS: ${fantasma.join(', ')}`);
 });
+
+test('el botón secundario cambia de borde al pasarle el mouse', () => {
+  // El hover usaba --border-strong y el reposo --border. Al subir el
+  // reposo a --border-strong, los dos quedaron iguales y pasar el
+  // mouse dejó de decir nada. Es el tipo de cosa que no rompe nada y
+  // nadie mira: el estado existe en el CSS y no se ve.
+  // Anclado a principio de renglón: sin eso el regex también agarra
+  // "#ubicacion .btn-ghost", que es la variante de la banda oscura y
+  // usa otros tokens. Y .pop() porque la regla base está declarada dos
+  // veces y gana la última.
+  const reposo = cssTodo.match(/\n\.btn-ghost\{([^}]*)\}/g).pop();
+  const hover = cssTodo.match(/\n\.btn-ghost:hover\{([^}]*)\}/g).pop();
+  assert.ok(reposo && hover, 'no encontré las reglas del botón secundario');
+
+  const tokenDe = (regla, prop) => {
+    const m = regla.match(new RegExp(`${prop}\\s*:[^;]*var\\((--[\\w-]+)\\)`));
+    return m && m[1];
+  };
+  const enReposo = tokenDe(reposo, 'border');
+  const enHover = tokenDe(hover, 'border-color');
+  assert.ok(enReposo && enHover, `no pude leer los bordes: ${enReposo} / ${enHover}`);
+  assert.notEqual(enHover, enReposo,
+    `el borde del hover (${enHover}) es el mismo que el de reposo: el estado no se ve`);
+
+  // Y el del hover tiene que ser el más marcado de los dos.
+  for (const [modo, tokens] of [['claro', rootClaro], ['oscuro', rootOscuro]]) {
+    const fondo = tokens['--bg'];
+    assert.ok(contraste(tokens[enHover], fondo) > contraste(tokens[enReposo], fondo),
+      `en modo ${modo} el borde del hover no se marca más que el de reposo`);
+  }
+});

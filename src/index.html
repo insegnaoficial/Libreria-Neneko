@@ -1739,10 +1739,20 @@ section{ padding-block:var(--s8); }
   margin:0; color:var(--text-2); font-size:.95rem; line-height:1.5;
 }
 
+/* Ojo: .btn-ghost está declarada dos veces, y ésta es la que gana por
+   venir después. La de más arriba queda pisada en color y borde, así
+   que tocar aquélla no cambia nada en pantalla — se perdieron un par
+   de minutos averiguándolo.
+
+   El borde era --border, que es el token de las divisiones finas:
+   1,44:1 de día y 1,81 de noche contra el fondo, y el botón casi no se
+   recortaba. Con --border-strong queda en 2,07 y 2,63. Sigue sin
+   llegar al 3:1 que pide un elemento de interfaz, pero el botón
+   también se identifica por su texto, que está en --text-2 a 5,95:1. */
 .btn-ghost{
   background:transparent;
   color:var(--text-2);
-  border:1px solid var(--border);
+  border:1px solid var(--border-strong);
   padding:var(--s3) var(--s4);
   border-radius:var(--r-md);
   cursor:pointer;
@@ -1756,7 +1766,10 @@ section{ padding-block:var(--s8); }
 
 .btn-ghost:hover{
   background:var(--surface-2);
-  border-color:var(--border-strong);
+  /* Un escalón más que en reposo. El hover decía --border-strong, que
+     ahora es el borde de siempre: dejado así, pasar el mouse no
+     cambiaba el borde y el estado no decía nada. */
+  border-color:var(--text-3);
   color:var(--text);
 }
 
