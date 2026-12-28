@@ -75,6 +75,13 @@ if (process.argv[2] === 'base') {
   // proporción sólo aparecen con los cuatro grupos y los nombres
   // largos de verdad.
   const grande = process.argv[3] === 'grande';
+  // La tabla se tira antes de recrearla. schema.sql es "create table
+  // if not exists", así que sobre una base local vieja no agrega las
+  // columnas nuevas y el panel revienta con "no such column". Son
+  // datos de ejemplo y la línea de abajo los reemplaza igual, así que
+  // tirarla no pierde nada — y mantiene a panel:base valiendo como
+  // "dejame la base como está hoy en el repo".
+  d1('--command=drop table if exists productos');
   d1('--file=db/schema.sql');
   d1(grande ? '--file=db/ejemplo-grande.sql' : '--file=db/ejemplo.sql');
   console.error(grande

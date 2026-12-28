@@ -731,3 +731,73 @@ test('la barra no se sombrea desde el JS', () => {
     'volvió la sombra de la barra escrita desde el JS.',
   );
 });
+
+// ------------------------------------------------------------
+// Carteles de oferta
+//
+// El porcentaje no se guarda en ningún lado: sale de los dos precios
+// cada vez que se dibuja la tarjeta. Estos tests afirman esa propiedad
+// desde afuera — qué termina adentro del HTML — y no la función que la
+// calcula, para que sigan valiendo si cambia de nombre o de lugar.
+// ------------------------------------------------------------
+
+const conOferta = (extra) => correrConApi([{
+  categoria: 'Ofertas', subcategoria: '', nombre: 'Cuaderno',
+  precio: '$ 700', detalle: '', imagen: '', keywords: '', ...extra,
+}]);
+
+test('el porcentaje del cartel sale de los dos precios', async () => {
+  const { html } = await conOferta({ oferta: 'rebaja', precio_antes: '$ 1.000' });
+  assert.match(html, /oferta-chapa">-30%</);
+  // Y el precio anterior se ve tachado, no sólo el porcentaje: el
+  // número es lo que hace creíble al cartel.
+  assert.match(html, /price-antes">\$ 1\.000</);
+});
+
+test('una rebaja al revés no dibuja ningún cartel', async () => {
+  // Esto no es un caso de laboratorio: la pantalla de precios del panel
+  // puede subir el precio de ahora. Antes que un cartel que miente, se
+  // prefiere ninguno.
+  const { html } = await conOferta({ precio: '$ 1.200', oferta: 'rebaja', precio_antes: '$ 1.000' });
+  assert.doesNotMatch(html, /oferta-chapa/);
+  assert.doesNotMatch(html, /price-antes/);
+});
+
+test('un precio que no es un número tampoco dibuja cartel', async () => {
+  const { html } = await conOferta({ precio: 'A consultar', oferta: 'rebaja', precio_antes: '$ 1.000' });
+  assert.doesNotMatch(html, /oferta-chapa/);
+});
+
+test('las ofertas por cantidad ponen el cartel y no tocan el precio', async () => {
+  for (const oferta of ['2x1', '3x2']) {
+    const { html } = await conOferta({ oferta });
+    assert.match(html, new RegExp(`oferta-chapa">${oferta}<`));
+    assert.doesNotMatch(html, /price-antes/);
+  }
+});
+
+test('un producto sin oferta no trae nada de todo esto', async () => {
+  const { html } = await conOferta({});
+  assert.doesNotMatch(html, /oferta-chapa/);
+  assert.doesNotMatch(html, /price-antes/);
+});
+
+test('con rebaja, el precio de ahora queda legible por su cuenta', async () => {
+  // Los dos precios viven adentro del mismo .price. El catálogo de
+  // respaldo lee esa caja entera, así que sin un elemento propio para
+  // el precio de ahora devolvería "$ 1.000$ 700" y guardaría eso como
+  // precio. Hoy el respaldo sale de las tarjetas escritas a mano, que
+  // no tienen oferta — por eso se rompería en silencio.
+  const { html } = await conOferta({ oferta: 'rebaja', precio_antes: '$ 1.000' });
+  assert.match(html, /price-ahora">\$ 700</);
+});
+
+test('la oferta viaja hasta el mensaje de WhatsApp', async () => {
+  // El botón de sumar es lo único que une la tarjeta con el pedido: si
+  // la oferta no sale de acá, el mensaje que le llega a la dueña no
+  // dice que el cliente la está pidiendo en oferta.
+  const { html } = await conOferta({ oferta: '2x1' });
+  assert.match(html, /data-oferta="2x1"/);
+  const rebaja = await conOferta({ oferta: 'rebaja', precio_antes: '$ 1.000' });
+  assert.match(rebaja.html, /data-oferta="-30%"/);
+});

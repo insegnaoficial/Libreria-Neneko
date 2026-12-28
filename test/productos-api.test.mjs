@@ -306,3 +306,104 @@ test('validarProducto normaliza el precio al guardar', () => {
   assert.equal(r.ok, true);
   assert.equal(r.producto.precio, '$ 4.300');
 });
+
+// ------------------------------------------------------------
+// Ofertas
+//
+// Lo que estos tests cuidan no es que el campo exista, es que el
+// cartel nunca pueda contradecir a los números que tiene al lado. El
+// porcentaje no se guarda: se calcula de los dos precios cada vez. Por
+// eso lo único que hay que defender acá es que los dos precios siempre
+// sean comparables y estén en el orden correcto.
+// ------------------------------------------------------------
+
+test('una oferta que no está en la lista se rechaza', () => {
+  const r = validarProducto({ categoria: 'Ofertas', nombre: 'Cuaderno', oferta: 'mitad de precio' });
+  assert.equal(r.ok, false);
+  assert.match(r.errores.join(' '), /no existe/);
+});
+
+test('las ofertas por cantidad no guardan precio anterior, aunque se lo manden', () => {
+  // No es una validación estricta a propósito: la ficha manda el campo
+  // siempre, esté visible o no. Lo que no puede pasar es que quede
+  // guardado esperando y reaparezca el día que alguien ponga 'rebaja'.
+  for (const oferta of ['2x1', '3x2']) {
+    const r = validarProducto({
+      categoria: 'Ofertas', nombre: 'Cuaderno', precio: '1000',
+      oferta, precio_antes: '2000',
+    });
+    assert.ok(r.ok, r.errores?.join(' / '));
+    assert.equal(r.producto.oferta, oferta);
+    assert.equal(r.producto.precio_antes, null);
+  }
+});
+
+test('sacar la oferta limpia el precio anterior', () => {
+  const r = validarProducto({
+    categoria: 'Ofertas', nombre: 'Cuaderno', precio: '1000',
+    oferta: '', precio_antes: '2000',
+  });
+  assert.ok(r.ok, r.errores?.join(' / '));
+  assert.equal(r.producto.oferta, null);
+  assert.equal(r.producto.precio_antes, null);
+});
+
+test('una rebaja al revés se rechaza, y la de igual precio también', () => {
+  for (const [ahora, antes] of [['1200', '1000'], ['1000', '1000']]) {
+    const r = validarProducto({
+      categoria: 'Ofertas', nombre: 'Cuaderno', precio: ahora,
+      oferta: 'rebaja', precio_antes: antes,
+    });
+    assert.equal(r.ok, false, `esperaba rechazo con ahora=${ahora} antes=${antes}`);
+    assert.match(r.errores.join(' '), /mayor que el de ahora/);
+  }
+});
+
+test('una rebaja necesita dos precios que se puedan comparar', () => {
+  const sinAnterior = validarProducto({
+    categoria: 'Ofertas', nombre: 'Cuaderno', precio: '1000', oferta: 'rebaja',
+  });
+  assert.equal(sinAnterior.ok, false);
+
+  // "A consultar" es un precio válido en el resto del panel, pero no
+  // hay porcentaje que calcular contra él.
+  const sinNumero = validarProducto({
+    categoria: 'Ofertas', nombre: 'Cuaderno', precio: '1000',
+    oferta: 'rebaja', precio_antes: 'A consultar',
+  });
+  assert.equal(sinNumero.ok, false);
+  assert.match(sinNumero.errores.join(' '), /número/);
+});
+
+test('una rebaja bien puesta se guarda con los dos precios normalizados', () => {
+  const r = validarProducto({
+    categoria: 'Ofertas', nombre: 'Cuaderno', precio: '700', oferta: 'rebaja',
+    precio_antes: '1,000.00',
+  });
+  assert.ok(r.ok, r.errores?.join(' / '));
+  assert.equal(r.producto.precio, '$ 700');
+  assert.equal(r.producto.precio_antes, '$ 1.000');
+});
+
+test('el listado que lee la página trae la oferta y el precio anterior', () => {
+  // Sin esto la base guarda la oferta, el panel la muestra y la página
+  // no dibuja nada: pasó, y no falla ningún otro test.
+  const db = baseNueva();
+  alta(db, 'p1', {
+    categoria: 'Ofertas', nombre: 'Cuaderno', precio: '700',
+    oferta: 'rebaja', precio_antes: '1000',
+  });
+  const [fila] = traer(db, consultaListado('novedades'));
+  assert.equal(fila.oferta, 'rebaja');
+  assert.equal(fila.precio_antes, '$ 1.000');
+});
+
+test('la base rechaza un precio anterior sin rebaja', () => {
+  // El coalesce del CHECK no es adorno: sin él, con oferta en null la
+  // comparación da null, SQLite sólo rechaza un CHECK cuando da false,
+  // y el constraint existía sin frenar nada.
+  const db = baseNueva();
+  assert.throws(() => db.prepare(
+    `insert into productos (id, categoria, nombre, precio_antes) values ('x', 'c', 'n', '$ 1.000')`
+  ).run());
+});

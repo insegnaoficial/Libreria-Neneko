@@ -363,6 +363,15 @@
   --brand-bright:  #6BC2C2;   /* el turquesa de marca, tal cual */
   --ok:            #17795F;   /* abierto */
   --closed:        #A8452A;   /* cerrado */
+  /* Oferta. Es el único color del sitio que no sale ni de la escala de
+     grises ni del turquesa ni de los tres de estado, y hace falta uno
+     propio: --closed es el rojo de "cerrado" y de "borrar", y una
+     oferta pintada de ese rojo se lee como un error. Rosa profundo,
+     que es lo que la gente ya asocia con una rebaja sin que se lo
+     expliquen, y que no choca con el turquesa de la marca.
+     Medido sobre la chapa teñida que lo usa: 5,77:1 de día, 6,35 de
+     noche. */
+  --oferta:        #9A2B62;   /* 2x1, 3x2, precio rebajado */
   --wa:            #1FA855;   /* verde WhatsApp legible sobre claro */
 
   /* --- Botón primario --- */
@@ -443,6 +452,7 @@
     --brand-bright:  #8AD3D3;
     --ok:            #4ECB93;
     --closed:        #F0846A;
+    --oferta:        #F2A0C8;
     --wa:            #25D366;
 
     /* El botón no se invierte con el tema: es el chip de marca, y turquesa
@@ -1640,6 +1650,24 @@ section{ padding-block:var(--s8); }
   overflow:hidden;
   position:relative;
 }
+/* La chapa de oferta. Va sobre la foto y no al lado del precio porque
+   es lo que tiene que frenar el ojo cuando la persona barre la grilla,
+   y en la grilla lo que se ve primero son las fotos.
+   El fondo es opaco (color-mix contra --surface, no contra
+   transparent): atrás puede haber una foto de cualquier color, y un
+   fondo traslúcido dejaría el contraste del texto librado a la suerte
+   de esa foto. Opaco, los 5,77:1 medidos valen siempre. */
+.oferta-chapa{
+  position:absolute; top:var(--s2); left:var(--s2); z-index:2;
+  padding:3px var(--s2);
+  border-radius:var(--r-full);
+  background:color-mix(in srgb, var(--oferta) 14%, var(--surface));
+  border:1px solid color-mix(in srgb, var(--oferta) 38%, var(--surface));
+  color:var(--oferta);
+  font-family:'IBM Plex Mono', ui-monospace, monospace;
+  font-size:.6875rem; font-weight:600; letter-spacing:.02em;
+  white-space:nowrap;
+}
 .product-thumb svg{ width:72px; height:72px; }
 .product-thumb img{ width:100%; height:100%; object-fit:cover; transition:opacity .4s ease; }
 .product-thumb img[data-loading="true"]{ opacity:0; }
@@ -1951,6 +1979,19 @@ body[data-pedido-lleno="true"] #stickyCta{ display:none; }
   border-top-color:var(--border-strong);
   transition:all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
+/* Con rebaja el precio son dos, y van uno arriba del otro y no en
+   fila: en la grilla de dos columnas la tarjeta mide unos 165px y
+   "$ 1.000 $ 700" no entra. La clase la pone el JS cuando hay rebaja,
+   en vez de :has(), para que no dependa de que el navegador lo
+   soporte: acá un fallo no es que se vea distinto, es que el precio
+   se desborda de la tarjeta. */
+.product-info .price-con-oferta{
+  flex-direction:column; align-items:flex-start; gap:0; line-height:1.15;
+}
+.price-antes{
+  font-size:.75em; font-weight:400; color:var(--text-3);
+  text-decoration-thickness:1px;
+}
 .product-info .price{
   display:flex;
   align-items:center;
@@ -2038,6 +2079,8 @@ body[data-pedido-lleno="true"] #stickyCta{ display:none; }
   /* El precio deja de estar pegado al borde: se centra en el espacio que
      queda a la izquierda del botón. */
   .product-info .price{ font-size:.8125rem; flex:1; justify-content:center; }
+  /* Acá el precio va centrado, así que los dos de la rebaja también. */
+  .product-info .price-con-oferta{ align-items:center; }
   .product-thumb{ aspect-ratio:1; }
   .product-thumb svg{ width:44px; height:44px; }
 }
@@ -3401,12 +3444,58 @@ body[data-category-view="true"] section{
   const linkConsulta = nombre =>
     `${WHATSAPP}?text=${encodeURIComponent('Hola Neneko! Como están? Queria consultar por "' + nombre + '"')}`;
 
+  // Cuánto es un precio, como número. Los dos precios ya vienen
+  // normalizados por el Worker a "$ 1.200" antes de guardarse, así que
+  // acá alcanza con leer ese formato: el parser de precios escritos a
+  // mano (coma inglesa, "100 c/u", "A consultar") vive en
+  // functions/_lib/productos.js y no se repite acá.
+  const montoCanonico = t => {
+    const m = String(t ?? '').match(/(\d[\d.]*)(?:,(\d{1,2}))?/);
+    if(!m) return null;
+    const n = Number(m[1].replace(/\./g, '') + (m[2] ? '.' + m[2] : ''));
+    return Number.isFinite(n) ? n : null;
+  };
+
+  // Lo que dice la chapa. '' significa que no se dibuja ninguna.
+  //
+  // El porcentaje se calcula acá y no se guarda en la base. Guardado,
+  // bastaría con que alguien cambie el precio desde la pantalla de
+  // precios para que el cartel quede diciendo otra cosa que los dos
+  // números que tiene al lado — y el cartel es lo primero que se lee.
+  const cartelDeOferta = p => {
+    if(!p || !p.oferta) return '';
+    if(p.oferta !== 'rebaja') return p.oferta;        // 2x1, 3x2
+    const antes = montoCanonico(p.precio_antes);
+    const ahora = montoCanonico(p.precio);
+    // Sin cartel antes que con un cartel que miente. La pantalla de
+    // precios puede subir el precio de ahora sin tocar el anterior, y
+    // "antes $ 1.000 / ahora $ 1.200" no es una rebaja.
+    if(antes === null || ahora === null || antes <= ahora) return '';
+    return '-' + Math.round((1 - ahora / antes) * 100) + '%';
+  };
+
+  const chapaDeOferta = p => {
+    const t = cartelDeOferta(p);
+    return t ? `<span class="oferta-chapa">${esc(t)}</span>` : '';
+  };
+
+  // El precio, solo o con el anterior tachado arriba.
+  const bloquePrecio = p => {
+    const ahora = esc(p.precio) || 'Consultar';
+    if(p.oferta !== 'rebaja' || !cartelDeOferta(p)) {
+      return `<div class="price">${ahora}</div>`;
+    }
+    return `<div class="price price-con-oferta">` +
+      `<s class="price-antes">${esc(p.precio_antes)}</s>` +
+      `<span class="price-ahora">${ahora}</span></div>`;
+  };
+
   // Botón para sumar a la lista de pedido. El estado (puesto / no
   // puesto) no se escribe acá: lo pone pintar() después de cada
   // redibujo, que es el único que sabe qué hay en la lista.
-  const botonSumar = (nombre, precio) =>
+  const botonSumar = (nombre, precio, oferta) =>
     `<button type="button" class="sumar-pedido" data-sumar="${esc(nombre)}"` +
-    ` data-precio="${esc(precio || '')}" aria-pressed="false"` +
+    ` data-precio="${esc(precio || '')}" data-oferta="${esc(oferta || '')}" aria-pressed="false"` +
     ` title="Sumar a mi pedido">` +
     `<svg class="icono-mas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">` +
     `<path d="M12 5v14M5 12h14"/></svg>` +
@@ -3589,14 +3678,20 @@ body[data-category-view="true"] section{
 
   function buildMercaditoHTML(rows, cardIndex = 0){
     // Detectar formato: 7+ columnas (Cat|Subcat|Prod|Price|Detail|Image|Keywords) o 6 columnas (Cat|Subcat|Prod|Price|Detail|Image) o 3-5 columnas (Cat|Prod|Price[|Detail[|Image]])
+    const tieneNueve = rows.length > 0 && rows[0].length >= 9;
     const tieneSiete = rows.length > 0 && rows[0].length >= 7;
     const tieneSeis = rows.length > 0 && rows[0].length >= 6;
     const grupos = new Map();
 
     rows.forEach(row => {
       let categoria, subcategoria, nombre, precio, detalle, imagen, keywords;
+      let oferta = '', precio_antes = '';
 
-      if(tieneSiete){
+      if(tieneNueve){
+        // Con ofertas (9 cols): las siete de siempre + Oferta + Precio anterior
+        [categoria, subcategoria, nombre, precio, detalle, imagen, keywords,
+         oferta, precio_antes] = row;
+      } else if(tieneSiete){
         // Formato nuevo con keywords (7 cols): Categoría | Sub-Categoría | Producto | Precio | Detalle | Imagen | Keywords
         [categoria, subcategoria, nombre, precio, detalle, imagen, keywords] = row;
       } else if(tieneSeis){
@@ -3613,7 +3708,8 @@ body[data-category-view="true"] section{
       if(!categoria || !nombre) return;
 
       if(!grupos.has(categoria)) grupos.set(categoria, []);
-      grupos.get(categoria).push({ subcategoria, nombre, precio, detalle, imagen, keywords });
+      grupos.get(categoria).push({ subcategoria, nombre, precio, detalle, imagen, keywords,
+                                   oferta, precio_antes });
     });
 
     // Renderizar todos los productos agrupados por Categoría
@@ -3641,7 +3737,7 @@ body[data-category-view="true"] section{
           .join(' ');
         const searchText = normalize(`${p.nombre} ${p.detalle || ''} ${categoria} ${keywordsList}`);
 
-        const thumb = `<div class="product-thumb${toneClass}" data-loading="${tieneFoto(p) ? 'true' : 'false'}">${thumbContent}</div>`;
+        const thumb = `<div class="product-thumb${toneClass}" data-loading="${tieneFoto(p) ? 'true' : 'false'}">${thumbContent}${chapaDeOferta(p)}</div>`;
         globalCardIndex++;
 
         const waIcon = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -3656,8 +3752,8 @@ body[data-category-view="true"] section{
               ${detalle}
             </div>
             <div class="product-footer">
-              <div class="price">${esc(p.precio) || 'Consultar'}</div>
-              ${botonSumar(p.nombre, p.precio)}
+              ${bloquePrecio(p)}
+              ${botonSumar(p.nombre, p.precio, cartelDeOferta(p))}
             </div>
           </div>
         </div>`;
@@ -3737,7 +3833,7 @@ body[data-category-view="true"] section{
           .join(' ');
         const searchText = normalize(`${p.nombre} ${p.detalle || ''} ${categoryName} ${keywordsList}`);
 
-        const thumb = `<div class="product-thumb${toneClass}" data-loading="${tieneFoto(p) ? 'true' : 'false'}">${thumbContent}</div>`;
+        const thumb = `<div class="product-thumb${toneClass}" data-loading="${tieneFoto(p) ? 'true' : 'false'}">${thumbContent}${chapaDeOferta(p)}</div>`;
 
         const waIcon = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
@@ -3751,8 +3847,8 @@ body[data-category-view="true"] section{
               ${detalle}
             </div>
             <div class="product-footer">
-              <div class="price">${esc(p.precio) || 'Consultar'}</div>
-              ${botonSumar(p.nombre, p.precio)}
+              ${bloquePrecio(p)}
+              ${botonSumar(p.nombre, p.precio, cartelDeOferta(p))}
             </div>
           </div>
         </div>`;
@@ -3844,10 +3940,14 @@ body[data-category-view="true"] section{
    * toca el dibujado: ese camino ya esta probado y no hay motivo para
    * reescribirlo solo porque cambio de donde salen los datos.
    */
+  // Las filas son posicionales, herencia de cuando el catálogo salía de
+  // una planilla. Agregar un dato es agregar dos posiciones al final y
+  // enseñárselas al lector de abajo: no alcanza con tocar un lugar.
   function filasDesdeProductos(productos){
     return productos.map(p => [
       p.categoria, p.subcategoria, p.nombre,
       p.precio, p.detalle, p.imagen, p.keywords,
+      p.oferta, p.precio_antes,
     ].map(v => v == null ? '' : String(v)));
   }
 
@@ -3860,6 +3960,7 @@ body[data-category-view="true"] section{
         subcategoria: p.subcategoria || '', nombre: p.nombre,
         precio: p.precio || '', detalle: p.detalle || '',
         imagen: p.imagen || '', keywords: p.keywords || '',
+        oferta: p.oferta || '', precio_antes: p.precio_antes || '',
       });
     }
     return grupos;
@@ -4272,7 +4373,14 @@ body[data-category-view="true"] section{
         categoria,
         subcategoria: '',
         nombre: card.querySelector('h4')?.textContent.trim() || '',
-        precio: card.querySelector('.price')?.textContent.trim() || '',
+        // .price-ahora primero: en una tarjeta con rebaja, .price
+        // contiene los dos precios y leerla entera devuelve
+        // "$ 5.000$ 2.500". Hoy esto corre sólo sobre las tarjetas
+        // escritas a mano del HTML, que no tienen oferta, así que no
+        // rompe nada — y por eso mismo se rompería en silencio el día
+        // que alguna la tenga.
+        precio: (card.querySelector('.price-ahora') || card.querySelector('.price'))
+          ?.textContent.trim() || '',
         detalle: card.querySelector('.product-detalle')?.textContent.trim() || '',
         imagen: card.querySelector('img')?.getAttribute('src') || '',
         keywords: ''
@@ -4612,6 +4720,9 @@ body[data-category-view="true"] section{
             return [i.nombre, {
               nombre: i.nombre,
               precio: typeof i.precio === 'string' ? i.precio : '',
+              // Puede faltar: en el localStorage de alguien que armó el
+              // pedido antes de que existieran las ofertas no está.
+              oferta: typeof i.oferta === 'string' ? i.oferta : '',
               cant: Math.min(99, Math.max(1, parseInt(i.cant, 10) || 1)),
             }];
           }));
@@ -4644,7 +4755,9 @@ body[data-category-view="true"] section{
       let entraron = 0;
       for(const i of todos){
         if(entraron >= TOPE) break;
-        const r = '• ' + i.cant + ' x ' + i.nombre;
+        // La oferta va en el renglón: si se pierde acá, se pierde
+        // justo donde se cierra la venta.
+        const r = '• ' + i.cant + ' x ' + i.nombre + (i.oferta ? ' (' + i.oferta + ')' : '');
         const faltarian = todos.length - (entraron + 1);
         const cola = faltarian > 0
           ? '\n• y ' + faltarian + ' producto' + (faltarian === 1 ? '' : 's') + ' más'
@@ -4725,9 +4838,9 @@ body[data-category-view="true"] section{
       guardar();
     }
 
-    function sumar(nombre, precio){
+    function sumar(nombre, precio, oferta){
       if(pedido.has(nombre)) pedido.delete(nombre);
-      else pedido.set(nombre, { nombre: nombre, precio: precio || '', cant: 1 });
+      else pedido.set(nombre, { nombre: nombre, precio: precio || '', oferta: oferta || '', cant: 1 });
       pintar();
     }
 
@@ -4756,7 +4869,7 @@ body[data-category-view="true"] section{
     // listener por botón se perdería en el primer redibujo.
     document.addEventListener('click', function(e){
       const s = e.target.closest('[data-sumar]');
-      if(s){ e.preventDefault(); sumar(s.dataset.sumar, s.dataset.precio); return; }
+      if(s){ e.preventDefault(); sumar(s.dataset.sumar, s.dataset.precio, s.dataset.oferta); return; }
       const menos = e.target.closest('[data-menos]');
       if(menos){ mover(menos.dataset.menos, -1); return; }
       const mas = e.target.closest('[data-mas]');

@@ -61,6 +61,20 @@ create table if not exists productos (
 
   keywords       text,
 
+  -- Oferta. Son dos cosas distintas que la dueña vive como una sola:
+  --   '2x1' / '3x2'  → no cambian el precio, sólo ponen el cartel.
+  --   'rebaja'       → el precio bajó, y hace falta el anterior.
+  -- Lista cerrada y no texto libre a propósito: escrito a mano terminan
+  -- conviviendo "2x1", "2 X 1" y "2×1" en la misma grilla.
+  oferta         text,
+
+  -- Cuánto costaba antes, sólo cuando oferta = 'rebaja'. Texto como
+  -- precio y por el mismo motivo, y normalizado por el mismo código.
+  -- El porcentaje NO se guarda: se calcula de los dos precios cada vez
+  -- que se dibuja. Guardado, una edición del precio lo dejaría mintiendo,
+  -- y el cartel es lo primero que se lee.
+  precio_antes   text,
+
   -- Orden manual dentro de cada categoría. Con la planilla el orden era
   -- el de las filas y moverlo era cortar y pegar.
   orden          integer not null default 0,
@@ -87,7 +101,20 @@ create table if not exists productos (
     check (length(trim(nombre)) > 0),
 
   constraint productos_categoria_no_vacia
-    check (length(trim(categoria)) > 0)
+    check (length(trim(categoria)) > 0),
+
+  -- Si el panel manda una oferta que el sitio no sabe dibujar, el
+  -- producto se queda sin cartel en silencio. Mejor que falle acá.
+  constraint productos_oferta_valida
+    check (oferta is null or oferta in ('2x1', '3x2', 'rebaja')),
+
+  -- Un precio anterior sin rebaja es basura que vuelve a aparecer sola
+  -- el día que alguien cambie la oferta de tipo.
+  -- El coalesce no es adorno: sin él, con oferta en null la comparación
+  -- da null, y SQLite sólo rechaza un CHECK cuando da false. Escrito
+  -- como "oferta = 'rebaja'" el constraint existía y no frenaba nada.
+  constraint productos_precio_antes_solo_con_rebaja
+    check (precio_antes is null or coalesce(oferta, '') = 'rebaja')
 );
 
 

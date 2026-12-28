@@ -114,3 +114,29 @@ insert into productos (id, seccion, categoria, subcategoria, nombre, precio, det
   ('ej-092', 'menu', 'Librería Escolar', null, '52', null, null, 52, 0),
   ('ej-093', 'menu', 'Librería Escolar', null, '53', null, null, 53, 0),
   ('ej-094', 'menu', 'Librería Escolar', null, '54', null, null, 54, 0);
+
+-- ============================================================
+-- Ofertas
+--
+-- En el catálogo real la oferta está escrita adentro del nombre:
+-- "2x1 Cuaderno A4 Rayado", "25% off Carpeta N°3", "3x2 Block de
+-- Notas", "30% off Cartuchera". Eso es justo lo que el campo de oferta
+-- viene a sacar del nombre: escrito a mano cada uno queda distinto, no
+-- se puede filtrar ni contar, y el día que la oferta se termina hay que
+-- acordarse de editar el nombre.
+--
+-- Acá quedan como van a quedar después: el nombre dice qué es el
+-- producto y la oferta va en su campo. El porcentaje no se carga, sale
+-- de los dos precios.
+-- ============================================================
+
+update productos set nombre = 'Cuaderno A4 Rayado', oferta = '2x1'
+  where id = 'ej-005';
+update productos set nombre = 'Carpeta N°3', oferta = 'rebaja',
+                     precio = '$ 2.500', precio_antes = '$ 5.000'
+  where id = 'ej-006';
+update productos set nombre = 'Block de Notas', oferta = '3x2'
+  where id = 'ej-007';
+update productos set nombre = 'Cartuchera', oferta = 'rebaja',
+                     precio = '$ 6.000', precio_antes = '$ 8.600'
+  where id = 'ej-008';

@@ -64,6 +64,11 @@
   --text-inv:#F2F5F6; --text-inv-2:#BAC6CE;
   --brand:#3F7575; --brand-bright:#6BC2C2;
   --ok:#17795F; --closed:#A8452A; --aviso:#8A5A0B;
+  /* Oferta. Mismo par que el del sitio, y por el mismo motivo: --closed
+     es el rojo de "cerrado" y de "borrar", así que una oferta pintada
+     de ese rojo se lee como un error. Acá se usa sólo en la línea del
+     Resumen que cuenta cuántas ofertas hay puestas. */
+  --oferta:        #9A2B62;
   --btn-bg:#6BC2C2; --btn-bg-hover:#56A4A4; --btn-text:#2B2B2B;
   /* Halo de la casilla de precio que fue tocada y está sin guardar.
      Va como token y no literal: la regla del proyecto es que ningún
@@ -101,6 +106,7 @@
     --text-inv:#E8ECEF; --text-inv-2:#9AA5B3;
     --brand:#6BC2C2; --brand-bright:#8AD3D3;
     --ok:#4ECB93; --closed:#F0846A; --aviso:#E0A94A;
+    --oferta:        #F2A0C8;
     --halo-marca:rgba(107,194,194,.20);
     /* Mismo valor en los dos modos: el turquesa con texto oscuro ya
        cumple AA en ambos. Se repiten igual porque la regla del
@@ -441,6 +447,21 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 .cifra-punto[data-tono="aviso"]{ background:var(--aviso); }
 .cifra-punto[data-tono="alerta"]{ background:var(--closed); }
 .cifra-punto[data-tono="neutro"]{ background:var(--border-strong); }
+.cifra-punto[data-tono="oferta"]{ background:var(--oferta); }
+
+/* La línea de ofertas del Resumen. No va como quinta cifra arriba: la
+   grilla es repeat(auto-fit, minmax(150px,1fr)) y en la columna de 720
+   hay 656 px, así que cinco cuadros caen 4 + 1 y el quinto queda solo
+   en su renglón — exactamente lo que el comentario de .resumen-cifras
+   dice que se arregló bajando el mínimo a 150. */
+/* El color va en el punto y no en la frase. Pintar el párrafo entero de
+   rosa gritaba más que lo que dice, y además no andaba: .ayuda está
+   declarada después y le ganaba el color. El punto es el patrón que el
+   Resumen ya usa para decir de qué habla una cifra. */
+.resumen-ofertas{
+  margin:var(--s3) 0 0; padding-top:var(--s3);
+  border-top:1px solid var(--border);
+}
 .cifra-valor{ margin:0; font-size:2rem; font-weight:600; line-height:1; }
 
 .resumen-caja{
@@ -1549,6 +1570,33 @@ img.mini{ display:block; }
       <input type="text" id="f-precio" maxlength="40" autocomplete="off" placeholder="$ 3.000">
     </div>
 
+    <!-- Lista y no texto libre: escrito a mano terminan conviviendo
+         "2x1", "2 X 1" y "2×1" en la misma grilla, y cada uno se ve
+         distinto en la página. -->
+    <div class="campo">
+      <label for="f-oferta">¿Tiene oferta?</label>
+      <p class="ayuda">Si elegís una, al producto le aparece un cartel en la página.</p>
+      <div class="con-flecha">
+        <select id="f-oferta">
+          <option value="">Ninguna</option>
+          <option value="2x1">2x1</option>
+          <option value="3x2">3x2</option>
+          <option value="rebaja">Precio rebajado</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Sólo aparece con "Precio rebajado". Las ofertas por cantidad no
+         cambian el precio, así que pedirle el anterior sería pedirle un
+         dato que no existe. -->
+    <div class="campo" id="campo-precio-antes" hidden>
+      <label for="f-precio-antes">¿Cuánto costaba antes?</label>
+      <p class="ayuda">Tiene que ser más que el precio de ahora. El descuento se calcula
+        solo: no hace falta que pongas el porcentaje.</p>
+      <input type="text" id="f-precio-antes" maxlength="40" autocomplete="off"
+             placeholder="$ 4.500">
+    </div>
+
     <!-- Grupo y subgrupo van envueltos porque en la computadora
          comparten renglón: son una sola decisión en dos pasos, y el
          segundo depende del primero. En el celular el envoltorio no
@@ -2142,6 +2190,10 @@ img.mini{ display:block; }
       ocultos: todo.length - visibles.length,
       sinFoto: visibles.length - conFoto.length,
       sinPrecio: visibles.length - conPrecio.length,
+      // Las ofertas se vencen y nadie las saca. Contarlas acá es lo
+      // único que hace falta para que se vean cada vez que entra, sin
+      // agregarle un campo de fecha que habría que acordarse de poner.
+      conOferta: visibles.filter((x) => x.oferta).length,
       completos: completos.length,
       pct: visibles.length ? Math.round((completos.length / visibles.length) * 100) : 0,
       grupos: Object.values(grupos).sort((a, b) =>
@@ -2185,6 +2237,9 @@ img.mini{ display:block; }
           <span style="width:${e.pct}%"></span>
         </div>
         <p class="ayuda" style="margin:var(--s3) 0 0">${e.pct}% completo</p>
+        ${e.conOferta ? `<p class="ayuda resumen-ofertas"><span class="cifra-punto" data-tono="oferta"></span>${e.conOferta} producto${
+          e.conOferta === 1 ? ' tiene' : 's tienen'} una oferta puesta. Si alguna ya se
+          terminó, sacásela desde el producto.</p>` : ''}
       </div>
 
       ${Object.keys(SECCIONES_ROTULO).map((sec) => `
@@ -2299,11 +2354,24 @@ img.mini{ display:block; }
     const fallaron = [];
     for (const i of cambiados) {
       const id = i.dataset.precioDe;
+      // Un producto con precio rebajado no se puede tocar sólo de un
+      // lado: si el precio nuevo le queda por encima del anterior, deja
+      // de ser una rebaja y el cartel pasa a mentir. Mandando también la
+      // oferta y el precio anterior, el servidor compara los tres y
+      // devuelve el error en vez de guardar algo que no se puede
+      // dibujar. Sin esto el guardado pasaba y el cartel desaparecía de
+      // la página sin que nadie dijera nada.
+      const local = estado.productos.find((x) => x.id === id);
+      const cuerpo = { precio: i.value };
+      if (local && local.oferta === 'rebaja') {
+        cuerpo.oferta = 'rebaja';
+        cuerpo.precio_antes = local.precio_antes || '';
+      }
       try {
         const r = await api(`/api/productos/${encodeURIComponent(id)}`, {
           method: 'PUT',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ precio: i.value }),
+          body: JSON.stringify(cuerpo),
         });
         // Se muestra lo que quedó guardado de verdad, no lo que ella
         // escribió: así ve el formato que se aplicó. El PUT devuelve el
@@ -2311,7 +2379,6 @@ img.mini{ display:block; }
         const guardado = (r && r.precio) || '';
         i.value = guardado;
         i.dataset.original = guardado;
-        const local = estado.productos.find((x) => x.id === id);
         if (local) local.precio = guardado || null;
       } catch (e) {
         fallaron.push(i.dataset.precioDe);
@@ -2469,6 +2536,9 @@ img.mini{ display:block; }
     $('#form-errores').innerHTML = '';
     $('#f-nombre').value = p.nombre || '';
     $('#f-precio').value = p.precio || '';
+    $('#f-oferta').value = p.oferta || '';
+    $('#f-precio-antes').value = p.precio_antes || '';
+    mostrarPrecioAntes();
     $('#f-detalle').value = p.detalle || '';
     $('#f-keywords').value = p.keywords || '';
     $('#f-orden').value = p.orden ?? 0;
@@ -2667,6 +2737,14 @@ img.mini{ display:block; }
     return esNueva(sel) ? $('#f-categoria-nueva').value : sel.value;
   }
 
+  // El campo del precio anterior sólo tiene sentido con una rebaja.
+  // Escondido y no deshabilitado: un campo gris que no se puede tocar
+  // obliga a preguntarse por qué, y la respuesta no le sirve de nada.
+  function mostrarPrecioAntes() {
+    const hay = $('#f-oferta').value === 'rebaja';
+    $('#campo-precio-antes').hidden = !hay;
+  }
+
   async function guardar() {
     const boton = $('#btn-guardar');
     boton.disabled = true;
@@ -2690,6 +2768,11 @@ img.mini{ display:block; }
       categoria: categoriaElegida(),
       subcategoria: subcategoriaElegida(),
       precio: $('#f-precio').value,
+      oferta: $('#f-oferta').value,
+      // Va siempre, aunque el campo esté escondido: el servidor lo
+      // ignora y lo deja en null cuando la oferta no es una rebaja,
+      // así que no hace falta decidirlo acá también.
+      precio_antes: $('#f-precio-antes').value,
       detalle: $('#f-detalle').value,
       keywords: $('#f-keywords').value,
       imagen: $('#f-imagen').value,
@@ -2821,6 +2904,7 @@ img.mini{ display:block; }
   });
   $('#f-categoria-nueva').addEventListener('input', () => llenarSelectorSub(''));
   $('#f-subcategoria').addEventListener('change', mostrarCampoSubNuevo);
+  $('#f-oferta').addEventListener('change', mostrarPrecioAntes);
 
   // ============================================================
   // Barra lateral en pantalla grande

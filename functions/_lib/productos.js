@@ -12,6 +12,18 @@
 
 export const SECCIONES = ['novedades', 'menu'];
 
+// Las ofertas que el sitio sabe dibujar. Lista cerrada y no texto
+// libre a propósito: escrito a mano terminan conviviendo "2x1",
+// "2 X 1" y "2×1" en la misma grilla.
+//
+// Son dos cosas distintas que la dueña vive como una sola. '2x1' y
+// '3x2' no tocan el precio, sólo ponen el cartel. 'rebaja' sí: ahí
+// hace falta cuánto costaba antes, y el porcentaje sale de los dos
+// precios. El porcentaje no se guarda ni se escribe: si se escribiera,
+// tarde o temprano diría una cosa distinta de la que dicen los precios,
+// y el cartel es lo primero que se lee.
+export const OFERTAS = ['2x1', '3x2', 'rebaja'];
+
 // Topes de largo. No son caprichos de prolijidad: el panel es el único
 // que escribe, pero si algún día un bug manda un campo enorme, esto lo
 // frena antes de que llegue a la base y rompa la grilla del sitio.
@@ -20,6 +32,7 @@ const LARGOS = {
   subcategoria: 80,
   nombre: 120,
   precio: 40,
+  precio_antes: 40,
   detalle: 200,
   imagen: 600,
   keywords: 300,
@@ -61,14 +74,25 @@ export function esImagenValida(v) {
  * propósito: "A consultar" o "Según medida" son precios válidos acá, y
  * romperlos sería peor que no tocarlos.
  */
-export function normalizarPrecio(valor) {
+/**
+ * Parte un precio escrito a mano en { crudo, n, sufijo }.
+ *
+ * Existe separado de normalizarPrecio porque hay dos preguntas
+ * distintas sobre un precio: "¿cómo se escribe?" y "¿cuánto es?". La
+ * segunda la necesitan las ofertas, para saber si el precio anterior
+ * es mayor que el de ahora. Partirlo en dos evita tener el mismo
+ * parseo escrito dos veces y que se despeguen.
+ *
+ * n viene en null cuando no hay número que sacar ("A consultar").
+ */
+function partirPrecio(valor) {
   const crudo = String(valor ?? '').trim();
   if (!crudo) return null;
 
   // El número es la primera tirada de dígitos con sus separadores. Lo
   // que venga después se conserva como sufijo.
   const m = crudo.match(/(\d[\d.,]*)(.*)$/s);
-  if (!m) return crudo;
+  if (!m) return { crudo, n: null, sufijo: '' };
 
   const [, numero, resto] = m;
   const sufijo = resto.trim();
@@ -87,10 +111,18 @@ export function normalizarPrecio(valor) {
   } else {
     // Algo con separadores que no arma ningún formato conocido. Antes
     // que inventar un número, se deja como está.
-    return crudo;
+    return { crudo, n: null, sufijo };
   }
 
-  if (!Number.isFinite(n)) return crudo;
+  if (!Number.isFinite(n)) return { crudo, n: null, sufijo };
+  return { crudo, n, sufijo };
+}
+
+export function normalizarPrecio(valor) {
+  const partes = partirPrecio(valor);
+  if (!partes) return null;
+  const { crudo, n, sufijo } = partes;
+  if (n === null) return crudo;
 
   // Sin centavos salvo que los tenga: los precios de la librería son
   // redondos y "$ 1.200,00" es ruido.
@@ -100,6 +132,16 @@ export function normalizarPrecio(valor) {
   const plata = centavos ? `${miles},${String(centavos).padStart(2, '0')}` : miles;
 
   return `$ ${plata}${sufijo ? ' ' + sufijo : ''}`;
+}
+
+/**
+ * Cuánto es un precio, como número, o null si no hay número que sacar.
+ * "A consultar" y "Según medida" son precios válidos acá y devuelven
+ * null a propósito: no son comparables.
+ */
+export function montoDePrecio(valor) {
+  const partes = partirPrecio(valor);
+  return partes && partes.n !== null ? partes.n : null;
 }
 
 export function validarProducto(entrada, { parcial = false } = {}) {
@@ -173,6 +215,47 @@ export function validarProducto(entrada, { parcial = false } = {}) {
     }
   }
 
+  // --- oferta y precio anterior ---
+  //
+  // Van juntos porque el segundo depende del primero: el precio
+  // anterior sólo existe si hay una rebaja. Si la oferta cambia de
+  // tipo, el precio anterior se limpia solo — si no, queda guardado
+  // esperando y reaparece el día que alguien vuelva a poner 'rebaja'.
+  if (!parcial || entrada.oferta !== undefined) {
+    const v = texto(entrada.oferta);
+    if (v && !OFERTAS.includes(v)) {
+      errores.push(`La oferta "${v}" no existe. Tiene que ser una de: ${OFERTAS.join(', ')}.`);
+    } else if (v !== 'rebaja') {
+      p.oferta = v || null;
+      p.precio_antes = null;
+    } else {
+      p.oferta = v;
+      const antes = normalizarPrecio(entrada.precio_antes) || '';
+      const montoAntes = montoDePrecio(antes);
+      // p.precio lo dejó el bucle de arriba. Viene undefined sólo en
+      // una edición parcial que no lo mandó, y ahí no hay con qué
+      // comparar: antes que guardar una rebaja que no se puede
+      // dibujar, se pide el precio.
+      const montoAhora = montoDePrecio(p.precio);
+
+      if (antes.length > LARGOS.precio_antes) {
+        errores.push(`El precio anterior no puede pasar de ${LARGOS.precio_antes} caracteres.`);
+      } else if (!antes) {
+        errores.push('Para poner un precio rebajado hace falta cuánto costaba antes.');
+      } else if (montoAntes === null) {
+        errores.push('El precio anterior tiene que ser un número. "A consultar" no sirve para una rebaja, porque no se puede calcular el descuento.');
+      } else if (p.precio === undefined || !p.precio) {
+        errores.push('Para poner un precio rebajado hace falta también el precio de ahora.');
+      } else if (montoAhora === null) {
+        errores.push('Con un precio rebajado, el precio de ahora tiene que ser un número.');
+      } else if (montoAntes <= montoAhora) {
+        errores.push(`El precio anterior (${antes}) tiene que ser mayor que el de ahora (${p.precio}). Si no, no es una rebaja.`);
+      } else {
+        p.precio_antes = antes;
+      }
+    }
+  }
+
   // --- orden ---
   if (!parcial || entrada.orden !== undefined) {
     const n = Number(entrada.orden ?? 0);
@@ -203,7 +286,8 @@ export function validarProducto(entrada, { parcial = false } = {}) {
  */
 export function consultaListado(seccion) {
   return {
-    sql: `select categoria, subcategoria, nombre, precio, detalle, imagen, keywords
+    sql: `select categoria, subcategoria, nombre, precio, detalle, imagen, keywords,
+                 oferta, precio_antes
             from productos
            where activo = 1 and seccion = ?
            order by categoria collate nocase, orden, nombre collate nocase`,
@@ -223,10 +307,12 @@ export function consultaListadoAdmin() {
 export function consultaAlta(id, p) {
   return {
     sql: `insert into productos
-            (id, seccion, categoria, subcategoria, nombre, precio, detalle, imagen, keywords, orden, activo)
-          values (?,?,?,?,?,?,?,?,?,?,?)`,
+            (id, seccion, categoria, subcategoria, nombre, precio, detalle, imagen, keywords,
+             oferta, precio_antes, orden, activo)
+          values (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
     binds: [id, p.seccion ?? 'novedades', p.categoria, p.subcategoria ?? null, p.nombre,
             p.precio ?? null, p.detalle ?? null, p.imagen ?? null, p.keywords ?? null,
+            p.oferta ?? null, p.precio_antes ?? null,
             p.orden ?? 0, p.activo ?? 1],
   };
 }
@@ -238,7 +324,7 @@ export function consultaAlta(id, p) {
  */
 export function consultaEdicion(id, p) {
   const campos = ['seccion','categoria','subcategoria','nombre','precio',
-                  'detalle','imagen','keywords','orden','activo']
+                  'detalle','imagen','keywords','oferta','precio_antes','orden','activo']
     .filter((c) => p[c] !== undefined);
 
   if (!campos.length) return null;

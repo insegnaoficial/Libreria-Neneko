@@ -146,6 +146,25 @@ Superficies, de atrás hacia adelante: `--bg` → `--surface` → `--surface-2`.
 `--text-3`, los tres a contraste AA sobre `--bg` en los dos modos. Espaciado en escala
 base 4 (`--s1`…`--s10`); nada de números mágicos.
 
+### Ofertas
+
+Un producto puede tener una de cuatro cosas: ninguna, `2x1`, `3x2` o `rebaja`. Vive en dos
+columnas de `productos`: `oferta` (lista cerrada, con CHECK) y `precio_antes` (sólo con
+`rebaja`).
+
+**El porcentaje no se guarda.** Sale de los dos precios cada vez que se dibuja la tarjeta,
+igual que el horario sale de `HORARIOS`. Guardado, bastaría con cambiar el precio desde la
+pantalla de precios para que el cartel quedara diciendo otra cosa que los números que tiene al
+lado — y el cartel es lo primero que se lee. Si los dos precios no se pueden comparar, o el
+anterior no es mayor, **no se dibuja ningún cartel**: antes ninguno que uno que miente.
+
+En el catálogo real la oferta está escrita adentro del nombre ("2x1 Cuaderno A4 Rayado",
+"25% off Carpeta N°3"). Eso es lo que estas columnas vienen a sacar del nombre.
+
+Las columnas se agregan a una base que ya existe con `db/migracion-ofertas.sql`, que **no es
+idempotente**: SQLite no tiene `add column if not exists` y una segunda corrida falla sin
+cambiar nada.
+
 ## Datos del negocio — consistencia NAP
 
 Estos valores aparecen en varios lugares del HTML (navbar, hero, badges, sección ubicación,
@@ -217,6 +236,12 @@ Todos los colores usan tokens CSS definidos en `:root` con pares en modo oscuro:
 | `--ok` | `#17795F` | `#4ECB93` | Abierto ahora; una cifra que ya está resuelta |
 | `--closed` | `#A8452A` | `#F0846A` | Cerrado; la chapa "NO SE VE"; borrar |
 | `--aviso` | `#8A5A0B` | `#E0A94A` | Falta algo pero no está roto (sólo en el panel) |
+| `--oferta` | `#9A2B62` | `#F2A0C8` | 2x1, 3x2, precio rebajado |
+
+`--oferta` es rosa y no rojo porque `--closed` ya significa "cerrado" y "borrar": una oferta
+pintada de ese rojo se lee como un error. La chapa es opaca
+(`color-mix(… var(--oferta) 14%, var(--surface))`), no traslúcida, porque va encima de la foto
+del producto y atrás puede haber cualquier color; opaca, los 5,77:1 medidos valen siempre.
 
 En el Resumen del panel el punto dice **cuánto falta**, no qué es: "Sin precio: 0" va en
 `--ok` porque no falta ninguno, y "Sin foto: 8" en `--aviso` porque faltan ocho. Cuando una
