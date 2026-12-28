@@ -581,13 +581,25 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   }
   .lateral .buscador{ margin:0; }
 
+  /* gap:0 y no --s3. El gap separa cajas, pero acá las cajas no se ven:
+     se ve la tinta. "Ver mi página" y "Salir" son áreas de toque de 44px
+     con 19px de letra adentro, así que cada una aporta 12,5px de aire
+     propio arriba y abajo; el mail es un párrafo de 20px sin aire.
+     Con 12 de gap eso daba 25px de tinta a tinta entre el mail y el
+     link, y 37 entre los dos links. Dos huecos distintos donde se
+     declaró uno solo: eso es lo que se lee como desprolijo, más que el
+     tamaño.
+     Con gap 0 los 44px alcanzan para separarlos y quedan 25 y 25; el
+     mail recupera a mano el aire que no tiene, para no quedar pegado.
+     25 es el piso mientras el área de toque sea de 44: menos que eso
+     habría que achicar el botón, y eso no se toca. */
   .lateral-pie{
     margin-top:auto; padding-top:var(--s4);
     border-top:1px solid var(--border);
-    display:flex; flex-direction:column; gap:var(--s3); align-items:flex-start;
+    display:flex; flex-direction:column; gap:0; align-items:flex-start;
   }
   .lateral-mail{
-    margin:0; font-size:.8125rem; color:var(--text-3);
+    margin:0 0 var(--s3); font-size:.8125rem; color:var(--text-3);
     overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
     max-width:100%;
   }
@@ -600,7 +612,7 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   .lateral-salir:hover{ text-decoration:underline; }
 
   /* Con la barra al costado el contenido ya no va centrado y angosto:
-     arranca pegado a la barra, con un tope.
+     tiene un tope y se centra en el espacio que queda.
      El tope es 720 y no 1100 por lo que hay adentro. 1100 se eligió
      "para que la línea de texto no se vuelva ilegible en un monitor
      grande", que es el criterio correcto para prosa — pero acá casi
@@ -608,10 +620,26 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
      catálogo real, a 1100 quedaban 744 px de nada entre el final del
      nombre y el chevron, diez veces el alto de la fila; a 720 quedan
      364. Y 720 es el ancho que ya tiene la ficha en escritorio: el
-     mismo producto, listado y abierto, en la misma columna. */
+     mismo producto, listado y abierto, en la misma columna.
+
+     Decía margin-left:0, o sea pegada a la barra, y eso funciona
+     mientras la pantalla no sea mucho más ancha que la barra más la
+     columna. Medido de 1024 a 3440: la columna no se movía nunca de
+     280→1000, así que el vacío a la derecha crecía solo. A 1440 eran
+     440 px, a 1920 eran 920 y a 3440, 2440 — la pantalla entera vacía
+     al lado de una columna angosta pegada al borde izquierdo.
+     Centrada, el vacío se reparte.
+     No se ensancha la columna en vez de centrarla porque el 720 está
+     medido por lo que hay adentro, no por la pantalla: más ancho
+     vuelve a dejar el chevron a media cuadra del nombre.
+
+     El width:100% no es de adorno y no se puede sacar: main es un ítem
+     del grid, y un margin auto en un ítem del grid le apaga el stretch,
+     con lo que pasa a medir lo que mide su contenido. Sacándolo la
+     columna cae a 337 px a cualquier ancho de pantalla, medido. */
   #pantalla > main.container,
   #pantalla > .nav .container{
-    max-width:720px; margin-left:0; margin-right:0;
+    width:100%; max-width:720px; margin-inline:auto;
     padding-left:var(--s6); padding-right:var(--s6);
   }
   /* Acá lo primero del contenido es el h1 y no el riel, así que el

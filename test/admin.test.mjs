@@ -1591,3 +1591,24 @@ test('el vidrio del panel se nombra una sola vez', () => {
   assert.deepEqual(sueltos, [],
     'hay un backdrop-filter escrito a mano en la barra: el vidrio va en --nav-vidrio');
 });
+
+test('la columna de escritorio se centra y no se encoge', () => {
+  // Dos declaraciones que parecen independientes pero son una sola cosa.
+  // main es un ítem del grid, y un margin auto en un ítem del grid le
+  // apaga el stretch: pasa a medir lo que mide su contenido. Sin el
+  // width:100% la columna cae de 720 a 337 px, a cualquier ancho.
+  // El width parece de adorno y por eso se borra; este test lo frena.
+  const i = css.indexOf('@media (min-width:1024px)');
+  assert.ok(i > 0, 'no encontré el bloque de escritorio del panel');
+  const regla = css.slice(i).match(/#pantalla > main\.container,\s*#pantalla > \.nav \.container\{([^}]*)\}/);
+  assert.ok(regla, 'cambió la regla de la columna de escritorio');
+
+  const centra = /margin-inline:\s*auto/.test(regla[1]);
+  const ancho = /width:\s*100%/.test(regla[1]);
+  assert.ok(centra,
+    'la columna dejó de centrarse: pegada al borde, el vacío de la derecha '
+    + 'crece sin tope (2440 px en una pantalla de 3440)');
+  assert.ok(ancho,
+    'falta el width:100%: con margin auto, un ítem del grid se encoge al '
+    + 'ancho de su contenido y la columna queda en 337 px');
+});
