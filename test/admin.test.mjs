@@ -1612,3 +1612,77 @@ test('la columna de escritorio se centra y no se encoge', () => {
     'falta el width:100%: con margin auto, un ítem del grid se encoge al '
     + 'ancho de su contenido y la columna queda en 337 px');
 });
+
+test('el punto de color tiene tamaño afuera de un contenedor flex', () => {
+  // width y height no le hacen nada a un elemento inline vacío.
+  // .cifra-punto se usa en dos lados: adentro de .cifra-rotulo, que es
+  // flex y lo blockifica solo, y en la línea de ofertas del Resumen,
+  // que es un párrafo. Ahí quedó en 0 px de ancho: el color estaba
+  // bien puesto y el punto no se veía. Se encontró mirando el panel.
+  const punto = bloque(/\.cifra-punto\{[^}]*\}/);
+  assert.ok(punto, 'no encontré la regla del punto');
+  assert.match(punto, /display\s*:\s*(inline-block|block|flex|inline-flex)/,
+    'el punto no declara un display que le dé tamaño: afuera de un flex queda invisible');
+});
+
+test('el punto de la línea de ofertas no queda pegado al texto', () => {
+  // Esa línea no es flex, así que el gap no existe y el aire tiene
+  // que venir de un margen.
+  const regla = bloque(/\.resumen-ofertas \.cifra-punto\{[^}]*\}/);
+  assert.match(regla, /margin-right\s*:\s*var\(--s\d\)/,
+    'falta el margen entre el punto y el texto de la línea de ofertas');
+});
+
+test('el campo de precio no se queda con el color del navegador', () => {
+  // La regla ponía sólo geometría (ancho, alto, alineación) y dejaba
+  // el fondo al user-agent: #3B3B3B de noche. Era lo único del panel
+  // fuera de la paleta. De día no se notaba, porque el campo blanco
+  // del navegador se parece a un campo. Se encontró en modo oscuro.
+  const regla = bloque(/\.fila-precio-edicion input\{[^}]*\}/);
+  assert.ok(regla, 'no encontré la regla del campo de precio');
+  for (const prop of ['background', 'color', 'border']) {
+    assert.match(regla, new RegExp(`${prop}\\s*:[^;]*var\\(--`),
+      `el campo de precio no declara ${prop} con un token: se lo pone el navegador`);
+  }
+});
+
+test('la marca de precio tocado no repinta el fondo', () => {
+  // El background de ese estado era un parche contra el color del
+  // navegador, no una señal: con la caja ya pintada en reposo, repetir
+  // el fondo no dice nada y esconde que el reposo estaba sin pintar.
+  const regla = bloque(/\.fila-precio-edicion input\[data-cambiado="si"\]\{[^}]*\}/);
+  assert.ok(regla, 'no encontré la regla del precio tocado');
+  assert.doesNotMatch(regla, /(^|[;{\s])background\s*:/,
+    'el estado "tocado" vuelve a pintar el fondo: la señal son el borde y el halo');
+});
+
+test('ningún campo de texto se queda con la piel del navegador', () => {
+  // Tres veces pasó lo mismo: una regla le da las medidas al campo
+  // (ancho, alto, alineación) y nadie le da el color, así que lo pone
+  // el user-agent. De noche sale un #3B3B3B marrón que no está en
+  // ninguna paleta; de día sale blanco con borde gris, que se parece
+  // tanto a un campo que nadie lo mira dos veces. Por eso los tres se
+  // encontraron en modo oscuro y ninguno en modo claro.
+  //
+  // El invariante es la forma exacta del defecto: si una regla se toma
+  // el trabajo de medir un input, es la regla que lo dibuja, y tiene
+  // que darle también el fondo. No hay lista de componentes escrita
+  // acá: se recorren todas las reglas del CSS que midan un input.
+  const reglas = css.match(/[^{}]*\binput\b[^{}]*\{[^}]*\}/g) || [];
+  const miden = reglas.filter((r) =>
+    /(^|[;{\s])(width|min-height)\s*:/.test(r) &&
+    // accent-color es la forma de pintar un control nativo (la casilla
+    // de "se muestra en la página"). Ésos no llevan fondo propio: el
+    // navegador dibuja la casilla y el token le da el color.
+    !/accent-color\s*:/.test(r));
+
+  assert.ok(miden.length >= 3,
+    `esperaba varias reglas que midan un input, encontré ${miden.length}`);
+
+  const sinFondo = miden
+    .filter((r) => !/background\s*:\s*var\(--/.test(r))
+    .map((r) => r.slice(0, r.indexOf('{')).trim().replace(/\s+/g, ' '));
+
+  assert.deepEqual(sinFondo, [],
+    `estas reglas miden un campo y no le dan fondo, así que se lo pone el navegador: ${sinFondo.join(' | ')}`);
+});

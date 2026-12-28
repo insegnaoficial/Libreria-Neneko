@@ -442,7 +442,15 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   display:flex; align-items:center; gap:var(--s2);
   margin:0 0 var(--s2); font-size:.875rem; color:var(--text-2);
 }
-.cifra-punto{ width:9px; height:9px; border-radius:var(--r-full); flex:none; }
+/* inline-block y no inline: width y height no le hacen nada a un
+   elemento inline vacío. Adentro de .cifra-rotulo, que es flex, el
+   punto se blockifica solo y se ve; en la línea de ofertas, que es un
+   párrafo, quedaba en 0 px de ancho — invisible, con el color puesto
+   y todo. Se vio mirando el panel, no leyendo el CSS. */
+.cifra-punto{
+  display:inline-block; vertical-align:middle;
+  width:9px; height:9px; border-radius:var(--r-full); flex:none;
+}
 .cifra-punto[data-tono="ok"]{ background:var(--ok); }
 .cifra-punto[data-tono="aviso"]{ background:var(--aviso); }
 .cifra-punto[data-tono="alerta"]{ background:var(--closed); }
@@ -462,6 +470,10 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   margin:var(--s3) 0 0; padding-top:var(--s3);
   border-top:1px solid var(--border);
 }
+/* El aire entre el punto y el texto. En .cifra-rotulo lo pone el gap
+   del flex; acá no hay flex, así que va de margen. Scopeado para no
+   sumarse al gap allá. */
+.resumen-ofertas .cifra-punto{ margin-right:var(--s2); }
 .cifra-valor{ margin:0; font-size:2rem; font-weight:600; line-height:1; }
 
 .resumen-caja{
@@ -745,7 +757,15 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 }
 .subir-precios-fila label{ font-size:.9375rem; color:var(--text-2); }
 .subir-precios-fila .pct{ display:flex; align-items:center; gap:var(--s2); }
-.subir-precios-fila .pct input{ width:4.5rem; min-height:44px; text-align:right; }
+/* Mismo caso que .fila-precio-edicion input: geometría sola, color del
+   navegador. Es el tercero del panel con este problema, y los tres
+   salieron de poner las medidas de un campo sin darle piel. */
+.subir-precios-fila .pct input{
+  width:4.5rem; min-height:44px; text-align:right;
+  background:var(--surface-2); color:var(--text);
+  border:1px solid var(--border); border-radius:var(--r-sm);
+  font:inherit; font-size:1.0625rem;
+}
 .subir-precios-fila .pct span{ font-size:1rem; color:var(--text-2); }
 /* La aclaración va chiquita y al final del renglón, no en un párrafo
    aparte: es una tranquilidad, no una instrucción. */
@@ -800,11 +820,28 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   width:7.5rem; min-height:44px; padding-inline:var(--s3);
   text-align:right;
   font-variant-numeric:tabular-nums;
+  /* Esta regla ponía sólo la geometría, así que el color de la caja lo
+     elegía el navegador: #3B3B3B marrón de noche, blanco de día. Era
+     lo único del panel que no salía de la paleta, y de día pasaba
+     desapercibido porque un campo blanco con borde gris parece un
+     campo. Se vio en modo oscuro.
+     --surface-2 y no --surface: la fila está sobre .grupo, que ya es
+     --surface, y dos superficies iguales se distinguen sólo por el
+     borde. --surface-2 es el token de los bloques hundidos, que es
+     justo lo que es un campo adentro de una tarjeta. */
+  background:var(--surface-2); color:var(--text);
+  border:1px solid var(--border); border-radius:var(--r-sm);
+  font:inherit; font-size:1.0625rem;
 }
 /* Marca las que ella tocó: con veinte filas en pantalla, sin esto no
-   hay forma de saber qué está por guardarse. */
+   hay forma de saber qué está por guardarse.
+   Acá había un background:var(--surface) que no marcaba nada: era un
+   parche para tapar el marrón del navegador, componente por
+   componente, que es exactamente como se rompió el modo oscuro tres
+   veces. Con la caja ya pintada en reposo, la señal son el borde y el
+   halo. */
 .fila-precio-edicion input[data-cambiado="si"]{
-  border-color:var(--brand); background:var(--surface);
+  border-color:var(--brand);
   box-shadow:0 0 0 2px var(--halo-marca);
 }
 .barra-guardar-precios{

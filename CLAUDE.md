@@ -141,6 +141,14 @@ tokens, si el par tiene contraste, todo lo que lo usa lo tiene — y los tests l
 Las únicas excepciones son los colores de marca de terceros dentro de la maqueta de
 WhatsApp (`#1F2C34`, `#005C4B`), que son de WhatsApp y no cambian con el tema.
 
+**Y hay una forma de escribir un color literal sin escribirlo: no poner ninguno.** Un
+`<input>` o un `<button>` al que la regla le da sólo las medidas se queda con la piel del
+navegador — `#3B3B3B` de noche, blanco de día. Pasó cuatro veces (el botón "Ver todo", los
+campos de precio, el de porcentaje) y las cuatro se encontraron en modo oscuro, nunca en
+claro: de día un campo blanco con borde gris se parece demasiado a un campo. Dos tests lo
+afirman, uno por archivo: en `index.html` que no haya clases `btn-*` usadas y no declaradas,
+y en `admin.html` que toda regla que mida un `input` le dé también el fondo.
+
 Superficies, de atrás hacia adelante: `--bg` → `--surface` → `--surface-2`. Bordes:
 `--border` (divisiones) y `--border-strong` (énfasis). Texto: `--text` / `--text-2` /
 `--text-3`, los tres a contraste AA sobre `--bg` en los dos modos. Espaciado en escala
