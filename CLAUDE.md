@@ -227,8 +227,13 @@ Todos los colores usan tokens CSS definidos en `:root` con pares en modo oscuro:
 - `--text-2: #5A6169` (texto secundario, contraste 6:1)
 - `--text-3: #696F77` (texto terciario, contraste 4.8:1 — AA mínimo)
 - `--border: #CBD3DA` (divisiones finas, 1.5:1)
-- `--border-strong: #A6B1BA` (énfasis, 2.07:1 contra `--bg` — medido; es también el borde
-  del botón secundario, que en reposo usa este token y en hover sube a `--text-3`)
+- `--border-strong: #A6B1BA` (énfasis, 2.07:1 contra `--bg` — medido)
+
+**Ningún token de borde llega a 3:1**, que es lo que pide un elemento de interfaz. Por eso el
+botón secundario, que no tiene fondo propio y se identifica sólo por su contorno, usa
+`--text-3` de borde (4,81 y 5,70) y `--text-2` en hover. Es raro que un borde salga de un
+token de texto, y se eligió antes que agregar un valor más a la escala para un solo
+componente. Un test lo afirma en los dos modos.
 
 **Modo Oscuro:**
 - `--bg: #12161B` (fondo muy oscuro)

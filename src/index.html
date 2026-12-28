@@ -1744,15 +1744,21 @@ section{ padding-block:var(--s8); }
    que tocar aquélla no cambia nada en pantalla — se perdieron un par
    de minutos averiguándolo.
 
-   El borde era --border, que es el token de las divisiones finas:
-   1,44:1 de día y 1,81 de noche contra el fondo, y el botón casi no se
-   recortaba. Con --border-strong queda en 2,07 y 2,63. Sigue sin
-   llegar al 3:1 que pide un elemento de interfaz, pero el botón
-   también se identifica por su texto, que está en --text-2 a 5,95:1. */
+   El borde pasó por tres valores. Era --border, el token de las
+   divisiones finas: 1,44:1 de día y 1,81 de noche contra el fondo, y
+   el botón casi no se recortaba. --border-strong lo dejó en 2,07 y
+   2,63, mejor pero todavía por debajo del 3:1 que pide un elemento de
+   interfaz. Con --text-3 llega a 4,81 y 5,70.
+
+   Que el borde de un botón salga de un token de TEXTO es raro a
+   propósito: la escala de bordes no tiene ningún valor que llegue a
+   3:1, así que o se agrega uno nuevo a la escala o se usa el más claro
+   de los de texto. Se eligió lo segundo por no inflar la paleta con un
+   token que lo usaría un solo componente. */
 .btn-ghost{
   background:transparent;
   color:var(--text-2);
-  border:1px solid var(--border-strong);
+  border:1px solid var(--text-3);
   padding:var(--s3) var(--s4);
   border-radius:var(--r-md);
   cursor:pointer;
@@ -1766,10 +1772,10 @@ section{ padding-block:var(--s8); }
 
 .btn-ghost:hover{
   background:var(--surface-2);
-  /* Un escalón más que en reposo. El hover decía --border-strong, que
-     ahora es el borde de siempre: dejado así, pasar el mouse no
-     cambiaba el borde y el estado no decía nada. */
-  border-color:var(--text-3);
+  /* Un escalón más que en reposo, siempre. Cada vez que sube el borde
+     de reposo hay que subir éste, o pasar el mouse deja de cambiar
+     nada y el estado existe en el CSS sin verse. Ya pasó una vez. */
+  border-color:var(--text-2);
   color:var(--text);
 }
 

@@ -916,3 +916,20 @@ test('el botón secundario cambia de borde al pasarle el mouse', () => {
       `en modo ${modo} el borde del hover no se marca más que el de reposo`);
   }
 });
+
+test('el borde del botón secundario se recorta contra el fondo', () => {
+  // El botón no tiene fondo propio: el borde es lo único que dice
+  // dónde empieza y dónde termina, así que es información necesaria
+  // para identificar el control y va al 3:1 de los elementos de
+  // interfaz. Pasó por --border (1,44 y 1,81) y por --border-strong
+  // (2,07 y 2,63) antes de llegar ahí: las dos veces se dio por bueno
+  // sin medirlo contra el umbral.
+  const reposo = cssTodo.match(/\n\.btn-ghost\{([^}]*)\}/g).pop();
+  const token = reposo.match(/border\s*:[^;]*var\((--[\w-]+)\)/)[1];
+
+  for (const [modo, tokens] of [['claro', rootClaro], ['oscuro', rootOscuro]]) {
+    const c = contraste(tokens[token], tokens['--bg']);
+    assert.ok(c >= 3,
+      `en modo ${modo} el borde (${token}) da ${c.toFixed(2)}:1 contra el fondo, y hace falta 3:1`);
+  }
+});
