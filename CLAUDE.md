@@ -288,6 +288,13 @@ falta es `--aviso`, un precio que falta es `--closed`, porque sin precio nadie e
 
 **Excepciones:** Colores de WhatsApp (`#1F2C34`, `#005C4B`) no cambian con tema.
 
+Y el **iframe del mapa**, que es de otro dominio y no tiene modo oscuro. No se puede
+tematizar desde acá: lo único que se le puede hacer es un `filter`. De noche va en
+`brightness(.6) contrast(1.12)`, que lo baja de 203 a 140 de brillo medio. No se baja más
+porque atenuar también achica el contraste entre las calles y sus nombres: el rango interno
+del mapa cae de 15,91:1 a 7,65:1 en .60, y a 5,32:1 en .50 sin verse distinto. Un test
+afirma que el filtro existe y que baja el brillo.
+
 ### Tipografía
 
 - **Títulos (h1-h4):** Bricolage Grotesque, 600+ weight, `letter-spacing: -0.02em`, `line-height: 1.1`

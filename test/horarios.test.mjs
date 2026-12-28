@@ -933,3 +933,18 @@ test('el borde del botón secundario se recorta contra el fondo', () => {
       `en modo ${modo} el borde (${token}) da ${c.toFixed(2)}:1 contra el fondo, y hace falta 3:1`);
   }
 });
+
+test('el mapa se atenúa en modo oscuro', () => {
+  // El iframe de Google Maps es de otro dominio y no tiene modo
+  // oscuro: sin filtro queda un rectángulo claro encima de la banda
+  // azul. El filtro ya existía y nada lo cuidaba, así que podía
+  // desaparecer en cualquier limpieza sin que nadie se enterara hasta
+  // mirar la página de noche.
+  const oscuro = cssTodo.match(/@media \(prefers-color-scheme: dark\)\{[\s\S]*?\n\}/g) || [];
+  const regla = oscuro.map((b) => (b.match(/\.map iframe\{[^}]*\}/) || [])[0]).find(Boolean);
+  assert.ok(regla, 'el mapa no se atenúa en el bloque de modo oscuro');
+
+  const brillo = Number((regla.match(/brightness\(([\d.]+)\)/) || [])[1]);
+  assert.ok(brillo > 0 && brillo < 1,
+    `el filtro del mapa tiene que bajar el brillo, y declara brightness(${brillo})`);
+});
