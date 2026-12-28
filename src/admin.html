@@ -84,6 +84,10 @@
   /* El velo que oscurece todo menos lo que el tutorial señala. */
   --velo: rgba(10,16,24,.72);
   --maxw:620px;
+  /* El vidrio de la barra de arriba, declarado una sola vez. Mismo filtro
+     que el del sitio: el saturate es lo que lo hace parecer vidrio y no
+     papel manteca, porque difuminar solo también apaga lo que hay detrás. */
+  --nav-vidrio:blur(20px) saturate(180%);
   /* Curva de iOS: arranca rápido y frena suave. */
   --curva: cubic-bezier(.32,.72,0,1);
   color-scheme: light;
@@ -139,9 +143,30 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 .container{ max-width:var(--maxw); margin:0 auto; padding-inline:var(--s4); }
 
 /* --- Barra de navegación --- */
+/* La barra es de vidrio, pero muy poco: 96%.
+   No es una elección estética sino el techo que imponen los colores que
+   ya tiene el header. Una barra traslúcida no tiene fondo propio: tiene
+   lo que pase por detrás, y acá lo que pasa por detrás son las fotos de
+   los productos, que pueden ser oscuras. Así que el piso se calcula
+   contra el peor fondo imaginable, negro puro y blanco puro.
+   Lo que manda no es lo que uno esperaría. Medido, la opacidad mínima
+   para que cada cosa del header siga llegando a AA:
+     --text   (nada lo usa hoy acá)  61% claro / 67% oscuro
+     --brand  los botones             94% claro / 83% oscuro
+     --text-2 "Panel Web"             86% claro / 82% oscuro
+     --text-3 "Librería Neneko"       95% en los dos  ← el que manda
+   El subtítulo es el eslabón flojo, no el turquesa. Con los cuatro
+   juntos el piso es 95 y el 96 deja 4,64:1, que es margen y no un valor
+   raspando el mínimo.
+   Se puede bajar mucho más —el sitio está en 76%— pero sólo cambiando
+   los colores del header: con todo en --text el piso baja a 67%. Se
+   decidió no tocarlos. Si alguna vez se decide al revés, el orden es
+   primero los colores y después la opacidad, nunca al revés. */
 .nav{
   position:sticky; top:0; z-index:20;
-  background:var(--surface); border-bottom:1px solid var(--border);
+  background:color-mix(in srgb, var(--surface) 96%, transparent);
+  -webkit-backdrop-filter:var(--nav-vidrio); backdrop-filter:var(--nav-vidrio);
+  border-bottom:1px solid var(--border);
   padding-block:var(--s2);
 }
 .nav .container{ display:flex; align-items:center; gap:var(--s2); min-height:52px; }

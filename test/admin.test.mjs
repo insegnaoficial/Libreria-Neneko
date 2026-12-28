@@ -1529,3 +1529,65 @@ test('en la computadora ese aire se anula, porque ahí el riel no está', () => 
   assert.ok(regla && /padding-top:\s*0/.test(regla[1]),
     'el padding del celular se está colando en la computadora');
 });
+
+// La barra de arriba es de vidrio, y eso le saca el fondo: ya no tiene un
+// color abajo sino lo que pase por detrás, que en el panel son las fotos de
+// los productos y pueden ser oscuras. Así que el piso no se mide contra un
+// fondo, se mide contra el peor fondo imaginable: negro puro y blanco puro.
+//
+// El eslabón flojo no es el que uno esperaría. Los botones van en --brand y
+// aguantan hasta 94%, pero el subtítulo "Librería Neneko" va en --text-3 y
+// no baja de 95%. Por eso la barra del panel es mucho menos vidrio que la
+// del sitio, que está en 76%: no es una decisión estética sino el techo que
+// imponen los colores que el header ya tenía, y se decidió no tocarlos.
+//
+// Este test no sabe cuánto es, lo calcula. Si mañana se aclaran esos colores
+// y se baja la opacidad, el test deja pasar la bajada que los colores nuevos
+// permitan y frena la que no.
+const velo = (hex, alfa, detras) => {
+  const c = hex.replace('#', '');
+  const v = [0, 2, 4].map((i) => {
+    const base = parseInt(c.slice(i, i + 2), 16);
+    return Math.round(base * alfa + detras * (1 - alfa));
+  });
+  return '#' + v.map((x) => x.toString(16).padStart(2, '0')).join('');
+};
+
+test('el vidrio de la barra del panel no tapa lo que la barra dice', () => {
+  const m = css.match(/(?:^|\n)\.nav\{[^}]*background:\s*color-mix\(in srgb,\s*var\((--[\w-]+)\)\s*(\d+)%/);
+  assert.ok(m, 'la barra del panel dejó de ser de vidrio, o cambió de forma');
+  const [, tokenFondo, pct] = m;
+  const alfa = Number(pct) / 100;
+
+  // los tokens que el header usa de verdad, sacados del CSS y no escritos acá
+  const reglas = [...css.matchAll(/(?:^|\n)([^{}\n]*\.nav[^{}\n]*)\{([^}]*)\}/g)];
+  const usados = [...new Set(reglas
+    .flatMap(([, , cuerpo]) => [...cuerpo.matchAll(/(?:^|[;{\s])color:\s*var\((--[\w-]+)\)/g)]
+      .map((x) => x[1])))];
+  assert.ok(usados.length >= 2,
+    `esperaba varios tokens de texto en la barra y encontré ${usados.length}: ${usados.join(', ')}`);
+
+  const fallas = [];
+  for (const [modo, t] of [['claro', rootClaro], ['oscuro', rootOscuro]]) {
+    for (const token of usados) {
+      if (!t[token] || !/^#/.test(t[token])) continue;
+      for (const detras of [0, 255]) {
+        const r = contraste(t[token], velo(t[tokenFondo], alfa, detras));
+        if (r < 4.5) {
+          fallas.push(`${token} en ${modo} con ${detras === 0 ? 'negro' : 'blanco'} detrás: ${r.toFixed(2)}:1`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(fallas, [],
+    `con ${pct}% de ${tokenFondo} hay texto de la barra que no llega a AA sobre el peor fondo`);
+});
+
+test('el vidrio del panel se nombra una sola vez', () => {
+  const reglasBarra = [...css.matchAll(/(?:^|\n)[^{}\n]*\.nav\{[^}]*\}/g)].map((x) => x[0]);
+  const sueltos = reglasBarra
+    .flatMap((r) => [...r.matchAll(/(?<!-webkit-)backdrop-filter:\s*([^;]+);/g)].map((x) => x[1].trim()))
+    .filter((v) => v !== 'var(--nav-vidrio)');
+  assert.deepEqual(sueltos, [],
+    'hay un backdrop-filter escrito a mano en la barra: el vidrio va en --nav-vidrio');
+});
