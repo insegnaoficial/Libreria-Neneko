@@ -2079,3 +2079,40 @@ test('los avisos del panel se anuncian en voz alta', () => {
   assert.match(caja[0], /aria-live=/,
     'la caja de avisos dejó de ser una región viva: lo que aparezca ahí no se anuncia');
 });
+
+test('ningún botón del panel se queda sin su código', () => {
+  // Esto sale de un barrido: comenté de a una las 30 líneas que cablean
+  // los controles del panel y corrí las pruebas cada vez. Veinticinco
+  // pasaron sin que nadie dijera nada. O sea que se podía borrar el
+  // botón "Nuevo", o Cancelar, o Borrar, o el de la foto, y las 369
+  // pruebas seguían en verde con el panel roto.
+  //
+  // El problema de fondo es que los tests leen el código y verifican
+  // que las piezas existan, pero no que estén conectadas. La salida no
+  // es escribir veinticinco tests más —serían igual de frágiles y una
+  // lista escrita a mano se desincroniza—, sino afirmar el invariante,
+  // que se deriva solo del archivo: un botón existe para que lo
+  // aprieten, así que o manda el formulario o tiene quien lo escuche.
+  //
+  // Sólo los del HTML estático: los que dibuja el JS andan por
+  // delegación, con un oyente en el contenedor.
+  const estatico = html.replace(/<script>[\s\S]*?<\/script>/g, '');
+  const botones = [...estatico.matchAll(/<button[^>]*\bid="([\w-]+)"[^>]*>/g)]
+    .map((m) => ({ id: m[1], tag: m[0] }));
+  assert.ok(botones.length >= 15, `aparecieron sólo ${botones.length} botones: ¿cambió el HTML?`);
+  const sueltos = botones.filter((b) => !/type="submit"/.test(b.tag)
+    && !new RegExp(`\\$\\('#${b.id}'\\)\\.addEventListener`).test(js)).map((b) => b.id);
+  assert.deepEqual(sueltos, [],
+    `estos botones no hacen nada al tocarlos: ${sueltos.join(', ')}`);
+});
+
+test('el campo de la foto sigue conectado', () => {
+  // El camino que más usa la dueña, y el único que toca el disco de su
+  // celular. Verificado de punta a punta en el navegador: una foto de
+  // 4032x3024 y 3,29 MB queda en 900x675 y 172 KB. Nada de eso pasa si
+  // se cae este oyente, y el barrido mostró que nadie lo notaba.
+  assert.match(js, /\$\('#f-archivo'\)\.addEventListener\('change'/,
+    'el input de la foto se quedó sin su código: elegir una foto no hace nada');
+  assert.match(js, /achicarFoto/,
+    'se fue el achicado: la dueña va a subir fotos de 3 MB y el servidor se las va a rechazar');
+});
