@@ -4495,8 +4495,38 @@ body[data-category-view="true"] section{
   // ============================================================
   // DEMO DEL CHAT (decorativa)
   // ============================================================
+  // La respuesta del horario sale de HORARIOS, no escrita a mano.
+  //
+  // Decía "Hoy abrimos de 11:30 a 20:30" fijo, y eso es verdad de lunes
+  // a viernes nada más. El sábado el local cierra 15:30 y el domingo no
+  // abre: dos días de siete en los que la página le decía al cliente que
+  // abría cinco horas más de lo que abre, al lado de un cartel que dice
+  // lo contrario. Alguien podía caer un sábado a las 19 y encontrarlo
+  // cerrado.
+  //
+  // El test de horas no lo agarraba porque 11:30 y 20:30 SON horas de
+  // HORARIOS: la contradicción no está en los números sino en el "hoy".
+  function respuestaDeHorario(){
+    const hoy = HORARIOS[ahoraEnBuenosAires().dia];
+    if(!hoy.bloques.length){
+      // Cerrado hoy: se contesta con el próximo día que abra, igual que
+      // hace el cartel de "abierto ahora".
+      for(let i = 1; i <= 7; i++){
+        const sig = HORARIOS[(ahoraEnBuenosAires().dia + i) % 7];
+        if(sig.bloques.length){
+          const cuando = i === 1 ? 'mañana' : 'el ' + sig.dia.toLowerCase();
+          return `¡Hola! Hoy está cerrado, abrimos ${cuando} de `
+            + `${hhmm(sig.bloques[0][0])} a ${hhmm(sig.bloques[0][1])} 🕐`;
+        }
+      }
+      return '¡Hola! Hoy está cerrado 🕐';
+    }
+    const tramos = hoy.bloques.map(([d, h]) => `${hhmm(d)} a ${hhmm(h)}`).join(' y ');
+    return `¡Hola! Hoy abrimos de ${tramos} 🕐`;
+  }
+
   const SEQUENCE = [
-    { user: "Hola! ¿qué horarios tienen hoy?", bot: "¡Hola! Hoy abrimos de 11:30 a 20:30 🕐" },
+    { user: "Hola! ¿qué horarios tienen hoy?", bot: respuestaDeHorario() },
     { user: "¿Me imprimís un PDF a color?", bot: "Sí! Mandámelo por acá y te lo dejo listo 🖨️" },
     { user: "¿Tienen témperas Alba?", bot: "Tenemos témperas Alba x12 colores. Te las separamos 🎨" }
   ];

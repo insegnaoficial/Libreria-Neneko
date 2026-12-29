@@ -1043,3 +1043,63 @@ for (const archivo of ['404.html', 'privacy.html']) {
       `${archivo} no tiene <main>: todo su contenido queda fuera de un landmark`);
   });
 }
+
+test('la maqueta del chat dice la verdad cualquier día de la semana', () => {
+  // Decía "Hoy abrimos de 11:30 a 20:30" escrito a mano, y eso es cierto
+  // de lunes a viernes nada más: el sábado el local cierra 15:30 y el
+  // domingo no abre. Dos días de siete en los que la página le decía al
+  // cliente que abría cinco horas más, justo al lado del cartel que dice
+  // lo contrario. Alguien podía caer un sábado a las 19 a un local
+  // cerrado.
+  //
+  // El test de "ninguna hora contradice a HORARIOS" no lo agarraba,
+  // porque 11:30 y 20:30 SON horas de HORARIOS: la contradicción no
+  // estaba en los números sino en el "hoy". Por eso este test recorre
+  // los siete días en vez de mirar el archivo.
+  // Primero: que la maqueta USE la función. Verificar que la función
+  // conteste bien no sirve de nada si el renglón del chat sigue escrito
+  // a mano al lado. Lo comprobé volviendo a poner el texto fijo: sin
+  // esta línea, el test seguía en verde.
+  assert.match(html, /\{\s*user:\s*"[^"]*horarios[^"]*",\s*bot:\s*respuestaDeHorario\(\)/,
+    'el renglón del horario de la maqueta volvió a estar escrito a mano');
+
+  const DIAS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const ESPERADO = [
+    { dia: 'Sun', abre: false },
+    { dia: 'Mon', abre: true, hasta: '20:30' },
+    { dia: 'Sat', abre: true, hasta: '15:30' },
+  ];
+  for (const caso of ESPERADO) {
+    const { respuestaDeHorario } = enElMomento(caso.dia, 12, 0);
+    const texto = respuestaDeHorario();
+    if (caso.abre) {
+      assert.match(texto, new RegExp(`a ${caso.hasta}`),
+        `el ${caso.dia} la maqueta tendría que decir que cierra ${caso.hasta}, y dice: ${texto}`);
+      assert.match(texto, /Hoy abrimos/, `el ${caso.dia} abre y la maqueta dice otra cosa: ${texto}`);
+    } else {
+      assert.match(texto, /cerrado/i,
+        `el ${caso.dia} el local no abre y la maqueta dice: ${texto}`);
+    }
+  }
+  // Y ninguna respuesta puede nombrar una hora que no esté en HORARIOS
+  // para ESE día.
+  // HORARIOS sale del archivo: un const dentro de un vm no es propiedad
+  // del contexto, así que enElMomento no lo devuelve.
+  const bloquesPorDia = [...html.match(/const HORARIOS = \[([\s\S]*?)\];/)[1]
+    .matchAll(/bloques:\s*\[(.*?)\]\s*\}/g)]
+    .map((m) => [...m[1].matchAll(/\[(\d+),\s*(\d+)\]/g)].map((b) => [+b[1], +b[2]]));
+  assert.equal(bloquesPorDia.length, 7, 'HORARIOS dejó de tener siete días');
+
+  for (const dia of DIAS) {
+    const { respuestaDeHorario } = enElMomento(dia, 12, 0);
+    const texto = respuestaDeHorario();
+    const horasDelDia = bloquesPorDia[DIAS.indexOf(dia)].flat()
+      .map((m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`);
+    for (const h of texto.match(/\d{2}:\d{2}/g) || []) {
+      // Si hoy está cerrado, las horas son del próximo día que abre.
+      if (!horasDelDia.length) continue;
+      assert.ok(horasDelDia.includes(h),
+        `el ${dia} la maqueta nombra ${h}, que no es horario de ese día (${horasDelDia.join(', ')})`);
+    }
+  }
+});
