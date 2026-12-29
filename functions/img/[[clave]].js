@@ -57,6 +57,13 @@ export async function onRequestGet({ params, env, request }) {
       'content-type': fila.tipo,
       'content-length': String(cuerpo.byteLength),
       'cache-control': UN_ANIO,
+      // nosniff: el tipo sale de la base, y aunque sólo puede ser uno
+      // de los tres que acepta /api/imagenes —y subir exige Access—,
+      // esto cierra el caso de un navegador que husmee el contenido y
+      // decida que un "JPEG" es HTML. Sería HTML en el mismo dominio
+      // que el panel. Cuesta una línea y no depende de que la lista de
+      // tipos de allá siga siendo correcta mañana.
+      'x-content-type-options': 'nosniff',
       etag,
     },
   });

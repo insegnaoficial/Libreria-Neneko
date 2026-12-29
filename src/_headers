@@ -1,3 +1,10 @@
+# Para todo lo que sirve Pages. nosniff es la única que se puede poner
+# sin riesgo acá: una CSP en una página que tiene todo el CSS y el JS
+# adentro pediría hashes o un nonce, o sea un paso de build, que es
+# justo lo que este proyecto no tiene.
+/*
+  X-Content-Type-Options: nosniff
+
 # Cabeceras que agrega Cloudflare Pages a los archivos estáticos.
 #
 # El panel ya lleva <meta name="robots" content="noindex">, pero una

@@ -398,6 +398,14 @@ test('la foto se puede volver a leer por su url', async () => {
   assert.match(res.headers.get('cache-control'), /immutable/,
     'la clave es unica por subida, asi que el contenido no cambia nunca');
   assert.equal((await res.arrayBuffer()).byteLength, 2048);
+  // El tipo sale de la base y se devuelve tal cual. Sólo puede ser uno
+  // de los tres que acepta /api/imagenes, y subir exige Access, pero
+  // nosniff cierra igual el caso de un navegador que husmee el
+  // contenido y decida que un "JPEG" es HTML: sería HTML en el mismo
+  // dominio que el panel. Cuesta una línea y no depende de que la
+  // lista de tipos de allá siga siendo correcta mañana.
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff',
+    'la foto se sirve sin nosniff: el navegador puede husmear el tipo');
 });
 
 test('una foto que no existe da 404', async () => {
