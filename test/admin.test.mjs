@@ -654,9 +654,30 @@ test('guardar sin grupo avisa antes de ir al servidor', () => {
   const fn = html.match(/async function guardar\(\) \{[\s\S]*?\n  \}/)[0];
   assert.match(fn, /if \(!categoriaElegida\(\)\.trim\(\)\)/,
     'no se valida el grupo en el panel');
-  const aviso = fn.match(/errorEnFicha\('([^']*grupo[^']*)'\)/);
+  const aviso = fn.match(/errorEnFicha\('([^']*grupo[^']*)'/);
   assert.ok(aviso, 'el aviso no nombra el grupo');
   assert.ok(aviso[1].length > 20, `aviso demasiado escueto: "${aviso[1]}"`);
+  // Y le tiene que señalar el campo: así queda marcado como inválido,
+  // apunta al mensaje y el foco va ahí.
+  assert.match(fn, /errorEnFicha\([^;]*\$\('#f-categoria'\)\)/s,
+    'el aviso del grupo ya no señala la lista de grupos');
+});
+
+test('un error de la ficha no deja el foco tirado', () => {
+  // Al guardar sin nombre el error lo manda el servidor, y el botón
+  // queda deshabilitado un instante mientras dice "Guardando…": el
+  // navegador le suelta el foco y cae en BODY. Medido: quien usa
+  // teclado quedaba al principio del documento sin saber qué pasó.
+  const fn = js.match(/function errorEnFicha\([\s\S]*?\n  \}/)[0];
+  assert.match(fn, /caja\.focus\(\)/,
+    'sin campo señalado nadie manda el foco al cartel: se pierde en BODY');
+  assert.match(fn, /setAttribute\('aria-invalid'/,
+    'el campo con el error ya no queda marcado como inválido');
+  assert.match(fn, /removeAttribute\('aria-invalid'\)/,
+    'nadie limpia el aria-invalid: el campo queda marcado después de corregirlo');
+  // Y la caja tiene que poder recibir el foco.
+  assert.match(html, /id="form-errores"[^>]*tabindex="-1"/,
+    'la caja de errores dejó de poder recibir el foco');
 });
 
 test('el panel tiene un link para ver la página publicada', () => {

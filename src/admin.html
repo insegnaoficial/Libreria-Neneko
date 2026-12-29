@@ -1768,7 +1768,9 @@ img.mini{ display:block; }
   <div class="ficha-scroll">
 
   <form class="container" id="form" novalidate>
-    <div id="form-errores"></div>
+    <!-- tabindex="-1": para poder mandarle el foco cuando el error no
+         señala un campo. Sin esto el foco caía en BODY. -->
+    <div id="form-errores" tabindex="-1"></div>
 
     <div class="campo">
       <label for="f-nombre">¿Qué es?</label>
@@ -2969,12 +2971,42 @@ img.mini{ display:block; }
     }
   }
 
-  function errorEnFicha(mensaje, detalles) {
-    $('#form-errores').innerHTML = mensaje
+  // El tercer argumento es el campo que hay que corregir, cuando se
+  // sabe cuál es. Importa por dos cosas que se encontraron probando a
+  // guardar mal a propósito:
+  //
+  // 1. El foco se perdía. Al guardar sin nombre, el error lo manda el
+  //    servidor, nadie movía el foco, y el botón queda deshabilitado un
+  //    instante mientras dice "Guardando…": el navegador lo suelta y el
+  //    foco cae en BODY. O sea que el mensaje aparecía arriba y quien
+  //    usa teclado quedaba tirado al principio del documento, sin saber
+  //    qué pasó y teniendo que tabular todo de nuevo. Ahora, si no hay
+  //    campo señalado, el foco va al cartel mismo.
+  // 2. Ningún campo quedaba marcado. El cartel decía "falta el grupo"
+  //    pero la lista no estaba marcada como inválida ni apuntaba al
+  //    mensaje, así que un lector de pantalla llegaba al campo sin
+  //    enterarse de nada.
+  function errorEnFicha(mensaje, detalles, campo) {
+    const caja = $('#form-errores');
+    caja.innerHTML = mensaje
       ? `<div class="aviso" data-tipo="error" role="alert">${esc(mensaje)}${
           detalles?.length ? `<ul>${detalles.map((d) => `<li>${esc(d)}</li>`).join('')}</ul>` : ''}</div>`
       : '';
-    if (mensaje) $('#ficha').scrollTo({ top: 0, behavior: 'smooth' });
+    // Se limpia siempre, no sólo cuando hay error: si no, un campo
+    // queda marcado como inválido después de corregirlo.
+    for (const c of document.querySelectorAll('#form [aria-invalid]')) {
+      c.removeAttribute('aria-invalid');
+      c.removeAttribute('aria-describedby');
+    }
+    if (!mensaje) return;
+    $('#ficha').scrollTo({ top: 0, behavior: 'smooth' });
+    if (campo) {
+      campo.setAttribute('aria-invalid', 'true');
+      campo.setAttribute('aria-describedby', 'form-errores');
+      campo.focus();
+    } else {
+      caja.focus();
+    }
   }
 
   // ============================================================
@@ -3115,8 +3147,8 @@ img.mini{ display:block; }
     // El servidor también lo valida, pero avisar acá le ahorra el viaje
     // y le deja el foco en la lista que tiene que tocar.
     if (!categoriaElegida().trim()) {
-      errorEnFicha('Falta elegir en qué grupo va. Es la lista que está abajo del precio.');
-      $('#f-categoria').focus();
+      errorEnFicha('Falta elegir en qué grupo va. Es la lista que está abajo del precio.',
+        null, $('#f-categoria'));
       boton.disabled = false;
       boton.textContent = 'Guardar';
       return;
