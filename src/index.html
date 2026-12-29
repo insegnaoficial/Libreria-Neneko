@@ -1133,11 +1133,26 @@ section{ padding-block:var(--s8); }
 .menu-panel{
   position:fixed; right:-100%; top:0; bottom:0; width:100%; max-width:320px;
   background:var(--surface); z-index:90;
-  transition:right .3s cubic-bezier(0.4, 0, 0.2, 1); overflow-y:auto;
+  overflow-y:auto;
   display:flex; flex-direction:column; box-shadow:var(--shadow-md);
   padding-bottom:env(safe-area-inset-bottom, 20px);
+
+  /* visibility:hidden cuando está cerrado, y no es un detalle: corrido a
+     la derecha con right:-100% el cajón sigue en el orden de tabulación.
+     Medido con un recorrido real de Tab: seis de las catorce paradas de
+     la página caían adentro del menú cerrado —el botón de cerrar, el
+     buscador, los tres grupos y el "Escribinos"— y caían temprano, en la
+     cuarta. Quien navega con teclado pasaba por seis controles que no
+     ve antes de llegar a la página.
+
+     visibility los saca del orden de tabulación sin tocar el diseño, y
+     a diferencia de display:none se puede animar: va en la transición
+     con un retardo igual a lo que dura el deslizamiento, así el cajón
+     se termina de ir antes de desaparecer. Al abrir no hay retardo. */
+  visibility:hidden;
+  transition:right .3s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear .3s;
 }
-.menu-panel.active{ right:0; }
+.menu-panel.active{ right:0; visibility:visible; transition:right .3s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s; }
 
 .menu-header{
   min-height:var(--nav-h);

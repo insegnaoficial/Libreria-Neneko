@@ -973,3 +973,28 @@ test('la referencia para llegar al local no se corta en un celular angosto', () 
   assert.doesNotMatch(regla[1], /white-space:\s*nowrap/,
     'volvió el nowrap y la referencia se corta otra vez en celular');
 });
+
+test('el menú cerrado no se puede tabular', () => {
+  // El cajón se corre con right:-100%, que lo saca de la vista pero NO
+  // del orden de tabulación. Medido con un recorrido real de Tab: seis
+  // de las catorce paradas de la página caían adentro del menú cerrado,
+  // y caían en la cuarta, así que quien navega con teclado pasaba por
+  // seis controles invisibles antes de llegar a la página. Ninguna
+  // herramienta automática lo marcó: para axe el panel está "visible".
+  //
+  // visibility:hidden los saca sin tocar el diseño. Va con un retardo
+  // igual a lo que dura el deslizamiento para no cortar la animación
+  // de salida, y sin retardo al abrir.
+  const cerrado = cssTodo.match(/\.menu-panel\{([^}]*)\}/);
+  assert.ok(cerrado, 'se fue la regla del panel del menú');
+  assert.match(cerrado[1], /visibility:\s*hidden/,
+    'el menú cerrado volvió a quedar en el orden de tabulación');
+  const abierto = cssTodo.match(/\.menu-panel\.active\{([^}]*)\}/);
+  assert.ok(abierto, 'se fue la regla del menú abierto');
+  assert.match(abierto[1], /visibility:\s*visible/,
+    'el menú abierto quedó oculto: no se puede tabular adentro');
+  // El retardo tiene que estar sólo al cerrar, o la animación de salida
+  // se corta de golpe.
+  assert.match(cerrado[1], /visibility\s+0s\s+linear\s+\.?\d/,
+    'falta el retardo de visibility al cerrar: el menú desaparece de golpe');
+});
