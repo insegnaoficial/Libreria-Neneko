@@ -1967,6 +1967,12 @@ test('las solapas de sección salen de SECCIONES_ROTULO, no del HTML', () => {
   for (const r of ['Página Principal', 'Menú Desplegable', 'Catálogo Completo']) {
     assert.ok(js.includes(`'${r}'`) || js.includes(`"${r}"`), `falta el rótulo ${r}`);
   }
+  // Y que alguien las dibuje. Sin esto el test daba verde con el div
+  // vacío, los rótulos declarados y nadie que los pusiera en pantalla:
+  // o sea, el panel sin ninguna solapa. Se encontró comentando esa
+  // línea y viendo que ninguna de las 369 pruebas se quejaba.
+  assert.match(js, /\$\('#segmentos'\)\.innerHTML\s*=[\s\S]{0,120}SECCIONES_ROTULO/,
+    'nadie dibuja las solapas a partir de SECCIONES_ROTULO: el panel se queda sin ellas');
 });
 
 test('las cajas del Resumen terminan donde terminan las cifras', () => {
