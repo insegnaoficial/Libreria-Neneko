@@ -1061,13 +1061,29 @@ img.mini{ display:block; }
    despegado del borde. */
 .filtros{
   /* --s3: los filtros y los botones de acción son un mismo bloque de
-     controles, y se apoyan 12px por encima de lo que gobiernan. */
+     controles, y se apoyan 12px por encima de lo que gobiernan.
+
+     Envuelven. Antes se deslizaban en un solo renglón, y eso se había
+     elegido a propósito: envolviendo, el tercer filtro queda solo en el
+     segundo renglón y el bloque se ve desparejo. Lo que no se había
+     medido es qué pasaba del otro lado. A 390 px —el ancho de celular
+     más común— el tercero quedaba cortado al 80%, y el 80% de
+     "Sin mostrar 54" es "Sin mostrar 5": no un texto truncado que se
+     nota truncado, sino OTRO número, entero y verosímil. En la misma
+     pantalla, tres renglones más abajo, la fila del grupo dice
+     "54 sin mostrar". La pantalla se contradecía sola.
+
+     Medido en 320, 360, 375, 390, 412 y 430: el tercer filtro se veía
+     al 30, 59, 69, 80, 96 y 109%. El tramo peligroso es justo el de los
+     celulares más usados, porque ahí el chip se ve casi entero y el
+     número cortado no parece cortado.
+
+     Entre un bloque desparejo y un número que miente, desparejo. El
+     costo son 52 px de alto en celular. */
   display:flex; gap:var(--s2); margin-bottom:var(--s3);
-  flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;
+  flex-wrap:wrap; row-gap:var(--s2);
   margin-inline:calc(var(--s4) * -1); padding-inline:var(--s4);
-  scroll-padding-inline:var(--s4);
 }
-.filtros::-webkit-scrollbar{ display:none; }
 .filtro{ flex:none; }
 .filtro{
   display:inline-flex; align-items:center; gap:var(--s2);

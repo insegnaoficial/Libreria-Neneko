@@ -1022,17 +1022,29 @@ test('arriba dice qué es esto', () => {
     'el script le pisa el título de arriba');
 });
 
-test('los filtros no se parten en dos renglones', () => {
-  // A 390px "Sin mostrar" se caía a un segundo renglón y el bloque
-  // quedaba desparejo.
+test('ningún filtro puede quedar cortado al costado', () => {
+  // Este test afirmaba lo contrario: que los filtros NO envolvieran,
+  // porque el tercero solo en el segundo renglón se veía desparejo. Se
+  // dio vuelta midiendo lo que costaba la otra mitad del trato: en un
+  // solo renglón el tercer filtro quedaba cortado al 80% a 390 px, y el
+  // 80% de "Sin mostrar 54" es "Sin mostrar 5". No un texto que se nota
+  // truncado: otro número, entero y creíble, contradiciendo al
+  // "54 sin mostrar" que la misma pantalla muestra más abajo.
+  //
+  // Queda escrito para que nadie lo vuelva a dar vuelta sin saber qué
+  // se está comprando: desparejo es un problema de prolijidad, un
+  // número cortado es un problema de verdad.
+  //
   // Anclado al principio de renglón: sin eso, indexOf encuentra primero
   // `#pantalla > main > .filtros{`, la variante de escritorio, que
   // contiene la misma cadena y no declara nada de esto.
   const i = css.indexOf('\n.filtros{') + 1;
   assert.ok(i > 0, 'no se encontró la regla base .filtros');
-  const bloque = css.slice(i, i + 420);
-  assert.match(bloque, /flex-wrap:nowrap/, 'los filtros siguen envolviendo');
-  assert.match(bloque, /overflow-x:auto/, 'sin scroll no se llega a los últimos');
+  const bloque = css.slice(i, i + 1400).split('}')[0];
+  assert.match(bloque, /flex-wrap:\s*wrap/,
+    'sin envolver, el último filtro se corta justo en el número');
+  assert.doesNotMatch(bloque, /overflow-x:\s*(auto|scroll|hidden)/,
+    'si vuelve el scroll horizontal vuelve el corte');
 });
 
 test('ningún texto usa un token de superficie sin su fondo par', () => {

@@ -366,9 +366,22 @@ producto a la celda de al lado. Por eso la grilla está scopeada a `.grupo:has(>
 ordenar las filas pasan a ser `.fila-orden` y en precios son `.fila-precio-edicion`, así que
 el selector se apaga solo justo donde estorba. Un test lo afirma.
 
-Los filtros se centran con `justify-content:safe center`, no con `center` a secas: llevan
-`overflow-x:auto`, y un flex centrado que desborda recorta por los dos lados — lo que sale
-por la izquierda no se alcanza ni deslizando. Otro test lo afirma.
+Los filtros se centran con `justify-content:safe center`, no con `center` a secas: un flex
+centrado que desborda recorta por los dos lados, y lo que sale por la izquierda no se
+alcanza de ninguna manera. Otro test lo afirma.
+
+**Y envuelven: no se deslizan.** Estuvieron un tiempo en un solo renglón con
+`overflow-x:auto`, puesto a propósito porque envolviendo el tercer filtro queda solo abajo y
+el bloque se ve desparejo. Lo que no se había medido es el otro lado del trato. En un solo
+renglón el tercer filtro quedaba cortado, y cuánto depende del ancho: 30% a 320, 59% a 360,
+69% a 375, **80% a 390**, 96% a 412. El tramo peligroso es el de los celulares más usados,
+porque ahí el chip se ve casi entero: el 80% de "Sin mostrar 54" es "Sin mostrar 5", que no
+es un texto que se note truncado sino **otro número, entero y creíble** — y tres renglones
+más abajo la misma pantalla dice "54 sin mostrar". Se contradecía sola.
+
+Entre un bloque desparejo y un número que miente, desparejo. Cuesta 52 px de alto en
+celular. El test que antes exigía `nowrap` hoy exige lo contrario y explica el canje, para
+que nadie lo vuelva a dar vuelta sin saber qué está comprando.
 
 ### Breakpoints Responsivos
 
