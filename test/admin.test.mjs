@@ -1833,7 +1833,16 @@ test('el botón de grupo nuevo se alinea con la grilla, no con un ancho propio',
 // que tiene que hacer. Dependen sólo de `estado` y de dos constantes,
 // así que corren con un sandbox mínimo.
 // ============================================================
-const js = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+// Sin las líneas comentadas. Un test que busca el texto de una llamada
+// da por bueno un "// esaLlamada();", así que afirma algo que ya no es
+// cierto sin poder notarlo. Pasó con el manejo del foco: comenté la
+// línea y el test siguió verde.
+//
+// Se sacan sólo las líneas que son comentario enteras, que es la forma
+// en que se desactiva código. Un comentario al final de una línea deja
+// la línea, y así no se rompe una URL con // adentro de un string.
+const js = html.match(/<script>([\s\S]*?)<\/script>/)[1]
+  .split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
 
 /** Saca el cuerpo de una const con función flecha o de una function. */
 function fuenteDe(nombre) {
