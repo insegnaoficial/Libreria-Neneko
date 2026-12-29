@@ -56,11 +56,10 @@ const { buildMercaditoHTML } = ctx;
 function correrConApi(respuesta) {
   const pedidos = [];
   const wrap = { innerHTML: '', querySelectorAll: () => [] };
-  const cajaServicios = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null };
   const c = {
     ...ctx,
-    document: { ...ctx.document, getElementById: (id) =>
-      id === 'mercaditoDynamic' ? wrap : id === 'serviciosDynamic' ? cajaServicios : null },
+    window: { ...ctx.window },
+    document: { ...ctx.document, getElementById: (id) => (id === 'mercaditoDynamic' ? wrap : null) },
     fetch: async (url) => {
       pedidos.push(url);
       if (typeof respuesta === 'function') return respuesta(url);
@@ -78,7 +77,7 @@ function correrConApi(respuesta) {
   vm.runInContext(js, c);
   // loadProductsFromAPI() se llama al final del script y es async
   return new Promise((r) => setImmediate(() =>
-    r({ pedidos, html: wrap.innerHTML, servicios: cajaServicios.innerHTML })));
+    r({ pedidos, html: wrap.innerHTML, ventana: c.window })));
 }
 
 /** Atajo: un producto del mercadito con lo mínimo. */
@@ -949,8 +948,18 @@ test('contar el clic nunca puede impedir que se abra WhatsApp', () => {
   // El riesgo es real y silencioso: si el handler tirara antes de que
   // el navegador siga el link, la dueña no vería ningún error y el
   // botón simplemente no haría nada para algunos visitantes.
-  const bloque = html.match(/document\.addEventListener\('click'[\s\S]*?\}, true\);/);
+  // El handler del contador es el que se registra en captura (`, true`).
+  // Antes la búsqueda arrancaba en el PRIMER document.addEventListener
+  // ('click' del archivo y corría hasta el `}, true);` más cercano: al
+  // agregarse otro handler de click más arriba —el del botón de
+  // servicios, que sí hace preventDefault y debe hacerlo— el match se
+  // comió los dos y el test falló culpando al contador. Mismo error que
+  // el del aro de la chapa: el patrón no estaba anclado a su objeto.
+  const bloque = html.match(
+    /document\.addEventListener\('click',(?:(?!document\.addEventListener)[\s\S])*?\}, true\);/);
   assert.ok(bloque, 'no se encontró el handler que cuenta los clics');
+  assert.equal((bloque[0].match(/addEventListener/g) || []).length, 1,
+    'el match agarró más de un handler: el patrón volvió a desanclarse');
 
   assert.doesNotMatch(bloque[0], /preventDefault|return false/,
     'el handler del contador frena el link a WhatsApp');
@@ -975,40 +984,52 @@ test('el contador de clics está delegado, no enganchado link por link', () => {
 });
 
 
-test('los servicios se dibujan en su sección, no entre los productos', async () => {
-  // El pedido de la dueña fue que "todo lo que tenga que ver con
-  // impresiones" dejara de ser un producto más. Si alguna vez se saca el
-  // filtro, la fotocopia vuelve a aparecer en la grilla Y en la sección
-  // de servicios: la misma cosa dos veces, con el agravante de que la
-  // barra de arriba promete llevarte a "la" lista de precios.
-  const { html, servicios } = await correrConApi([
-    prod('Servicios', 'Fotocopia B/N', '$ 100 c/u'),
+test('los servicios no se dibujan entre los productos, pero la pantalla de precios los tiene', async () => {
+  // El pedido fue que las impresiones dejaran de ser "un producto más".
+  // Salen de la grilla, pero tienen que seguir existiendo en el mapa que
+  // alimenta la pantalla de precios, o el botón de la barra abre una
+  // pantalla vacía.
+  const { html, ventana } = await correrConApi([
+    prod('Servicios', 'Fotocopia A4', '$ 100 c/u', { subcategoria: 'Blanco y negro' }),
     prod('Ofertas', 'Cuaderno A4 Rayado', '$ 2.000', { oferta: '2x1' }),
   ]);
-  assert.match(servicios, /Fotocopia B\/N/, 'el servicio no llegó a su sección');
-  assert.doesNotMatch(html, /Fotocopia B\/N/,
-    'el servicio volvió a la grilla de productos: se ve dos veces');
+  assert.doesNotMatch(html, /Fotocopia A4/,
+    'el servicio volvió a la grilla de productos');
   assert.match(html, /Cuaderno A4 Rayado/,
     'el filtro se llevó puesto un producto que no es servicio');
+
+  const mapa = ventana._neneko_home_products || {};
+  assert.ok(mapa.Servicios, 'no hay clave Servicios: el botón abriría una pantalla vacía');
+  assert.deepEqual(mapa.Servicios.map(p => p.nombre), ['Fotocopia A4']);
+  assert.equal(mapa.Servicios[0].subcategoria, 'Blanco y negro',
+    'sin subgrupo la pantalla no puede separar blanco y negro de color');
 });
 
-test('la barra de servicios lleva a los precios y no promete lo que no hay', () => {
-  // Cada tarjeta es un <a> con href. Escritas como <div> con onclick
-  // seguirían viéndose igual y no andarían sin JavaScript, que es
-  // justamente cuando la página cae al HTML de respaldo.
+test('una oferta en un servicio no se lleva puesta la clave Servicios', async () => {
+  // agruparProductos manda a "Ofertas" todo lo que tenga oferta puesta.
+  // Si la clave saliera de ahí, el día que la dueña ponga un 2x1 en las
+  // fotocopias el botón de la barra abriría una pantalla vacía. Por eso
+  // se escribe aparte, y por eso esto se afirma.
+  const { ventana } = await correrConApi([
+    prod('Servicios', 'Fotocopia A4', '$ 100 c/u', { subcategoria: 'Blanco y negro', oferta: '2x1' }),
+  ]);
+  const mapa = ventana._neneko_home_products || {};
+  assert.ok(mapa.Servicios && mapa.Servicios.length,
+    'con una oferta puesta, el servicio desapareció de su propia pantalla');
+});
+
+test('el botón de la barra abre la pantalla de precios y no promete lo que no hay', () => {
   const banda = html.match(/<section class="services"[\s\S]*?<\/section>/)[0];
-  const links = [...banda.matchAll(/<a class="service"[^>]*href="([^"]+)"/g)].map(m => m[1]);
-  // No se afirma un número: los servicios cambian —eran cuatro, después
-  // tres, hoy dos— y un test que cuente obliga a tocarlo cada vez, que es
-  // como los tests se vuelven ruido que se actualiza sin leer. Lo que no
-  // puede cambiar es que CADA tarjeta sea un link a los precios.
-  assert.ok(links.length >= 2, 'la barra se quedó sin servicios');
   const tarjetas = banda.match(/class="service"/g) || [];
-  assert.equal(links.length, tarjetas.length,
-    'hay una tarjeta de servicio que no es un link: no anda sin JavaScript');
-  for (const h of links) assert.equal(h, '#servicios', 'un servicio no lleva a los precios');
-  assert.match(html, /id="servicios"/, 'el destino de la barra no existe');
-  // Los anillados no existen en el local. Estuvieron escritos en la
-  // barra, en una tarjeta de producto con precio y en la prosa.
-  assert.doesNotMatch(html, /anillad/i, 'volvió a aparecer un anillado');
+  assert.ok(tarjetas.length >= 1, 'la barra se quedó sin servicios');
+  // Cada tarjeta tiene que llevar a algún lado. La pantalla la arma el
+  // JS, así que son <button> con el marcador que escucha el handler:
+  // una tarjeta sin marcador se ve igual de tocable y no hace nada.
+  const conMarca = banda.match(/data-ver-servicios/g) || [];
+  assert.equal(tarjetas.length, conMarca.length,
+    'hay una tarjeta de servicio que no abre nada');
+  assert.match(html, /neneko_viewCategory\(GRUPO_SERVICIOS\)/,
+    'el botón no abre la pantalla de precios de los servicios');
+  // Los anillados y el plastificado no existen en el local.
+  assert.doesNotMatch(html, /anillad|plastific/i, 'volvió un servicio que no se hace');
 });

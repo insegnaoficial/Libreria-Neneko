@@ -1544,10 +1544,20 @@ section{ padding-block:var(--s8); }
    agregue uno queda una fila de cuatro y otra de uno. */
 .services-grid{
   display:grid; gap:var(--s3);
-  grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));
+  /* El tope de 520 es por el caso de una sola tarjeta: sin él se
+     estiraba los 1.192px de la banda, y un botón de esa medida deja de
+     leerse como botón. auto-fit sigue sirviendo si vuelven a ser varios. */
+  grid-template-columns:repeat(auto-fit, minmax(260px, 520px));
+  justify-content:center;
 }
 .service{
   display:flex; flex-direction:column; gap:var(--s2);
+  /* Es un <button>, no un <a>: la pantalla de precios la arma el JS y no
+     hay ancla adonde ir. Un botón arranca con la piel del navegador
+     —fondo, borde biselado, fuente del sistema, texto centrado—, así que
+     se declara todo. Es la misma trampa que ya mordió cuatro veces en el
+     panel: no escribir un estilo también es elegir uno. */
+  font:inherit; text-align:left; cursor:pointer; width:100%;
   padding:var(--s5);
   background:var(--surface-inv-3);
   border:1px solid var(--border-inv-strong);
@@ -1583,41 +1593,45 @@ section{ padding-block:var(--s8); }
 }
 .service:hover .service-accion svg{ transform:translateX(3px); }
 
-/* ---- La sección de precios de los servicios ----
-   Reusa .product-card para heredar la grilla, la chapa de oferta y el
-   botón de sumar, pero un servicio NO es un producto en una cosa: no
-   tiene foto. Dejar el cuadrado 1:1 de la miniatura daba una tarjeta
-   de 400px de alto con un iconito en el medio y el precio al fondo;
-   tres servicios ocupaban la pantalla entera para decir tres números.
+/* ---- La pantalla de precios de los servicios ----
+   Es la misma vista que abre cualquier "Ver todo", con la categoría
+   Servicios: hereda la grilla, el subtítulo por subgrupo (que es lo que
+   va a separar "Blanco y negro" de "Color", y mañana los tamaños de
+   hoja), la chapa de oferta y el botón de sumar al pedido.
 
-   Acá la tarjeta se da vuelta: una fila por servicio, nombre a la
-   izquierda y precio a la derecha, que es como se lee una lista de
-   precios en cualquier mostrador. */
+   Lo único propio es que un servicio NO tiene foto. Dejarle el cuadrado
+   1:1 de la miniatura daba tarjetas de 400px de alto con un iconito en
+   el medio y el precio al fondo. Acá la tarjeta se da vuelta: una fila
+   por precio, nombre a la izquierda y número a la derecha, que es como
+   se lee una lista de precios en cualquier mostrador.
+
+   El alcance sale del atributo que pone renderCategoryView, no de un id
+   de sección: la sección se borró y la pantalla la arma el JS. */
 /* La miniatura se va, pero NO con display:none: la chapa de oferta
    vive adentro de ella (va sobre la foto, que es donde frena el ojo en
    la grilla) y se iba con ella. Una fotocopia en 2x1 perdía el cartel
    y, si era rebaja, quedaba el precio anterior tachado sin ninguna
    explicación al lado. Con display:contents la caja desaparece y la
    chapa queda; lo que se esconde es sólo el icono o la foto. */
-#servicios .product-thumb{ display:contents; }
-#servicios .product-thumb > :not(.oferta-chapa){ display:none; }
-#servicios .oferta-chapa{ position:static; flex:none; margin:0; }
+body[data-vista-categoria="Servicios"] .product-thumb{ display:contents; }
+body[data-vista-categoria="Servicios"] .product-thumb > :not(.oferta-chapa){ display:none; }
+body[data-vista-categoria="Servicios"] .oferta-chapa{ position:static; flex:none; margin:0; }
 /* !important porque la regla de celular de .product-grid fuerza dos
    columnas con !important, y una lista de precios en dos columnas de
    160px parte los nombres en tres renglones. Entre dos !important gana
    la especificidad, y ésta lleva id. */
-#servicios .product-grid{ grid-template-columns:1fr !important; gap:var(--s2); }
+body[data-vista-categoria="Servicios"] .product-grid{ grid-template-columns:1fr !important; gap:var(--s2); }
 /* Las tarjetas del catálogo se centran en celular porque son foto y
    nombre. Una lista de precios se lee alineada a la izquierda. */
-#servicios .product-content{ text-align:left; align-items:flex-start; }
+body[data-vista-categoria="Servicios"] .product-content{ text-align:left; align-items:flex-start; }
 /* En la grilla el botón ocupa el renglón entero porque la tarjeta mide
    165px. Acá la fila es ancha y no hace falta: un "Sumar" de borde a
    borde pesa más que el precio que está arriba. */
-#servicios .product-footer .sumar-pedido{ flex:none; }
+body[data-vista-categoria="Servicios"] .product-footer .sumar-pedido{ flex:none; }
 /* La fila entera: chapa, después el nombre y a la derecha precio y
    botón. La chapa es hermana de .product-info porque .product-thumb es
    display:contents. */
-#servicios .product-card{
+body[data-vista-categoria="Servicios"] .product-card{
   /* flex-direction y align-items van escritos aunque "parezcan" el
      default: la .product-card del catálogo es una columna centrada, y
      poner sólo display:flex dejaba la fila apilada y centrada igual
@@ -1626,18 +1640,18 @@ section{ padding-block:var(--s8); }
   display:flex; flex-direction:row; align-items:center;
   gap:var(--s3); padding-left:var(--s5);
 }
-#servicios .product-info{ flex:1; }
+body[data-vista-categoria="Servicios"] .product-info{ flex:1; }
 /* Nombre a la izquierda, precio y botón a la derecha, en el mismo
    renglón. Sin esto el nombre y el precio caen uno debajo del otro y
    cada fila mide 200px de alto para decir "Fotocopia B/N — $100". */
-#servicios .product-info{
+body[data-vista-categoria="Servicios"] .product-info{
   display:flex; flex-direction:row; align-items:center;
   justify-content:space-between;
   gap:var(--s4); padding:var(--s3) var(--s5);
 }
-#servicios .product-content{ display:flex; flex-direction:column; gap:var(--s1); }
-#servicios .product-content h4{ font-size:1.0625rem; }
-#servicios .product-footer{
+body[data-vista-categoria="Servicios"] .product-content{ display:flex; flex-direction:column; gap:var(--s1); }
+body[data-vista-categoria="Servicios"] .product-content h4{ font-size:1.0625rem; }
+body[data-vista-categoria="Servicios"] .product-footer{
   border-top:none; padding:0; margin:0;
   display:flex; align-items:center; gap:var(--s4); flex:none;
 }
@@ -1646,20 +1660,20 @@ section{ padding-block:var(--s8); }
   /* La chapa deja de ser una columna propia: se llevaba un tercio del
      ancho y empujaba el nombre al medio de la fila. Arriba, en su
      renglón, y el nombre recupera la línea entera. */
-  #servicios .product-card{ flex-direction:column; align-items:flex-start; gap:var(--s2);
+  body[data-vista-categoria="Servicios"] .product-card{ flex-direction:column; align-items:flex-start; gap:var(--s2);
     padding:var(--s3) 0 0 var(--s5); }
-  #servicios .product-info{ flex-direction:column; align-items:stretch; gap:var(--s3);
+  body[data-vista-categoria="Servicios"] .product-info{ flex-direction:column; align-items:stretch; gap:var(--s3);
     align-self:stretch; }
-  #servicios .product-footer{ justify-content:space-between; }
+  body[data-vista-categoria="Servicios"] .product-footer{ justify-content:space-between; }
 }
-/* El "Ver todo" abre la lista completa de un grupo del catálogo. Acá la
-   lista completa es lo que ya se está viendo. */
-#servicios .shop-group-footer{ display:none; }
-/* Y el encabezado del grupo también sobra: el <h2> de la sección ya dice
-   "Nuestros servicios". Peor todavía con oferta puesta, porque entonces
-   buildMercaditoHTML manda el producto al grupo "Ofertas" y quedaba un
-   título "Ofertas" adentro de la sección de servicios. */
-#servicios .shop-group-head{ display:none; }
+/* El "Ver todo" de cada grupo abre justamente esta pantalla: acá
+   adentro no tiene adónde llevar. */
+body[data-vista-categoria="Servicios"] .shop-group-footer{ display:none; }
+/* El encabezado de cada subgrupo SÍ va: "Blanco y negro" y "Color" son
+   la agrupación que pidió la dueña, y es donde van a colgar los tamaños
+   de hoja. Estuvo escondido un rato —heredado de cuando esto era una
+   sección con su propio <h2>— y dejaba un hueco en blanco entre las
+   filas sin que se entendiera de qué era cada bloque. */
 
 /* Servicios en fondo oscuro: texto claro */
 .services .service h3{ color:var(--text-inv); }
@@ -3034,67 +3048,12 @@ body[data-category-view="true"] section{
     <div class="container">
       <h2 class="sr-only">Nuestros servicios</h2>
       <div class="services-grid">
-        <a class="service" href="#servicios" data-servicio="fotocopia">
+        <button type="button" class="service" data-ver-servicios>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="8" rx="1.5"/><path d="M7 9V4h10v5M7 17v3h10v-3M17 12h.01"/></svg>
-          <h3>Fotocopias</h3>
-          <p>Blanco y negro, desde el celular, el mail o un pendrive.</p>
+          <h3>Fotocopias e impresiones</h3>
+          <p>Blanco y negro y color. Desde el celular, el mail o un pendrive.</p>
           <span class="service-accion">Ver precios <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-        </a>
-        <a class="service" href="#servicios" data-servicio="color">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="8.5" r="4"/><circle cx="14.5" cy="8.5" r="4"/><circle cx="12" cy="14.5" r="4"/></svg>
-          <h3>Impresiones a color</h3>
-          <p>Apuntes, láminas y fotos. Mandá el archivo y lo retirás listo.</p>
-          <span class="service-accion">Ver precios <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===================== SERVICIOS: PRECIOS =====================
-       Los servicios viven acá y no entre los productos del catálogo. No es
-       una preferencia de orden: un servicio no se compra como un cuaderno.
-       No tiene foto, el precio es por unidad y lo que la persona necesita
-       saber es cuánto sale la copia, no si está en stock.
-
-       Reusa .shop-group y .product-card a propósito: así hereda la grilla,
-       la chapa de oferta y el botón de sumar al pedido que ya existen, y
-       no hay un segundo sistema de tarjetas que mantener.
-  ============================================================== -->
-  <section id="servicios" style="background:var(--surface);">
-    <div class="container">
-      <div class="section-head">
-        <h2>Nuestros servicios</h2>
-        <p>Traé el archivo por WhatsApp, mail o pendrive. Si necesitás mucha cantidad, escribinos y te pasamos el precio.</p>
-      </div>
-      <div id="serviciosDynamic">
-          <div class="shop-group">
-            <div class="shop-group-head"><h3>Fotocopias e impresiones</h3><span>Precio por unidad</span></div>
-            <div class="product-grid">
-              <div class="product-card">
-                <div class="product-thumb tone-navy"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="8" rx="1.5"/><path d="M7 9V4h10v5M7 17v3h10v-3M17 12h.01"/></svg></div>
-                <div class="product-info">
-                  <h4>Fotocopia blanco y negro</h4>
-                  <p class="product-detalle">Formato A4 en papel 80gsm. Precio por unidad desde 10 copias. Descuento por cantidad a partir de 50. Ideal para apuntes y materiales de estudio.</p>
-                  <div class="product-footer">
-                    <div class="price">Consultar</div>
-                    <button type="button" class="sumar-pedido" data-sumar="Fotocopia blanco y negro" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg class="icono-mas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg class="icono-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span class="sumar-txt">Sumar</span></button>
-                  </div>
-                </div>
-              </div>
-              <div class="product-card">
-                <div class="product-thumb tone-mustard"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="8" rx="1.5"/><path d="M7 9V4h10v5M7 17v3h10v-3M17 12h.01"/></svg></div>
-                <div class="product-info">
-                  <h4>Impresión color</h4>
-                  <p class="product-detalle">Calidad fotográfica A4 y A3. Enviá por mail, WhatsApp, celular o pendrive. Presupuesto inmediato según cantidad. Recomendado para pósters, trabajos visuales y presentaciones.</p>
-                  <div class="product-footer">
-                    <div class="price">Consultar</div>
-                    <button type="button" class="sumar-pedido" data-sumar="Impresión color" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg class="icono-mas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg class="icono-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span class="sumar-txt">Sumar</span></button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
+        </button>
       </div>
     </div>
   </section>
@@ -3951,8 +3910,12 @@ body[data-category-view="true"] section{
     const wrap = document.getElementById('mercaditoDynamic');
     if(!wrap) return;
 
-    // Activar vista de categoría: ocultar hero, servicios, reseñas
+    // Activar vista de categoría: ocultar hero, barra de servicios, reseñas
     document.body.setAttribute('data-category-view', 'true');
+    // Qué categoría está abierta, para que el CSS pueda tratar una
+    // distinto de las demás. Hoy lo usa Servicios, que es una lista de
+    // precios sin fotos y no una grilla de productos.
+    document.body.setAttribute('data-vista-categoria', categoryName);
 
     // Buscar primero en productos de inicio, luego en menú dinámico
     const allProductos = (window._neneko_home_products && window._neneko_home_products[categoryName])
@@ -3970,14 +3933,21 @@ body[data-category-view="true"] section{
     }
 
     // Crear HTML con botón de vuelta
-    const title = subcategoryName ? `${categoryName} > ${subcategoryName}` : `Todo ${categoryName}`;
+    // "Todo Servicios" no es algo que nadie diga. Los grupos del catálogo
+    // son estantes del local y "Todo Cotillón" se lee bien; Servicios es
+    // un nombre interno, el de la columna de la base, y lo que la persona
+    // vino a ver es la lista de precios de las fotocopias.
+    const TITULOS = { [GRUPO_SERVICIOS]: 'Fotocopias e impresiones' };
+    const title = subcategoryName
+      ? `${TITULOS[categoryName] || categoryName} > ${subcategoryName}`
+      : (TITULOS[categoryName] || `Todo ${categoryName}`);
     const backBtn = `<div class="category-header">
       <button onclick="window.neneko_backToHome()" class="btn btn-ghost">
         <span aria-hidden="true">←</span><span class="volver-largo"> Volver al inicio</span><span class="sr-only">Volver al inicio</span>
       </button>
       <div class="category-title-group">
         <h2 style="margin: 0;">${esc(title)}</h2>
-        <p style="color: var(--text-2); margin: 0 0 0 var(--s2);">${productos.length} producto${productos.length === 1 ? '' : 's'}</p>
+        <p style="color: var(--text-2); margin: 0 0 0 var(--s2);">${productos.length} ${categoryName === GRUPO_SERVICIOS ? (productos.length === 1 ? 'precio' : 'precios') : (productos.length === 1 ? 'producto' : 'productos')}</p>
       </div>
     </div>`;
 
@@ -4110,6 +4080,7 @@ body[data-category-view="true"] section{
   window.neneko_backToHome = function(){
     const destino = _neneko_savedScrollPos;
     document.body.setAttribute('data-category-view', 'false');
+    document.body.removeAttribute('data-vista-categoria');
     window.history.replaceState({}, '', window.location.pathname);
     // Devolvemos el scroll apenas reaparecen las secciones, y otra vez cuando el
     // catálogo terminó de repintarse: sin el segundo paso la página crece debajo
@@ -4152,6 +4123,20 @@ body[data-category-view="true"] section{
   // una marca de verdad en la base, este es el unico lugar que cambia.
   const GRUPO_SERVICIOS = 'Servicios';
   const esServicio = p => (p.categoria || '').trim() === GRUPO_SERVICIOS;
+
+  // El botón de la barra abre la misma pantalla que los "Ver todo" de
+  // cada grupo: esconde hero, barra y reseñas y deja la lista sola, con
+  // el camino de vuelta. No hace falta nada nuevo, y como renderCategoryView
+  // ya subdivide por subgrupo, los precios salen agrupados por tipo
+  // ("Blanco y negro", "Color") sin escribir una línea de maqueta: el día
+  // que entren los tamaños de hoja, cada uno es un producto más adentro
+  // de su subgrupo y la pantalla se arma sola.
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-ver-servicios]');
+    if(!b) return;
+    e.preventDefault();
+    if(window.neneko_viewCategory) window.neneko_viewCategory(GRUPO_SERVICIOS);
+  });
 
   function filasDesdeProductos(productos){
     return productos.map(p => [
@@ -4211,14 +4196,23 @@ body[data-category-view="true"] section{
       const servicios = productos.filter(esServicio);
       const resto     = productos.filter(p => !esServicio(p));
 
-      const cajaServicios = document.getElementById('serviciosDynamic');
-      if(cajaServicios && servicios.length){
-        cajaServicios.innerHTML = buildMercaditoHTML(filasDesdeProductos(servicios));
-        revelarNuevasTarjetas(cajaServicios);
-      }
-
-      // Para los botones "Ver todo" de cada categoria.
-      window._neneko_home_products = Object.fromEntries(agruparProductos(resto));
+      // Para los botones "Ver todo" de cada categoria, y para la pantalla
+      // de precios de los servicios.
+      //
+      // Los servicios se escriben aparte y no salen de agruparProductos:
+      // esa funcion manda a "Ofertas" todo lo que tenga oferta puesta, asi
+      // que el dia que la dueña ponga un 2x1 en las fotocopias la clave
+      // "Servicios" desapareceria y el boton de la barra abriria una
+      // pantalla vacia. Escrita a mano, la clave existe siempre.
+      window._neneko_home_products = {
+        ...Object.fromEntries(agruparProductos(resto)),
+        [GRUPO_SERVICIOS]: servicios.map(p => ({
+          subcategoria: p.subcategoria || '', nombre: p.nombre,
+          precio: p.precio || '', detalle: p.detalle || '',
+          imagen: p.imagen || '', keywords: p.keywords || '',
+          oferta: p.oferta || '', precio_antes: p.precio_antes || '',
+        })),
+      };
 
       wrap.innerHTML = buildMercaditoHTML(filasDesdeProductos(resto));
       revelarNuevasTarjetas(wrap);
