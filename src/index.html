@@ -1603,7 +1603,15 @@ section{ padding-block:var(--s8); }
    Acá la tarjeta se da vuelta: una fila por servicio, nombre a la
    izquierda y precio a la derecha, que es como se lee una lista de
    precios en cualquier mostrador. */
-#servicios .product-thumb{ display:none; }
+/* La miniatura se va, pero NO con display:none: la chapa de oferta
+   vive adentro de ella (va sobre la foto, que es donde frena el ojo en
+   la grilla) y se iba con ella. Una fotocopia en 2x1 perdía el cartel
+   y, si era rebaja, quedaba el precio anterior tachado sin ninguna
+   explicación al lado. Con display:contents la caja desaparece y la
+   chapa queda; lo que se esconde es sólo el icono o la foto. */
+#servicios .product-thumb{ display:contents; }
+#servicios .product-thumb > :not(.oferta-chapa){ display:none; }
+#servicios .oferta-chapa{ position:static; display:inline-block; margin:var(--s3) var(--s5) 0; }
 /* !important porque la regla de celular de .product-grid fuerza dos
    columnas con !important, y una lista de precios en dos columnas de
    160px parte los nombres en tres renglones. Entre dos !important gana
