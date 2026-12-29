@@ -3,7 +3,7 @@
 Todo está en `preview-claude`, nada en `main` todavía. Lo podés mirar en
 **https://preview-claude.neneko-2qu.pages.dev/** y me decís si lo paso.
 
-Quince commits, todos con CI en verde. Los tests pasaron de 343 a **380, cero rojos**.
+Veinte commits, todos con CI en verde. Los tests pasaron de 343 a **391, cero rojos**.
 
 ---
 
@@ -135,12 +135,27 @@ anchos, por dos temas, sitio y panel.
 
 | Lighthouse (preview) | Performance | Accesibilidad | Best Practices | Agentic |
 |---|---|---|---|---|
-| Celular | 99 | 100 | 100 | **100** (era 67) |
-| Escritorio | 100 | 97* | 100 | **100** (era 67) |
+| Celular | 100 | 100 | 100 | **100** (era 67) |
+| Escritorio | 100 | 100 | 100 | **100** (era 67) |
 
-\* Ese 97 es un falso positivo que rastreé: Lighthouse mide el texto del hero
-**mientras se está apareciendo**, a mitad del fundido. Quieto da 5,65:1. El SEO
-en 69 es el `noindex` del preview, que es correcto que esté.
+El SEO queda en 69 por el `noindex` del preview, que es correcto que esté.
+
+**Sobre cómo medí eso**, porque importa: una sola corrida de Lighthouse en celular
+me dio 91, después 96, después 99, sin que cambiara una línea entre medio. El TBT
+—lo que bloquea el hilo principal— se movió de 370 ms a 230 ms según qué más
+estuviera corriendo en la máquina. Así que la única comparación que vale es
+producción y preview una después de la otra, mismo equipo, todo lo demás apagado,
+tres vueltas cada una:
+
+| Celular, 3 vueltas | Puntaje | LCP (mediana) | TBT | CLS |
+|---|---|---|---|---|
+| Producción (lo que está publicado) | 97 / 98 / 98 | 1928 ms | 17 ms | 0 |
+| Preview (este trabajo) | **100 / 100 / 100** | **1229 ms** | 32 ms | 0 |
+
+700 ms menos de LCP y perfecto las tres veces. Una de las corridas marcó CLS
+0,001; lo medí aparte con un observador de verdad, en las dos, incluyendo después
+de scrollear para que carguen las fotos: **cero y cero**. Fue un artefacto de esa
+corrida, y no viene de las fotos.
 
 Lo único que sigue apareciendo en HTML_CodeSniffer es un falso positivo ya
 documentado: lee los links con `#` como anclas y no sabe que el JS los interpreta
@@ -212,6 +227,28 @@ cuánto pesa y por qué importa, el de "no hay internet" aclara que lo escrito n
 perdió, y es cierto, lo verifiqué—. Pero el foco se perdía: al fallar el guardado,
 quien usa teclado quedaba tirado al principio del documento. Arreglado.
 
+### Y después me fui al servidor, que no había tocado
+
+Mismo barrido sobre `functions/`: comenté de a una las 85 guardas y retornos y
+corrí las pruebas cada vez. **El servidor está bastante mejor que el navegador —65
+de 85 se notan—**, pero entre las veinte que no había cosas que importan:
+
+- **Las tres puertas del PUT.** Es el único camino que pisa datos que ya existen.
+  Las del POST estaban cubiertas; las de editar, no. Si una se cae, un cuerpo
+  inválido no rebota: pasa de largo y escribe.
+- **El `nbf` del token.** Dice desde cuándo vale una credencial. Sin esa guarda,
+  **un token emitido para mañana entraba hoy**. Es de las pocas que quedaban sin
+  red y que son de seguridad, no de forma.
+
+De las otras, la mayoría son ramas que no cambian nada si se sacan o textos de
+error de caminos que ya rebotan por otro lado.
+
+Aparte: **seis de los siete bloques de JSON-LD no los miraba nadie**. Una coma de
+más en cualquiera no rompe nada visible —la página se ve igual, son datos y no
+código— y Google descarta el bloque en silencio. Y agregué `nosniff` a las fotos y
+a todo lo que sirve Pages, verificado corriendo y no leyendo, porque ese archivo
+ya mordió antes.
+
 ---
 
 ## 5. Una decisión que tomé y quiero que sepas
@@ -236,6 +273,6 @@ algún día querés ir por ahí, pero es una decisión tuya, no mía.
    "3" y no tienen precio.
 5. **Si tenés un logo de la librería**, pasámelo: el favicon que puse es un
    monograma provisorio.
-6. Decidirme si paso estos quince commits a `main`.
+6. Decidirme si paso estos veinte commits a `main`.
 
 (El `lastmod` viejo del sitemap ya lo arreglé.)
