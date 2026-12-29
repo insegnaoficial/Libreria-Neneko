@@ -1842,7 +1842,18 @@ body[data-vista-categoria="Servicios"] .shop-group-footer{ display:none; }
   white-space:nowrap;
 }
 .product-thumb svg{ width:72px; height:72px; }
-.product-thumb img{ width:100%; height:100%; object-fit:cover; transition:opacity .4s ease; }
+/* aspect-ratio también en la foto, no sólo en el contenedor. El hueco
+   ya lo reservaba .product-thumb, por eso el CLS siempre midió 0;
+   declararlo acá lo deja dicho en el elemento que carga.
+
+   Un rato estuvo con width="900" height="900" en el HTML, para callar
+   el aviso de Lighthouse. Era mentira: el panel achica al lado largo,
+   así que una foto apaisada queda en 900x675 y las del catálogo real
+   son de 800x800. Un atributo que miente sobre el archivo no compra
+   nada cuando el hueco ya está reservado, y Lighthouse va a seguir
+   marcando "unsized-images" en esta página: es un heurístico que no
+   mira el contenedor. */
+.product-thumb img{ width:100%; height:100%; aspect-ratio:1 / 1; object-fit:cover; transition:opacity .4s ease; }
 .product-thumb img[data-loading="true"]{ opacity:0; }
 .product-thumb img[data-loading="false"]{ opacity:1; }
 /* Skeleton loader: pulsing background mientras carga la imagen */
@@ -3911,7 +3922,7 @@ body[data-category-view="true"] section{
         const loading = shouldPreload ? '' : 'loading="lazy"';
 
         const thumbContent = tieneFoto(p)
-          ? `<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" width="900" height="900" data-loading="true" ${loading} referrerpolicy="no-referrer" onload="this.dataset.loading='false';this.closest('.product-thumb').dataset.loading='false'" onerror="this.dataset.loading='false';this.closest('.product-thumb').dataset.loading='false'">`
+          ? `<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" data-loading="true" ${loading} referrerpolicy="no-referrer" onload="this.dataset.loading='false';this.closest('.product-thumb').dataset.loading='false'" onerror="this.dataset.loading='false';this.closest('.product-thumb').dataset.loading='false'">`
           : iconoDe(p.nombre);
 
         const keywordsList = (p.keywords || '')
@@ -4029,7 +4040,7 @@ body[data-category-view="true"] section{
         const loading = shouldPreload ? '' : 'loading="lazy"';
 
         const thumbContent = tieneFoto(p)
-          ? `<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" width="900" height="900" data-loading="true" ${loading} referrerpolicy="no-referrer" onload="this.dataset.loading='false';this.closest('.product-thumb').dataset.loading='false'" onerror="this.dataset.loading='false';this.closest('.product-thumb').dataset.loading='false'">`
+          ? `<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" data-loading="true" ${loading} referrerpolicy="no-referrer" onload="this.dataset.loading='false';this.closest('.product-thumb').dataset.loading='false'" onerror="this.dataset.loading='false';this.closest('.product-thumb').dataset.loading='false'">`
           : iconoDe(p.nombre);
 
         const keywordsList = (p.keywords || '')
