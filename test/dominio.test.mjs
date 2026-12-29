@@ -100,3 +100,31 @@ test('no quedó ninguna dirección de ejemplo sin reemplazar', () => {
   assert.deepEqual(malas, [],
     `quedó una dirección de ejemplo en lo que se publica: ${malas.join(', ')}`);
 });
+
+test('ningún archivo publicado apunta a otro que no existe', () => {
+  // logo.png se borró y quedaron tres etiquetas apuntándole: el icono
+  // de la pestaña, el de pantalla de inicio de iOS y uno en el panel.
+  // Verificado contra producción: daba 404, o sea que la página estuvo
+  // meses sin favicon y nadie lo vio, porque un favicon que falta no
+  // rompe nada, simplemente no está.
+  //
+  // Se miran sólo las rutas relativas, que son las que salen de esta
+  // carpeta. Lo que empieza con http, con / o con data: es de otro lado.
+  const dir = join(raiz, 'src');
+  const hay = new Set(readdirSync(dir));
+  const faltan = [];
+  for (const archivo of readdirSync(dir).filter((f) => f.endsWith('.html'))) {
+    const texto = readFileSync(join(dir, archivo), 'utf8')
+      .replace(/<!--[\s\S]*?-->/g, '');   // sin los comentarios
+    for (const m of texto.matchAll(/(?:src|href)="([^"]+)"/g)) {
+      const ruta = m[1];
+      if (/^(https?:|\/\/|\/|#|data:|mailto:|tel:|\{)/.test(ruta)) continue;
+      if (ruta === './' || ruta.endsWith('/')) continue;   // la raíz del sitio
+      if (ruta.includes('${')) continue;  // lo arma el JS
+      const base = ruta.split(/[?#]/)[0];
+      if (!hay.has(base)) faltan.push(`${archivo} → ${base}`);
+    }
+  }
+  assert.deepEqual(faltan, [],
+    `estos archivos se referencian y no están: ${faltan.join(', ')}`);
+});

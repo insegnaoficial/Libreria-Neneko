@@ -33,8 +33,15 @@
 <meta name="twitter:description" content="Imprimimos tus apuntes, anillamos trabajos y tenemos los útiles de siempre. Pedí por WhatsApp y retirá en Peña 3102, CABA.">
 <meta name="twitter:image" content="https://neneko-2qu.pages.dev/og-preview.png">
 
-<link rel="icon" type="image/png" href="logo.png">
-<link rel="apple-touch-icon" href="logo.png">
+<!-- logo.png se borró en "Eliminar todas las referencias al gato" pero
+     estas dos etiquetas quedaron apuntándole. Verificado contra
+     producción: /logo.png y /favicon.ico daban 404, o sea que la
+     pestaña del navegador venía en blanco desde entonces, y quien se
+     guardara la página en la pantalla de inicio se llevaba un icono
+     genérico. Ahora es un SVG: pesa 700 bytes, se ve nítido en
+     cualquier tamaño y cambia con el tema. -->
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" href="favicon.svg">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

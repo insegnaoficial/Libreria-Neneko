@@ -1537,7 +1537,10 @@ img.mini{ display:block; }
        Duplicarlos querría decir dos buscadores con estados distintos. -->
   <aside class="lateral" id="lateral" hidden>
     <div class="lateral-marca">
-      <img src="logo.png" alt="" width="34" height="34" onerror="this.remove()">
+      <!-- El onerror lo hacía desaparecer sin dejar icono roto, que es
+           para lo que está, pero el archivo no existe desde hace rato:
+           el hueco se llenaba con nada. Ahora apunta al favicon. -->
+      <img src="favicon.svg" alt="" width="34" height="34" onerror="this.remove()">
       <span class="lateral-nombre">Librería Neneko<small>Panel Web</small></span>
     </div>
     <nav class="lateral-nav" aria-label="Secciones del panel">
