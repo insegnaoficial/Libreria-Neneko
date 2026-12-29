@@ -100,15 +100,15 @@ test('buildMercaditoHTML: la tarjeta lleva el producto a la lista de pedido', ()
   // veía que se pudieran pedir varias cosas juntas. Ahora la tarjeta
   // suma a la lista y el chat sale del botón flotante, que manda el
   // pedido entero.
-  const out = buildMercaditoHTML([['Utiles', 'Plastificado A4', '$ 600 c/u']]);
+  const out = buildMercaditoHTML([['Utiles', 'Cuaderno A4 Rayado', '$ 2.000']]);
   assert.ok(!/href="[^"]*wa\.me/.test(out),
     'volvió el link de WhatsApp por producto: son dos acciones compitiendo');
   const sumar = out.match(/data-sumar="([^"]*)"/);
   assert.ok(sumar, 'la tarjeta no puede sumar el producto a la lista');
-  assert.equal(sumar[1], 'Plastificado A4');
+  assert.equal(sumar[1], 'Cuaderno A4 Rayado');
   assert.ok(!out.includes('%24%7B') && !out.includes('${'),
     'no debe filtrarse un ${} sin interpolar');
-  assert.match(out, /data-precio="\$ 600 c\/u"/,
+  assert.match(out, /data-precio="\$ 2\.000"/,
     'el precio no viaja a la lista: el pedido saldría sin él');
 });
 
@@ -217,7 +217,6 @@ test('el icono sale del nombre del producto, no de la posición', () => {
   const casos = {
     'Fotocopiado B/N': 'impresion',
     'Impresión color A4': 'impresion',
-    'Plastificado A4': 'impresion',
     'Cuaderno A4 rayado': 'cuaderno',
     'Repuesto x100 hojas': 'hojas',
     'Cartulina color': 'hojas',
@@ -906,7 +905,7 @@ test('"Ver todo" de Ofertas no divide por subgrupo', () => {
     prod('Ofertas', 'Fotocopia B/N', '$ 100', { subcategoria: '', oferta: '2x1' }),
     prod('Ofertas', 'Carpeta N°3', '$ 1.875', { subcategoria: 'Carpetas', oferta: 'rebaja' }),
     prod('Ofertas', 'Cartuchera', '$ 4.200', { subcategoria: 'Cartucheras', oferta: 'rebaja' }),
-    prod('Ofertas', 'Plastificado A4', '$ 600', { subcategoria: '', oferta: '2x1' }),
+    prod('Ofertas', 'Block de Notas', '$ 4.300', { subcategoria: '', oferta: '3x2' }),
   ]);
   for (const t of ['Papelería', 'Escritura', 'Otros']) {
     assert.doesNotMatch(html, new RegExp(`<h3>${t}</h3>`),
@@ -999,7 +998,14 @@ test('la barra de servicios lleva a los precios y no promete lo que no hay', () 
   // justamente cuando la página cae al HTML de respaldo.
   const banda = html.match(/<section class="services"[\s\S]*?<\/section>/)[0];
   const links = [...banda.matchAll(/<a class="service"[^>]*href="([^"]+)"/g)].map(m => m[1]);
-  assert.equal(links.length, 3, 'la barra tiene que tener los tres servicios como links');
+  // No se afirma un número: los servicios cambian —eran cuatro, después
+  // tres, hoy dos— y un test que cuente obliga a tocarlo cada vez, que es
+  // como los tests se vuelven ruido que se actualiza sin leer. Lo que no
+  // puede cambiar es que CADA tarjeta sea un link a los precios.
+  assert.ok(links.length >= 2, 'la barra se quedó sin servicios');
+  const tarjetas = banda.match(/class="service"/g) || [];
+  assert.equal(links.length, tarjetas.length,
+    'hay una tarjeta de servicio que no es un link: no anda sin JavaScript');
   for (const h of links) assert.equal(h, '#servicios', 'un servicio no lleva a los precios');
   assert.match(html, /id="servicios"/, 'el destino de la barra no existe');
   // Los anillados no existen en el local. Estuvieron escritos en la

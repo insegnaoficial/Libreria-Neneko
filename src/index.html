@@ -6,7 +6,7 @@
      de abajo se mete debajo del indicador de inicio del iPhone. -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Librería Neneko</title>
-<meta name="description" content="Librería Neneko: fotocopias, impresiones color y blanco y negro, plastificado y útiles escolares y de oficina en Peña 3102, CABA. Pedís por WhatsApp y retirás en el local.">
+<meta name="description" content="Librería Neneko: fotocopias, impresiones color y blanco y negro y útiles escolares y de oficina en Peña 3102, CABA. Pedís por WhatsApp y retirás en el local.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <!-- Dos metas y no una línea de JS: desde que el tema lo decide sólo el
      teléfono, el navegador puede elegir la que corresponde por su cuenta.
@@ -22,7 +22,7 @@
 <meta property="og:locale" content="es_AR">
 <meta property="og:site_name" content="Librería Neneko">
 <meta property="og:title" content="Librería Neneko">
-<meta property="og:description" content="Desde 1991 sirviendo a Recoleta. Tus apuntes impresos, tus documentos plastificados, tus útiles de siempre. Escribinos por WhatsApp.">
+<meta property="og:description" content="Desde 1991 sirviendo a Recoleta. Tus apuntes impresos, tus copias listas, tus útiles de siempre. Escribinos por WhatsApp.">
 <meta property="og:url" content="https://neneko-2qu.pages.dev/">
 <meta property="og:image" content="https://neneko-2qu.pages.dev/og-preview.png">
 <meta property="og:image:width" content="1200">
@@ -103,11 +103,6 @@
       "@type": "Service",
       "name": "Impresiones digitales",
       "description": "Impresiones a color y blanco/negro"
-    },
-    {
-      "@type": "Service",
-      "name": "Plastificado",
-      "description": "Plastificado de documentos, credenciales y carnets"
     }
   ],
   "sameAs": ["https://www.google.com/maps/place/Neneko"],
@@ -153,7 +148,7 @@
       "name": "¿Hacen fotocopias y impresiones?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Sí, hacemos fotocopias en blanco y negro, impresiones digitales a color y plastificado. Mandá el archivo por WhatsApp y te pasamos el presupuesto."
+        "text": "Sí, hacemos fotocopias en blanco y negro e impresiones digitales a color. Mandá el archivo por WhatsApp y te pasamos el presupuesto."
       }
     },
     {
@@ -1470,9 +1465,11 @@ section{ padding-block:var(--s8); }
     font-family:'IBM Plex Mono', monospace;
     font-size:.8125rem; letter-spacing:.06em; line-height:1.5;
     color:var(--text-2); text-align:center;
-    /* Cortaba dejando "Plastificado" solo en su renglón. Con balance el
-       navegador reparte los cuatro servicios entre las dos líneas en vez
-       de llenar la primera y tirar el resto abajo. */
+    /* Con cuatro servicios cortaba dejando el último solo en su renglón;
+       con balance el navegador los reparte entre las dos líneas en vez de
+       llenar la primera y tirar el resto abajo. Hoy la línea es más corta
+       y entra en una, pero la regla se queda: la lista cambia (fueron
+       cuatro, después tres, hoy dos) y el problema vuelve al crecer. */
     text-wrap:balance;
   }
   /* Una sola acción con caja; la secundaria pasa a enlace. */
@@ -2976,7 +2973,7 @@ body[data-category-view="true"] section{
           <!-- Los espacios duros atan cada "·" a la palabra de antes, así el
                corte de línea cae siempre después del separador y nunca deja
                un renglón que empieza con un punto suelto. -->
-          <p class="hero-servicios">Fotocopias&nbsp;· Impresión color&nbsp;· Plastificado&nbsp;· Útiles</p>
+          <p class="hero-servicios">Fotocopias&nbsp;· Impresión color&nbsp;· Útiles</p>
         </div>
 
         <div class="hero-ctas">
@@ -3047,12 +3044,6 @@ body[data-category-view="true"] section{
           <p>Apuntes, láminas y fotos. Mandá el archivo y lo retirás listo.</p>
           <span class="service-accion">Ver precios <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         </a>
-        <a class="service" href="#servicios" data-servicio="plastificado">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1.5"/><rect x="7.5" y="6.5" width="9" height="11" rx="1"/><path d="M9.5 21v-3"/></svg>
-          <h3>Plastificado</h3>
-          <p>Documentos, credenciales y carnets.</p>
-          <span class="service-accion">Ver precios <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-        </a>
       </div>
     </div>
   </section>
@@ -3075,7 +3066,7 @@ body[data-category-view="true"] section{
       </div>
       <div id="serviciosDynamic">
           <div class="shop-group">
-            <div class="shop-group-head"><h3>Fotocopias, impresiones y plastificado</h3><span>Precio por unidad</span></div>
+            <div class="shop-group-head"><h3>Fotocopias e impresiones</h3><span>Precio por unidad</span></div>
             <div class="product-grid">
               <div class="product-card">
                 <div class="product-thumb tone-navy"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="8" rx="1.5"/><path d="M7 9V4h10v5M7 17v3h10v-3M17 12h.01"/></svg></div>
@@ -3099,17 +3090,6 @@ body[data-category-view="true"] section{
                   </div>
                 </div>
               </div>
-              <div class="product-card">
-                <div class="product-thumb tone-sage"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="13" height="14" rx="1.5"/><path d="M7 4h12a1 1 0 011 1v13M6 12h7M6 16h5"/></svg></div>
-                <div class="product-info">
-                  <h4>Plastificado</h4>
-                  <p class="product-detalle">Documentos y credenciales.</p>
-                  <div class="product-footer">
-                    <div class="price">Consultar</div>
-                    <button type="button" class="sumar-pedido" data-sumar="Plastificado" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg class="icono-mas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg class="icono-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span class="sumar-txt">Sumar</span></button>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
 
@@ -3127,7 +3107,7 @@ body[data-category-view="true"] section{
 
       <div class="about-history">
         <p>Librería Neneko abrió en 1991 en la esquina de Peña y Billinghurst, y sigue en el mismo local. Cambió el barrio, cambiaron las máquinas y cambió la forma de pedir; el mostrador es el mismo.</p>
-        <p>El negocio se fue acomodando a lo que el barrio necesitaba. Primero fueron los cuadernos y los útiles, después las fotocopias, más tarde las impresiones a color y el plastificado. Hoy conviven las dos cosas: la librería de siempre y el lugar donde se resuelve un trabajo práctico a las siete de la tarde.</p>
+        <p>El negocio se fue acomodando a lo que el barrio necesitaba. Primero fueron los cuadernos y los útiles, después las fotocopias y más tarde las impresiones a color. Hoy conviven las dos cosas: la librería de siempre y el lugar donde se resuelve un trabajo práctico a las siete de la tarde.</p>
         <p>Por el mostrador pasan las listas del colegio en marzo, los apuntes de la facultad en época de finales, los trabajos que hay que anillar para entregar al día siguiente y los papeles de la oficina de la vuelta. Vimos crecer a chicos que venían a comprar una goma y hoy traen a los suyos.</p>
         <p>No tenemos catálogo infinito ni depósito: tenemos lo que se usa todos los días, y lo que no está lo conseguimos. Preferimos decir “eso no lo tengo, pero te lo traigo para el martes” antes que venderte cualquier cosa.</p>
         <p>Abrimos de lunes a viernes de 11:30 a 20:30 y los sábados de 11:30 a 15:30. Si querés adelantar el pedido, escribinos por WhatsApp: mandás el archivo o la lista, confirmamos precio y disponibilidad, y lo retirás listo.</p>
@@ -3411,7 +3391,7 @@ body[data-category-view="true"] section{
             <span class="faq-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
           </summary>
           <p class="faq-content">
-            Sí: fotocopias en blanco y negro, impresiones digitales a color y plastificado. Mandá el archivo por
+            Sí: fotocopias en blanco y negro e impresiones digitales a color. Mandá el archivo por
             WhatsApp —o traelo en un pendrive— y te pasamos el presupuesto según el tamaño y la cantidad de hojas.
           </p>
         </details>
@@ -3828,7 +3808,7 @@ body[data-category-view="true"] section{
   // El orden importa: gana la primera que matchea. "Block de dibujo" tiene que
   // caer en arte, no en cuaderno, por eso arte va antes.
   const REGLAS_ICONO = [
-    [/fotocop|impres|copia|plastific|escane/, 'impresion'],
+    [/fotocop|impres|copia|escane/, 'impresion'],
     [/pincel|brocha/,                         'pincel'],
     [/tempera|pintura|acuarela|acrilic|oleo/, 'pintura'],
     [/dibujo|block|crayon|plastilina|masa|glitter/, 'dibujo'],

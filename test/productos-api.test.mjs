@@ -233,7 +233,7 @@ test('el agrupado por categoría respeta el orden de la consulta', () => {
 });
 
 test('las comillas y los acentos sobreviven el viaje', () => {
-  // El catálogo real tiene cosas como: Témperas Alba x12, Plastificado A4,
+  // El catálogo real tiene cosas como: Témperas Alba x12, Impresión color A4,
   // y detalles con comas. Si algo se escapa mal, se ve en la tarjeta.
   const db = baseNueva();
   alta(db, 'p1', {

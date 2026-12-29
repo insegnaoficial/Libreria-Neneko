@@ -14,10 +14,10 @@ delete from productos;
 insert into productos (id, seccion, categoria, nombre, precio, detalle, orden, activo) values
   ('ej-01','novedades','Servicios','Fotocopiado B/N','$ 100 c/u','Desde una copia',0,1),
   ('ej-02','novedades','Servicios','Impresión color A4','$ 300 c/u','Apuntes, láminas y fotos',1,1),
-  ('ej-03','novedades','Servicios','Plastificado A4','$ 600 c/u','Documentos y credenciales',2,1),
+  ('ej-03','novedades','Servicios','Impresión A3 color','$ 800 c/u','Láminas y afiches',2,1),
   ('ej-04','novedades','Útiles escolares y de oficina','Cuaderno A4 rayado','$ 3.000','Tapa dura',0,1),
   ('ej-05','novedades','Útiles escolares y de oficina','Lapicera Bic azul x3','$ 1.200',null,1,1),
   ('ej-06','novedades','Arte y manualidades','Témperas "Alba" x12',null,'Los colores de siempre',0,0),
   ('ej-07','novedades','Arte y manualidades','Set de pinceles x6','$ 2.400',null,1,1),
-  ('ej-08','menu','Servicios','Plastificado A4','$ 800','Para que no se arruine',0,1),
+  ('ej-08','menu','Servicios','Escaneo y envío por mail','$ 200','Por hoja',0,1),
   ('ej-09','menu','Servicios','Encuadernado','$ 2.500','Tapa dura o blanda',1,1);
