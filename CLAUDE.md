@@ -32,6 +32,18 @@ no se cachean aparte.
 **Cualquier `<img>` tiene que degradar bien si el archivo no está.** Los del logo llevan
 `onerror="this.remove()"`: si falta el archivo desaparecen en vez de dejar un icono roto.
 
+Eso igual no alcanzó: `logo.png` se borró al sacar las referencias al gato y quedaron
+tres etiquetas apuntándole, entre ellas el `rel="icon"`, que no tiene `onerror` que
+valga. **La página estuvo meses sin favicon** y nadie lo vio, porque un favicon que
+falta no rompe nada: simplemente no está. Hoy hay un `favicon.svg` —un monograma, no un
+logo— y un test recorre las rutas relativas de todos los HTML publicados y verifica que
+el archivo esté en la carpeta.
+
+`404.html` y `privacy.html` también se publican, y **también siguen el sistema de
+tokens**: estuvieron escritas enteras con colores literales y sin modo oscuro, o sea dos
+rectángulos blancos de noche. Un test por archivo afirma que no haya ningún color fuera
+de `:root`, que cada token tenga su par y que el contenido esté adentro de un `<main>`.
+
 El `package.json` no tiene dependencias y no debería tenerlas. Da cuatro comandos:
 
 | | |
@@ -115,6 +127,49 @@ Es decir: **los tests leen el código de producción, no una copia.** Si movés 
 de lugar, los tests se rompen — que es justamente lo que tienen que hacer.
 
 Corrélos antes de pushear. El deploy no publica si fallan.
+
+### Que las piezas existan no es que estén conectadas
+
+Los tests de acá leen el código de producción, y eso tiene un punto ciego que
+costó encontrar: verifican que el código **exista**, no que **corra**. Se midió
+comentando de a una las 143 líneas que cablean controles y las guardas del
+servidor, corriendo las pruebas cada vez y anotando cuáles se notaban.
+
+- En el panel, **25 de 30 cableados no los notaba nadie**: se podía borrar el
+  botón "Nuevo", Cancelar, Borrar o el de la foto con el tablero en verde.
+- En la página, **20 de 28**, y los otros 8 sólo se notaban porque comentarlos
+  rompía la sintaxis, que no es estar cubierto.
+- En `functions/`, en cambio, 65 de 85. El servidor estaba bien.
+
+La salida no fue escribir cuarenta y cinco tests más —serían igual de frágiles, y
+una lista escrita a mano se desincroniza en los dos sentidos, que es lo que este
+repo ya aprendió con las bandas oscuras—. Fue afirmar el invariante, que **se
+deriva solo del archivo**: *un botón existe para que lo aprieten, así que o manda
+un formulario, o tiene un onclick al lado, o alguien lo escucha.* Hoy son
+dieciséis en el panel y cinco en la página; si mañana hay uno más, queda cubierto
+sin que nadie toque el test. Los que dibuja el JS quedan afuera a propósito:
+andan por delegación.
+
+Tres cosas más que salieron de ahí, y que conviene no volver a pisar:
+
+- **`index.html` tiene DOS bloques de código.** Los tests tomaban el primero con
+  una expresión regular y el segundo —18 KB, la lista de pedido por WhatsApp
+  entera— no lo leía nadie. O sea la única conversión que importa. Si agregás un
+  bloque, acordate de que hay que juntarlos.
+- **El DOM mínimo de `mercadito.test.mjs` devuelve `null` en `getElementById`**,
+  así que todo lo que cablea corta en su primera guarda y nunca se ejecuta. Para
+  eso está `cableado.test.mjs`, que arma un DOM que devuelve un elemento por id y
+  anota quién recibe un oyente. Si una guarda nueva corta antes de tiempo ahí, es
+  que al stub le falta algo — el caso típico fue `parentElement`, que en `null`
+  cortaba medio archivo.
+- **Un test que busca el texto de una llamada da por bueno un `// esaLlamada();`.**
+  Pasó: comenté la línea del foco y el test siguió verde. Por eso `admin.test.mjs`
+  saca las líneas que son comentario entero antes de buscar. Sacar comentarios al
+  final de línea no, que rompería una URL con `//` adentro de un string.
+
+**Y la forma de encontrar todo esto es una sola: romper lo que el test dice
+proteger y mirar si se queja.** Cada test nuevo de acá se verificó así. Vale
+también para los que ya estaban: tres afirmaban algo que no podían notar.
 
 ## Reglas de diseño y contenido
 
