@@ -207,6 +207,31 @@ test('un token sin exp se rechaza', async () => {
   assert.equal(r.ok, false);
 });
 
+test('un token que todavía no empezó a valer se rechaza', async () => {
+  // El nbf dice desde cuándo vale la credencial. Sin esta puerta, un
+  // token emitido para mañana entra hoy, y el margen de un minuto que
+  // el código deja para relojes desfasados se vuelve infinito.
+  //
+  // Lo encontré con un barrido: comenté las 85 guardas de functions/
+  // de a una y miré cuáles se notaban. Esta no se notaba, y es de las
+  // pocas que son de seguridad y no de forma.
+  const ahora = Math.floor(Date.now() / 1000);
+  const t = await firmar(claves.par.privateKey, { exp: ahora + 3600, nbf: ahora + 3600 });
+  const r = await verificarAcceso(pedido(t), ENV, { traerJwks: jwks });
+  assert.equal(r.ok, false, 'entró un token que todavía no empezó a valer');
+  assert.match(r.motivo, /todavía no/i);
+});
+
+test('el margen del nbf aguanta un reloj apenas desfasado', async () => {
+  // La otra mitad del trato: si el margen desapareciera, un reloj
+  // adelantado unos segundos —que es lo normal— dejaría a la dueña
+  // afuera del panel sin ninguna explicación que sirva.
+  const ahora = Math.floor(Date.now() / 1000);
+  const t = await firmar(claves.par.privateKey, { exp: ahora + 3600, nbf: ahora + 20 });
+  const r = await verificarAcceso(pedido(t), ENV, { traerJwks: jwks });
+  assert.equal(r.ok, true, `un desfasaje de 20 segundos no tendría que molestar: ${r.motivo}`);
+});
+
 test('basura en el header se rechaza sin romper', async () => {
   for (const basura of ['', 'no-es-un-jwt', 'a.b', 'a.b.c.d', '....', '%%%.%%%.%%%']) {
     const r = await verificarAcceso(pedido(basura), ENV, { traerJwks: jwks });
