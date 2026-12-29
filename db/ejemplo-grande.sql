@@ -117,6 +117,14 @@ insert into productos (id, seccion, categoria, subcategoria, nombre, precio, det
 -- ============================================================
 -- Ofertas
 --
+-- Los tres servicios van con oferta porque así están hoy en la base de
+-- producción, y eso cambia cómo se dibujan: con oferta, buildMercaditoHTML
+-- los manda al grupo "Ofertas". Sin esto acá, la sección de servicios se
+-- probaba contra una forma que no existe en la realidad.
+update productos set oferta='rebaja', precio_antes='$ 150' where id='ej-001';
+update productos set oferta='3x2'                            where id='ej-002';
+update productos set oferta='2x1'                            where id='ej-003';
+
 -- En el catálogo real la oferta está escrita adentro del nombre:
 -- "2x1 Cuaderno A4 Rayado", "25% off Carpeta N°3", "3x2 Block de
 -- Notas", "30% off Cartuchera". Eso es justo lo que el campo de oferta
