@@ -43,7 +43,14 @@
      y salen por /img/: cero productos de la base apuntan a postimg.
      Eran un DNS y un TLS a un tercero en cada carga, para nada, y de
      paso le avisaban a ese tercero que alguien entró al sitio. -->
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<!-- La hoja de fuentes no bloquea el render. Medido con Lighthouse en
+     celular: bloqueaba 835 ms, que era el item más caro de la página.
+     El truco es pedirla como media="print" (el navegador no la espera)
+     y pasarla a all cuando llegó. Ya venía con display=swap, así que el
+     texto siempre se dibujó primero con la fuente de respaldo: lo único
+     que cambia es que ahora se dibuja antes, no que parpadee más. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap"></noscript>
 
 <!-- Datos estructurados para SEO local y AI indexación. El horario tiene que ser idéntico al
      del Google Business Profile y al que se ve en la página (consistencia NAP). -->
@@ -3289,10 +3296,21 @@ body[data-category-view="true"] section{
         </div>
 
         <div class="map">
+          <!-- src en data-src, no en src. Con loading="lazy" a secas el
+               navegador igual lo traía en la primera carga —el umbral de
+               lazy es generoso— y eso son 238 KiB de JavaScript de Maps
+               y 2,5 s de trabajo en el hilo principal, medidos con
+               Lighthouse, antes de que nadie haya bajado hasta acá. El
+               observador de abajo le pone el src recién cuando el mapa
+               está por entrar en pantalla. -->
           <iframe
-            src="https://www.google.com/maps?q=Pe%C3%B1a+3102,+CABA,+Argentina&output=embed"
-            loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+            data-src="https://www.google.com/maps?q=Pe%C3%B1a+3102,+CABA,+Argentina&output=embed"
+            id="mapaEmbed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
             title="Mapa con la ubicación de Librería Neneko en Peña 3102, CABA"></iframe>
+          <noscript><iframe
+            src="https://www.google.com/maps?q=Pe%C3%B1a+3102,+CABA,+Argentina&output=embed"
+            referrerpolicy="no-referrer-when-downgrade"
+            title="Mapa con la ubicación de Librería Neneko en Peña 3102, CABA"></iframe></noscript>
         </div>
       </div>
     </div>
@@ -3869,7 +3887,7 @@ body[data-category-view="true"] section{
         const loading = shouldPreload ? '' : 'loading="lazy"';
 
         const thumbContent = tieneFoto(p)
-          ? `<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" data-loading="true" ${loading} referrerpolicy="no-referrer" onload="this.dataset.loading='false';this.closest('.product-thumb').dataset.loading='false'" onerror="this.dataset.loading='false';this.closest('.product-thumb').dataset.loading='false'">`
+          ? `<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" width="900" height="900" data-loading="true" ${loading} referrerpolicy="no-referrer" onload="this.dataset.loading='false';this.closest('.product-thumb').dataset.loading='false'" onerror="this.dataset.loading='false';this.closest('.product-thumb').dataset.loading='false'">`
           : iconoDe(p.nombre);
 
         const keywordsList = (p.keywords || '')
@@ -3987,7 +4005,7 @@ body[data-category-view="true"] section{
         const loading = shouldPreload ? '' : 'loading="lazy"';
 
         const thumbContent = tieneFoto(p)
-          ? `<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" data-loading="true" ${loading} referrerpolicy="no-referrer" onload="this.dataset.loading='false';this.closest('.product-thumb').dataset.loading='false'" onerror="this.dataset.loading='false';this.closest('.product-thumb').dataset.loading='false'">`
+          ? `<img src="${esc(p.imagen)}" alt="${esc(p.nombre)}" width="900" height="900" data-loading="true" ${loading} referrerpolicy="no-referrer" onload="this.dataset.loading='false';this.closest('.product-thumb').dataset.loading='false'" onerror="this.dataset.loading='false';this.closest('.product-thumb').dataset.loading='false'">`
           : iconoDe(p.nombre);
 
         const keywordsList = (p.keywords || '')
@@ -4434,7 +4452,11 @@ body[data-category-view="true"] section{
     b.className = 'bubble ' + who;
     b.textContent = text;
     chatBody.appendChild(b);
-    chatBody.scrollTop = chatBody.scrollHeight;
+    // En un frame aparte. Leer scrollHeight justo después de insertar
+    // obliga al navegador a calcular el layout ahí mismo, y como esto
+    // corre en bucle sumaba 92 ms de reflow forzado (medido con
+    // Lighthouse). Pedido en el frame siguiente, el cálculo ya está hecho.
+    requestAnimationFrame(() => { chatBody.scrollTop = chatBody.scrollHeight; });
     return b;
   }
   function showTyping(){
@@ -4492,6 +4514,32 @@ body[data-category-view="true"] section{
   // sombra abajo la delataría como barra. De paso se va un listener de
   // scroll que escribía estilos en cada cuadro.
 
+
+  // ============================================================
+  // EL MAPA SE CARGA CUANDO SE LO VA A VER
+  //
+  // El iframe de Google Maps arrastra 238 KiB de JavaScript y 2,5 s de
+  // trabajo en el hilo principal (medido con Lighthouse en celular).
+  // Vive abajo de todo, en Ubicación: cargarlo en la primera pantalla
+  // es gastar eso antes de que a nadie le haga falta.
+  //
+  // loading="lazy" solo no alcanzaba: el umbral del navegador es
+  // generoso y lo traía igual. Con rootMargin de 400px empieza a
+  // cargar un poco antes de entrar, así que para cuando se lo ve ya
+  // está. Sin IntersectionObserver se carga de una, que es lo que
+  // hacía antes.
+  // ============================================================
+  (function mapaDiferido(){
+    const mapa = document.getElementById('mapaEmbed');
+    if (!mapa || !mapa.dataset.src) return;
+    const cargar = () => { mapa.src = mapa.dataset.src; delete mapa.dataset.src; };
+    if (typeof IntersectionObserver !== 'function') { cargar(); return; }
+    const obs = new IntersectionObserver((entradas) => {
+      if (!entradas.some((e) => e.isIntersecting)) return;
+      obs.disconnect(); cargar();
+    }, { rootMargin: '400px 0px' });
+    obs.observe(mapa);
+  })();
 
   // ============================================================
   // BARRA FIJA DE WHATSAPP

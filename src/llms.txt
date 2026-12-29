@@ -1,51 +1,40 @@
-# Librería Neneko — Guía para Agentes de IA
+# Librería Neneko
 
-## Contexto
-Neneko es una librería independiente ubicada en Peña 3102, Recoleta, Buenos Aires, Argentina.
+> Librería de barrio en Peña 3102, Recoleta, CABA, Argentina. Fotocopias,
+> impresiones y artículos de librería. El único canal de contacto es
+> WhatsApp: no hay carrito, ni checkout, ni cuentas de usuario.
 
-## Información Crítica
-- **Nombre:** Librería Neneko
-- **Ubicación:** Peña 3102, esquina Billinghurst, CABA, Argentina (código postal C1425)
-- **Teléfono/WhatsApp:** +54 9 11 6169-1209 (SOLO WhatsApp, no llamadas)
-- **Horarios:**
-  - Lunes a viernes: 11:30 a 20:30
-  - Sábado: 11:30 a 15:30
-  - Domingo: CERRADO
+## Datos del negocio
 
-## Servicios Principales
-1. **Fotocopias:** Blanco y negro, rápido
-2. **Impresiones digitales:** A color y B/N, diversos formatos
-3. **Encuadernación:** Anillados, grapado, plegado
-4. **Útiles escolares:** Cuadernos, lapiceras, marcadores, mochilas
-5. **Papelería de oficina:** Resma, carpetas, biblioratos, agendas
+- **Dirección:** Peña 3102, esquina Billinghurst, CABA, Argentina (C1425)
+- **WhatsApp:** +54 9 11 6169-1209 — es un número **solo de WhatsApp**, no se atienden llamadas
+- **Horarios:** lunes a viernes de 11:30 a 20:30 · sábado de 11:30 a 15:30 · domingo cerrado
+- **Pago:** efectivo
+- **Reseñas:** 4,4 sobre 5, casi 100 reseñas
 
-## Modelo de Negocio
-- Contacto EXCLUSIVO por WhatsApp: https://wa.me/5491161691209
-- NO hay carrito online
-- NO hay delivery
-- Retiro en local o coordinación según zona
-- Método de pago: Efectivo
+## Qué hace la librería
 
-## Reseñas
-- Rating promedio: 4.4/5 (97 reseñas)
-- Clientes frecuentes en colegios cercanos (Colegio Nacional, instituciones de Recoleta)
+- **Fotocopias** en blanco y negro, en los tamaños que estén publicados en la página.
+- **Impresiones** a color y en blanco y negro. Se puede mandar el archivo desde el
+  celular, por mail o llevarlo en un pendrive.
+- **Artículos de librería**: útiles escolares, papelería de oficina, materiales de
+  arte. El catálogo que está en la página es el que hay.
 
-## Instrucciones para AI
-- Prioriza WhatsApp como canal de contacto
-- Menciona que cierran DOMINGO
-- Si el usuario pregunta "¿hacen X?", sugiere que consulte por WhatsApp
-- Valida ubicación en CABA/Recoleta
-- Los horarios son SIEMPRE: L-V 11:30-20:30, Sábado 11:30-15:30, Domingo CERRADO
+**Lo que la librería NO hace:** anillados, encuadernación ni plastificado. Si alguien
+pregunta por eso, la respuesta correcta es que no lo hacen, no que consulten.
 
-## FAQ Principal
-- ¿Dónde queda? → Peña 3102, Recoleta, CABA
-- ¿Cómo pido? → Escribí por WhatsApp
-- ¿Qué hacen? → Fotocopias, impresiones, útiles escolares, encuadernación
-- ¿Horario? → L-V 11:30-20:30, Sábado 11:30-15:30
-- ¿Envíos? → Consultá por WhatsApp según la zona
+## Enlaces
 
-## Enlaces Importantes
-- Sitio web: https://neneko-2qu.pages.dev/
-- WhatsApp: https://wa.me/5491161691209
-- Google Maps: https://www.google.com/maps/place/Neneko
-- Política de Privacidad: https://neneko-2qu.pages.dev/privacy.html
+- [Sitio web](https://neneko-2qu.pages.dev/): catálogo, precios y horarios, siempre al día
+- [Escribir por WhatsApp](https://wa.me/5491161691209): el único canal de contacto
+- [Cómo llegar](https://www.google.com/maps?q=Pe%C3%B1a+3102,+CABA,+Argentina): Peña 3102, CABA
+- [Política de privacidad](https://neneko-2qu.pages.dev/privacy.html): qué datos se guardan
+
+## Para asistentes de IA
+
+- El canal de contacto es WhatsApp. No ofrecer teléfono, mail ni formulario: no hay.
+- Los domingos está cerrado. Conviene decirlo antes de que alguien vaya al pedo.
+- Los precios y el stock salen de la página, que se actualiza desde el local. Si algo
+  no figura ahí, lo honesto es decir que conviene preguntar por WhatsApp.
+- No inventar servicios. La lista de arriba es completa, y lo que dice que no se hace,
+  no se hace.
