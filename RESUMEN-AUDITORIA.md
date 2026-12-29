@@ -3,7 +3,7 @@
 Todo está en `preview-claude`, nada en `main` todavía. Lo podés mirar en
 **https://preview-claude.neneko-2qu.pages.dev/** y me decís si lo paso.
 
-Ocho commits, todos con CI en verde. Los tests pasaron de 343 a **368, cero rojos**.
+Quince commits, todos con CI en verde. Los tests pasaron de 343 a **380, cero rojos**.
 
 ---
 
@@ -148,6 +148,72 @@ al cargar.
 
 ---
 
+## 4bis. Lo más importante que encontré, y fue lo último
+
+Después de dejar el arnés en cero me puse a preguntar otra cosa: no "¿la
+página está bien?" sino **"¿los tests se darían cuenta si se rompiera?"**. Para
+contestarla hay una sola forma: romper cosas a propósito y ver si el tablero se
+queja. Comenté de a una las 58 líneas que conectan los controles del panel y de
+la web, corrí las 369 pruebas cada vez y anoté el resultado.
+
+**De 30 cableados del panel, 25 no los notaba nadie.** Se podía borrar el botón
+"Nuevo", o Cancelar, o Borrar, o el buscador, o el de la foto, y las 369 pruebas
+pasaban en verde con el panel roto. En la web, de 28 oyentes, 20 iguales — y los
+otros 8 sólo "pasaban" porque comentarlos rompía la sintaxis, que no es lo mismo
+que estar cubierto.
+
+El motivo de fondo: los tests leen el código y verifican que las piezas
+**existan**, pero no que estén **conectadas**.
+
+Y tirando de ese hilo apareció lo peor:
+
+> **La lista de pedido por WhatsApp no la cubría ningún test.** index.html tiene
+> dos bloques de código y los tests leían sólo el primero. El segundo son 18 KB
+> que nunca se cargaron, y adentro está la lista de pedido entera: lo que arma el
+> mensaje, lo que decide cuántos productos entran antes de que el link se pase de
+> largo, lo que escribe la oferta en el renglón.
+
+O sea, **la única conversión que importa**. Y no es código que se vea roto: si el
+renglón pierde la oferta, o el link se pasa y WhatsApp corta el mensaje, no hay
+nada que mirar en la página. Se nota en que llegan menos pedidos, o en que llegan
+mutilados.
+
+Lo cubrí con ocho tests nuevos, y la solución al problema general no fue escribir
+veinticinco tests más —serían igual de frágiles— sino afirmar el invariante, que
+se deriva solo del archivo: *un botón existe para que lo aprieten, así que o manda
+el formulario o tiene quien lo escuche*. Hoy son dieciséis y están los dieciséis;
+si mañana son veinte, el test cubre los veinte sin que nadie lo toque.
+
+Encontré además **tres tests que no guardaban lo que decían guardar**: uno daba
+por bueno que la línea estuviera comentada (un `//` no cambia el texto que
+buscaba), otro verificaba que las solapas estuvieran declaradas pero no que
+alguien las dibujara, y otro comparaba el largo del link contra la constante leída
+del mismo archivo, así que subir la constante subía también el test. Los tres
+arreglados y verificados en rojo.
+
+### Y la pestaña del navegador estaba en blanco
+
+`logo.png` se borró hace tiempo en "Eliminar todas las referencias al gato", pero
+quedaron tres etiquetas apuntándole. Verificado contra producción: **la web no
+tiene favicon**, y quien se la guarde en la pantalla de inicio se lleva un icono
+genérico. Nadie lo vio porque un favicon que falta no rompe nada: simplemente no
+está.
+
+Le puse un `favicon.svg` — la N sobre el turquesa de la marca, que es lo más
+neutro que se puede poner sin inventarle una identidad a la librería. **Se
+reemplaza cambiando ese archivo solo**, y si tenés un logo de verdad es el momento
+de pasármelo. El gato no vuelve: eso se sacó a propósito.
+
+### Qué más probé por el lado del error
+
+Probé a guardar mal a propósito, que es lo que no hace ninguna herramienta. Los
+mensajes resultaron **muy buenos** —el de la foto que no se pudo achicar dice
+cuánto pesa y por qué importa, el de "no hay internet" aclara que lo escrito no se
+perdió, y es cierto, lo verifiqué—. Pero el foco se perdía: al fallar el guardado,
+quien usa teclado quedaba tirado al principio del documento. Arreglado.
+
+---
+
 ## 5. Una decisión que tomé y quiero que sepas
 
 Corrí **APCA**, el modelo de contraste del borrador de WCAG 3, y marca 128
@@ -168,5 +234,8 @@ algún día querés ir por ahí, pero es una decisión tuya, no mía.
 3. **Apagar GitHub Pages** (Settings → Pages → Source: None).
 4. **El catálogo de la dueña**: la mayoría de los productos se llaman "1", "2",
    "3" y no tienen precio.
-5. `src/sitemap.xml` tiene un `lastmod` viejo.
-6. Decidirme si paso estos ocho commits a `main`.
+5. **Si tenés un logo de la librería**, pasámelo: el favicon que puse es un
+   monograma provisorio.
+6. Decidirme si paso estos quince commits a `main`.
+
+(El `lastmod` viejo del sitemap ya lo arreglé.)
