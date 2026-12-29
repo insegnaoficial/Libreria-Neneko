@@ -154,6 +154,35 @@ create table if not exists imagenes (
 
 
 -- ============================================================
+-- TABLA clics — cuántos tocaron WhatsApp
+--
+-- La única conversión que importa en el sitio es que alguien escriba
+-- por WhatsApp, y hasta que existió esta tabla no había forma de saber
+-- si pasaba. Se evaluó Cloudflare Web Analytics y no sirve: mide
+-- visitas, no tiene eventos propios. Contarlo acá sale gratis, no
+-- agrega dependencias y deja el número en el Resumen del panel, que es
+-- donde la dueña ya mira.
+--
+-- Se guarda un día y un número, y nada más: ni IP, ni user-agent, ni
+-- referrer, ni identificador de visitante, ni qué producto estaba
+-- mirando. No hay nada que pueda identificar a una persona.
+--
+-- En una base que ya existe se agrega con db/migracion-clics.sql.
+-- ============================================================
+create table if not exists clics (
+  -- El día en hora de Buenos Aires, no UTC. Con UTC el día cambiaría a
+  -- las 21:00 local y los clics de la tarde caerían en el día
+  -- siguiente, justo cuando el local está abierto. Argentina es UTC-3
+  -- todo el año, así que alcanza con restar tres horas.
+  dia    text primary key,
+
+  cuenta integer not null default 0,
+
+  constraint clics_cuenta_no_negativa check (cuenta >= 0)
+);
+
+
+-- ============================================================
 -- actualizado_en se mantiene solo
 --
 -- Si dependiera de que el panel lo mande, cualquier edición hecha desde

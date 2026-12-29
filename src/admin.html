@@ -1875,6 +1875,11 @@ img.mini{ display:block; }
     vista: 'productos', // productos | resumen (resumen solo en escritorio)
     dev: false,        // entró por la puerta de desarrollo, sin Access
     cargando: true,
+    // { semana, mes } de clics a WhatsApp. Arranca en null y se queda
+    // en null si la consulta falla: el Resumen no dibuja la caja hasta
+    // tener un número de verdad. Un cero inventado diría "no te
+    // escribió nadie", que es peor que no decir nada.
+    clics: null,
   };
 
   const $ = (s) => document.querySelector(s);
@@ -1976,6 +1981,32 @@ img.mini{ display:block; }
       estado.cargando = false;
       dibujar();
     }
+    cargarClics();
+  }
+
+  /**
+   * Cuántos escribieron por WhatsApp. Aparte y después del catálogo, a
+   * propósito.
+   *
+   * Aparte porque es un dato de color: el panel tiene que abrir y
+   * funcionar aunque esto falle. Falla, por ejemplo, en cualquier
+   * despliegue donde todavía no se corrió db/migracion-clics.sql — la
+   * tabla no existe y la consulta tira. Si esto viviera adentro de
+   * cargar(), ese error dejaría a la dueña sin catálogo y con un
+   * mensaje que no entiende.
+   *
+   * Después porque no hay que hacerla esperar por un número chico
+   * mientras lo importante ya se podría estar dibujando.
+   *
+   * Por eso el catch vacío y por eso el Resumen no muestra la caja
+   * cuando estado.clics sigue en null: antes nada que un cero que
+   * miente diciendo que nadie escribió.
+   */
+  async function cargarClics() {
+    try {
+      estado.clics = await api('/api/clic');
+      if (estado.vista === 'resumen') dibujar();
+    } catch { /* el panel anda igual sin esto */ }
   }
 
   // ============================================================
@@ -2386,6 +2417,23 @@ img.mini{ display:block; }
           e.conOferta === 1 ? ' tiene' : 's tienen'} una oferta puesta. Si alguna ya se
           terminó, sacásela desde el producto.</p>` : ''}
       </div>
+
+      ${estado.clics ? `
+      <div class="resumen-caja">
+        <h3>Cuánta gente escribió</h3>
+        <p>Veces que alguien tocó un botón de WhatsApp en la página. Es lo
+           único que se cuenta: no sabemos quién fue ni desde dónde.</p>
+        <ul class="resumen-lista">
+          <li>
+            <span class="nombre">Esta semana</span>
+            <span class="dato">${estado.clics.semana} ${estado.clics.semana === 1 ? 'vez' : 'veces'}</span>
+          </li>
+          <li>
+            <span class="nombre">Últimos 30 días</span>
+            <span class="dato">${estado.clics.mes} ${estado.clics.mes === 1 ? 'vez' : 'veces'}</span>
+          </li>
+        </ul>
+      </div>` : ''}
 
       ${Object.keys(SECCIONES_ROTULO).map((sec) => `
         <div class="resumen-caja">

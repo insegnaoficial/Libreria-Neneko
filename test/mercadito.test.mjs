@@ -938,3 +938,37 @@ test('al entrar a un subgrupo de Ofertas sí se encabeza', () => {
   ], 'Papelería');
   assert.match(html, /<h3>Papelería<\/h3>/);
 });
+
+test('contar el clic nunca puede impedir que se abra WhatsApp', () => {
+  // Escribir por WhatsApp es la única conversión de la página. El
+  // contador es lo prescindible de los dos, así que el handler no
+  // puede frenar el link por ningún motivo: ni con preventDefault, ni
+  // devolviendo false, ni dejando que una excepción burbujee.
+  //
+  // El riesgo es real y silencioso: si el handler tirara antes de que
+  // el navegador siga el link, la dueña no vería ningún error y el
+  // botón simplemente no haría nada para algunos visitantes.
+  const bloque = html.match(/document\.addEventListener\('click'[\s\S]*?\}, true\);/);
+  assert.ok(bloque, 'no se encontró el handler que cuenta los clics');
+
+  assert.doesNotMatch(bloque[0], /preventDefault|return false/,
+    'el handler del contador frena el link a WhatsApp');
+  assert.match(bloque[0], /try\s*\{/,
+    'el handler tiene que estar adentro de un try: si contar falla, el link abre igual');
+});
+
+test('el contador de clics está delegado, no enganchado link por link', () => {
+  // Hay dieciocho enlaces a wa.me y varios los dibuja el JS después:
+  // las tarjetas del mercadito y la barra del pedido. Con un listener
+  // por link, los que nacen después quedarían sin contar y el número
+  // del panel mentiría para abajo sin que nadie lo note.
+  const bloque = (html.match(/document\.addEventListener\('click'[\s\S]*?\}, true\);/) || [])[0] || '';
+  assert.match(bloque, /closest\(['"]a\[href\*=["']wa\.me/,
+    'el contador tiene que reconocer el link por el href, desde document');
+  // Pegado al argumento a propósito. Con un /sendBeacon/ suelto, el
+  // test seguía verde cambiando la llamada por un fetch: la palabra
+  // quedaba igual en el `if (navigator.sendBeacon)` que la guarda. El
+  // mutante sobrevivió y se vio recién al probarlo.
+  assert.match(bloque, /sendBeacon\(\s*['"]\/api\/clic/,
+    'tiene que LLAMAR a sendBeacon: un fetch se cancela cuando el navegador se va a WhatsApp');
+});

@@ -4614,6 +4614,37 @@ body[data-category-view="true"] section{
       el.addEventListener('click', closeMenu);
     });
   }
+
+  // ============================================================
+  // Contar los clics a WhatsApp
+  //
+  // Es la única conversión que importa en esta página, y hasta ahora
+  // no había forma de saber si pasaba. El número va a la base propia
+  // (/api/clic) y aparece en el Resumen del panel, que es donde la
+  // dueña ya mira. No se manda nada más que el hecho de que alguien
+  // tocó: ni quién, ni desde dónde, ni qué producto.
+  //
+  // Delegado en document y no un listener por link: los enlaces a
+  // wa.me son dieciocho y algunos los dibuja el JS después (las
+  // tarjetas, la barra del pedido). Enganchados de a uno, los nuevos
+  // quedarían sin contar y nadie se enteraría.
+  //
+  // sendBeacon y no fetch: el navegador ya se está yendo a WhatsApp
+  // cuando esto corre, y un fetch normal se cancela a mitad de camino.
+  // sendBeacon está hecho exactamente para esto, no espera respuesta y
+  // no demora la navegación.
+  //
+  // Todo adentro de un try y sin preventDefault: si contar falla, por
+  // lo que sea, el link tiene que abrir WhatsApp igual. El contador es
+  // lo prescindible de los dos.
+  // ============================================================
+  document.addEventListener('click', (e) => {
+    try {
+      const a = e.target.closest && e.target.closest('a[href*="wa.me"]');
+      if (!a) return;
+      if (navigator.sendBeacon) navigator.sendBeacon('/api/clic');
+    } catch (_) { /* contar nunca puede romper el link */ }
+  }, true);
 </script>
 
 <!-- Google Analytics 4 — desactivado: el fragmento tenía el ID de ejemplo

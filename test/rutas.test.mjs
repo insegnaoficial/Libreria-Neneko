@@ -22,6 +22,7 @@ import * as listado from '../functions/api/productos.js';
 import * as unitario from '../functions/api/productos/[id].js';
 import * as imagenes from '../functions/api/imagenes.js';
 import * as servirImagen from '../functions/img/[[clave]].js';
+import * as clic from '../functions/api/clic.js';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 const esquema = readFileSync(join(raiz, 'db/schema.sql'), 'utf8');
@@ -563,4 +564,116 @@ test('una foto guardada vacía da 404 y no un 200 en blanco', async () => {
     params: { clave: 'x.jpg' }, env, request: new Request('https://x/img/x.jpg'),
   });
   assert.equal(res.status, 404);
+});
+
+// ============================================================
+// /api/clic — el contador de WhatsApp
+//
+// Es el único endpoint público que ESCRIBE, así que lo que se afirma
+// acá no es que cuente bien: es que no pueda hacer nada más que
+// contar. Lo demás del panel vive detrás de Access; esto no, y por eso
+// se prueba con más desconfianza que el resto.
+// ============================================================
+
+test('POST /api/clic es público: no pide Access', async () => {
+  // A propósito con ENV_SIN_ACCESS, que es el entorno donde cualquier
+  // ruta protegida falla cerrada. Si algún día alguien le agrega un
+  // verificarAcceso "por las dudas", el beacon del sitio empezaría a
+  // dar 403 y dejaría de contar sin que nadie se entere: el visitante
+  // no ve el error y la dueña vería el número planchado.
+  const env = { ...ENV_SIN_ACCESS, DB: d1Falso() };
+  const res = await clic.onRequestPost({ request: pedido('/api/clic', { metodo: 'POST' }), env });
+  assert.equal(res.status, 204);
+});
+
+test('cada POST suma uno, en la fila del día y sin abrir otra', async () => {
+  const env = { DB: d1Falso() };
+  for (let i = 0; i < 5; i++) {
+    await clic.onRequestPost({ request: pedido('/api/clic', { metodo: 'POST' }), env });
+  }
+  const filas = env.DB._db.prepare('select dia, cuenta from clics').all();
+  assert.equal(filas.length, 1, 'cinco clics del mismo día tienen que ser una sola fila');
+  assert.equal(filas[0].cuenta, 5);
+  const hoyBA = new Date(Date.now() - 3 * 3600 * 1000).toISOString().slice(0, 10);
+  assert.equal(filas[0].dia, hoyBA);
+});
+
+test('el día del contador se calcula en hora de Buenos Aires', () => {
+  // Esta se afirma leyendo la consulta y no corriéndola, y no es
+  // pereza: adentro de SQLite el día sale de 'now', que no se puede
+  // congelar desde acá. Comparar el día guardado contra el día local
+  // sólo distingue UTC de Buenos Aires entre las 00:00 y las 03:00
+  // UTC; el resto del día las dos fechas coinciden y el test pasa con
+  // el error puesto. Se vio: el mutante que sacaba el '-3 hours'
+  // sobrevivió al test de arriba.
+  //
+  // Importa porque el local cierra 20:30 y en UTC esos clics, los de
+  // la franja en que la librería está abierta, caerían en el día
+  // siguiente. Argentina no mueve el reloj en verano, así que son tres
+  // horas fijas y no hace falta una tabla de husos.
+  const fuente = readFileSync(join(raiz, 'functions/api/clic.js'), 'utf8');
+  assert.match(fuente, /strftime\('%Y-%m-%d',\s*'now',\s*'-3 hours'\)/,
+    'el día tiene que calcularse corrido tres horas, no en UTC');
+  assert.doesNotMatch(fuente, /strftime\('%Y-%m-%d',\s*'now'\s*\)/,
+    'quedó un cálculo de día en UTC');
+});
+
+test('el POST ignora todo lo que le manden', async () => {
+  // La defensa de este endpoint no es validar la entrada: es no tener
+  // entrada. No lee body, ni query, ni headers, así que no hay nada
+  // que inyectar ni nada que falsear más allá del número.
+  const env = { DB: d1Falso() };
+  const hostil = new Request('https://x/api/clic?dia=2000-01-01&cuenta=9999', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ dia: "2000-01-01'); drop table productos; --", cuenta: 9999 }),
+  });
+  const res = await clic.onRequestPost({ request: hostil, env });
+  assert.equal(res.status, 204);
+
+  const filas = env.DB._db.prepare('select dia, cuenta from clics').all();
+  assert.equal(filas.length, 1);
+  assert.equal(filas[0].cuenta, 1, 'la cuenta la pone el servidor, no el que llama');
+  assert.notEqual(filas[0].dia, '2000-01-01', 'el día lo pone SQLite, no el que llama');
+  // Y la tabla que no tiene nada que ver sigue ahí.
+  assert.doesNotThrow(() => env.DB._db.prepare('select 1 from productos').all());
+});
+
+test('GET /api/clic SIN Access da 403', async () => {
+  // El número es del negocio: cuánta gente escribe no se publica.
+  const env = { ...ENV_SIN_ACCESS, DB: d1Falso() };
+  const res = await clic.onRequestGet({ request: pedido('/api/clic'), env });
+  assert.equal(res.status, 403);
+});
+
+test('GET /api/clic con Access devuelve la semana y el mes', async () => {
+  const env = envConAccess({ DB: d1Falso() });
+  const poner = (dias, cuenta) => {
+    const d = new Date(Date.now() - 3 * 3600 * 1000 - dias * 86400 * 1000)
+      .toISOString().slice(0, 10);
+    env.DB._db.prepare('insert into clics (dia, cuenta) values (?, ?)').run(d, cuenta);
+  };
+  poner(0, 2);    // hoy
+  poner(6, 3);    // último día que entra en la semana
+  poner(7, 10);   // ya fuera de la semana, adentro del mes
+  poner(29, 100); // último día del mes
+  poner(30, 999); // afuera de todo
+
+  const { status, datos } = await leer(await clic.onRequestGet({
+    request: await autenticado('/api/clic'), env,
+  }));
+  assert.equal(status, 200);
+  assert.equal(datos.semana, 5, 'la semana son hoy y los seis días de atrás');
+  assert.equal(datos.mes, 115, 'el mes son hoy y los veintinueve de atrás');
+});
+
+test('GET /api/clic no se rompe con la tabla vacía', async () => {
+  // Antes de que alguien toque el primer botón no hay ninguna fila, y
+  // un sum() sobre cero filas da null. Sin el coalesce el panel
+  // recibiría null y escribiría "null veces".
+  const env = envConAccess({ DB: d1Falso() });
+  const { datos } = await leer(await clic.onRequestGet({
+    request: await autenticado('/api/clic'), env,
+  }));
+  assert.deepEqual(datos, { semana: 0, mes: 0 });
 });
