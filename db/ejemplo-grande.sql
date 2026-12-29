@@ -23,10 +23,15 @@ insert into productos (id, seccion, categoria, subcategoria, nombre, precio, det
   ('ej-001', 'novedades', 'Servicios', 'Blanco y negro', 'Fotocopia A4', '$ 100 c/u', null, 0, 1),
   ('ej-002', 'novedades', 'Servicios', 'Blanco y negro', 'Fotocopia A3', '$ 180 c/u', null, 1, 1),
   ('ej-003', 'novedades', 'Servicios', 'Color', 'Impresión A4', '$ 300 c/u', null, 2, 1),
-  ('ej-005', 'novedades', 'Ofertas', 'Escritura', '2x1 Cuaderno A4 Rayado', '$ 2.000', null, 0, 1),
-  ('ej-006', 'novedades', 'Ofertas', 'Carpetas', '25% off Carpeta N°3', '$ 2.500', null, 1, 1),
-  ('ej-007', 'novedades', 'Ofertas', 'Pinturas', '3x2 Block de Notas', '$ 4.300', null, 2, 1),
-  ('ej-008', 'novedades', 'Ofertas', 'Papelería', '30% off Cartuchera', '$ 6.000', null, 3, 1),
+  -- Las ofertas NO viven en un grupo llamado "Ofertas": viven en su
+  -- grupo de siempre, con la columna oferta puesta, igual que en
+  -- producción. El grupo no se toca justamente para que el día que la
+  -- oferta se termine el producto vuelva solo a su estante. Tenerlas
+  -- acá en un grupo propio mostraba una pantalla que no existe.
+  ('ej-005', 'menu', 'Librería Escolar', 'Escritura', 'Cuaderno A4 Rayado', '$ 2.000', null, 0, 1),
+  ('ej-006', 'menu', 'Librería Escolar', 'Carpetas', 'Carpeta N°3', '$ 1.875', null, 1, 1),
+  ('ej-007', 'menu', 'Librería Escolar', 'Papelería', 'Block de Notas', '$ 4.300', null, 2, 1),
+  ('ej-008', 'menu', 'Librería Escolar', 'Papelería', 'Cartuchera', '$ 4.200', null, 3, 1),
   ('ej-009', 'menu', 'Librería Artística', 'Pinturas y Tintas', 'Acrílicos Plantec', null, null, 0, 1),
   ('ej-010', 'menu', 'Librería Artística', 'Pinturas y Tintas', 'Acuarelas Giotto x24', null, null, 1, 1),
   ('ej-011', 'menu', 'Librería Artística', 'Pinturas y Tintas', 'Pintura para Tela Delarte', null, null, 2, 1),
@@ -125,6 +130,11 @@ insert into productos (id, seccion, categoria, subcategoria, nombre, precio, det
 -- titulada "Ofertas", y la chapa —que vive adentro de la miniatura— se
 -- iba junto con ella. Con los tres servicios limpios eso no se ve.
 update productos set oferta='rebaja', precio_antes='$ 150' where id='ej-001';
+-- Y las cuatro ofertas del catálogo, como están hoy en producción.
+update productos set oferta='2x1'                              where id='ej-005';
+update productos set oferta='rebaja', precio_antes='$ 2.500'   where id='ej-006';
+update productos set oferta='3x2'                              where id='ej-007';
+update productos set oferta='rebaja', precio_antes='$ 6.000'   where id='ej-008';
 
 -- En el catálogo real la oferta está escrita adentro del nombre:
 -- "2x1 Cuaderno A4 Rayado", "25% off Carpeta N°3", "3x2 Block de

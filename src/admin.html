@@ -612,7 +612,6 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
     min-height:44px; padding:0 var(--s4); border-radius:var(--r-sm);
     font-weight:500;
   }
-  .lateral .buscador{ margin:0; }
 
   /* gap:0 y no --s3. El gap separa cajas, pero acá las cajas no se ven:
      se ve la tinta. "Ver mi página" y "Salir" son áreas de toque de 44px
@@ -726,6 +725,7 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   #pantalla > .nav .container{ max-width:1560px; }
 
   #pantalla > main > .miga,
+  #pantalla > main > .buscador,
   #pantalla > main > .titulo-grande,
   #pantalla > main > .aviso,
   #pantalla > main > .filtros,
@@ -812,15 +812,19 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
      única, con el ancho de lectura, centrada. */
   .grupo:not(:has(> .fila)){ max-width:var(--ancho-lectura); margin-inline:auto; }
 
-  /* El Resumen sigue la misma división de dos anchos. Las cuatro cifras
-     son el caso que el ancho ayuda: cuatro tarjetas en un renglón en vez
-     de dos y dos, así que van al tope ancho.
+  /* Las cifras y las cajas comparten el borde izquierdo y el derecho.
+     Antes las cajas iban al ancho de lectura (720) y las cifras al
+     ancho de grilla (1096 a 1440), así que el Resumen tenía dos
+     márgenes distintos, uno arriba del otro, y las cajas quedaban
+     metidas 188 px para adentro de las cifras: se leía como si fueran
+     de otra pantalla.
 
-     Las cajas de abajo son listas de nombre a la izquierda y dato a la
-     derecha, o sea el caso que el ancho arruina: a 1496 "4 productos · 3
-     subgrupos" quedaba a mil píxeles de "Novedades". Van al de lectura. */
-  .resumen-cifras{ max-width:var(--ancho-grilla); margin-inline:auto; }
-  .resumen-caja{ max-width:var(--ancho-lectura); margin-inline:auto; }
+     El argumento viejo era que una lista de nombre a la izquierda y
+     dato a la derecha se arruina con el ancho. Vale para una fila
+     suelta; acá las cajas están justo debajo de las cifras y el
+     desalineado pesa más que la distancia entre el nombre y el número. */
+  .resumen-cifras,
+  .resumen-caja{ max-width:var(--ancho-grilla); margin-inline:auto; }
 }
 
 .barra-orden{
@@ -1524,7 +1528,6 @@ img.mini{ display:block; }
       <img src="logo.png" alt="" width="34" height="34" onerror="this.remove()">
       <span class="lateral-nombre">Librería Neneko<small>Panel Web</small></span>
     </div>
-    <div class="lateral-hueco" id="hueco-buscador"></div>
     <nav class="lateral-nav" aria-label="Secciones del panel">
       <span id="hueco-nivel1-ancho"></span>
       <!-- Las secciones van anidadas debajo de "Productos" y no se
@@ -1566,11 +1569,13 @@ img.mini{ display:block; }
       </div>
     </div>
 
-    <!-- Nivel 2: qué parte de la página. Solo dentro de Productos. -->
-    <div class="segmentos" id="segmentos" role="tablist" aria-label="Qué parte de la página">
-      <button class="segmento" role="tab" data-seccion="novedades" aria-selected="true">Novedades</button>
-      <button class="segmento" role="tab" data-seccion="menu" aria-selected="false">Catálogo completo</button>
-    </div>
+    <!-- Nivel 2: qué parte de la página. Solo dentro de Productos.
+         Los botones los dibuja el JS a partir de SECCIONES_ROTULO. No es
+         por capricho: el subtítulo de esta misma pantalla estuvo escrito
+         a mano en el HTML y se quedó diciendo "Lo que se ve en la página
+         de inicio" dentro del catálogo. Un rótulo escrito en dos lados
+         se desincroniza, y acá hay tres secciones. -->
+    <div class="segmentos" id="segmentos" role="tablist" aria-label="Qué parte de la página"></div>
 
     <!-- Nivel 3. Va arriba del título porque el título grande ya dice
          en qué grupo estás: la miga es el camino de vuelta, con el
@@ -1705,8 +1710,8 @@ img.mini{ display:block; }
         <p>Abrí el producto y tocá «Borrar este producto», abajo de todo. Esto no se puede deshacer: casi siempre lo que querés es destildar «Mostrar en la página».</p>
       </details>
       <details class="ayuda-item">
-        <summary>Qué es «Novedades» y qué es «Catálogo completo»</summary>
-        <p>«Novedades» es lo que se ve apenas alguien entra a la página. «Catálogo completo» es la lista larga que aparece en el menú.</p>
+        <summary>Qué es cada sección</summary>
+        <p>«Página Principal» es todo lo que se ve apenas alguien entra: los precios de las fotocopias, las novedades y lo que tenga una oferta puesta. «Menú Desplegable» es la lista larga que aparece en el menú. «Catálogo Completo» junta las dos, para encontrar algo sin acordarte de dónde lo guardaste.</p>
       </details>
       <details class="ayuda-item">
         <summary>No veo el cambio en mi página</summary>
@@ -2060,7 +2065,19 @@ img.mini{ display:block; }
   // ============================================================
   // Dibujado
   // ============================================================
-  const deSeccion = () => estado.productos.filter((p) => p.seccion === estado.seccion);
+  const deSeccion = () => {
+    // Catálogo Completo: las dos secciones juntas, sin repetir.
+    if (estado.seccion === SECCION_TODO) return estado.productos;
+    // Página Principal muestra lo que la página de inicio muestra, que
+    // no es lo mismo que lo guardado en 'novedades': la portada junta
+    // además las ofertas del catálogo. Si acá no estuvieran, la dueña
+    // pondría un 2x1 en un cuaderno, lo vería en su página y no lo
+    // encontraría en la pantalla que se llama Página Principal.
+    if (estado.seccion === 'novedades') {
+      return estado.productos.filter((p) => p.seccion === 'novedades' || p.oferta);
+    }
+    return estado.productos.filter((p) => p.seccion === estado.seccion);
+  };
 
   const ordenar = (lista) => lista.slice().sort((a, b) =>
     (a.orden - b.orden) || a.nombre.localeCompare(b.nombre, 'es'));
@@ -2089,7 +2106,7 @@ img.mini{ display:block; }
     // chip "Todos" terminaría mostrando lo que deja pasar el chip que
     // esté activo.
     const todos = estado.categoria
-      ? deSeccion().filter((p) => p.categoria === estado.categoria)
+      ? deSeccion().filter((p) => catMostrada(p) === estado.categoria)
       : deSeccion();
     const ocultos = todos.filter((p) => !p.activo).length;
     const opciones = [
@@ -2201,7 +2218,16 @@ img.mini{ display:block; }
     // Ordenar solo tiene sentido adentro de un grupo, con dos productos
     // o más y sin estar buscando: en la lista de resultados el orden lo
     // decide la búsqueda, no ella.
+    //
+    // Y no en "Ofertas" de Página Principal, que no es un estante del
+    // local sino un cruce: sus productos vienen de grupos distintos y el
+    // orden que tienen guardado es relativo a SU grupo. Ordenarlos acá
+    // les reescribiría esa posición, así que un producto cambiaría de
+    // lugar en Librería Escolar por haberlo movido en Ofertas. La página
+    // trata a Ofertas con el mismo criterio: es un cruce, no un estante.
+    const esCruceDeOfertas = estado.seccion === 'novedades' && estado.categoria === GRUPO_OFERTAS;
     const puedeOrdenar = !estado.cargando && !!estado.categoria && !enBusqueda
+      && !esCruceDeOfertas
       && porCategoria(estado.categoria).length > 1;
     if (!puedeOrdenar) estado.ordenando = false;
 
@@ -2273,13 +2299,31 @@ img.mini{ display:block; }
       normal(p.detalle).includes(q) || normal(p.keywords).includes(q)));
   }
 
-  const porCategoria = (cat) => ordenar(filtrar(deSeccion()).filter((p) => p.categoria === cat));
+  /**
+   * El grupo con el que se MUESTRA un producto, que no siempre es el
+   * que tiene guardado.
+   *
+   * En Página Principal, lo que tiene una oferta se junta bajo
+   * "Ofertas", igual que en la página. Sin esto, las cuatro ofertas del
+   * catálogo aparecían bajo "Librería Escolar · 4 productos" — y ese
+   * grupo tiene veinte. El número era falso y la pantalla no se parecía
+   * a la página que dice representar.
+   *
+   * El grupo guardado no se toca nunca: es lo que hace que el día que
+   * la oferta se termine el producto vuelva solo a su estante.
+   */
+  const GRUPO_OFERTAS = 'Ofertas';
+  const catMostrada = (p) =>
+    (estado.seccion === 'novedades' && p.oferta) ? GRUPO_OFERTAS : p.categoria;
+
+  const porCategoria = (cat) => ordenar(filtrar(deSeccion()).filter((p) => catMostrada(p) === cat));
 
   function dibujarCategorias(cont) {
     const grupos = new Map();
     for (const p of filtrar(deSeccion())) {
-      if (!grupos.has(p.categoria)) grupos.set(p.categoria, { total: 0, ocultos: 0 });
-      const g = grupos.get(p.categoria);
+      const cat = catMostrada(p);
+      if (!grupos.has(cat)) grupos.set(cat, { total: 0, ocultos: 0 });
+      const g = grupos.get(cat);
       g.total++;
       if (!p.activo) g.ocultos++;
     }
@@ -2316,7 +2360,12 @@ img.mini{ display:block; }
   // abre la ficha con el grupo nuevo ya elegido, en vez de crear algo
   // vacío que desaparecería solo al recargar.
   function botonGrupoNuevo() {
-    const rotulo = SECCIONES_ROTULO[estado.seccion] || 'esta sección';
+    // Desde Catálogo Completo el grupo nuevo no cae "en Catálogo
+    // Completo", que no es una sección: cae en el menú. El botón dice
+    // dónde va a caer de verdad.
+    const rotulo = estado.seccion === SECCION_TODO
+      ? SECCIONES_ROTULO.menu
+      : (SECCIONES_ROTULO[estado.seccion] || 'esta sección');
     return `<button class="btn-grupo-nuevo" id="btn-grupo-nuevo" type="button">
         ${svg('mas', 2.2)} Agregar un grupo a ${esc(rotulo)}
       </button>`;
@@ -2384,13 +2433,53 @@ img.mini{ display:block; }
   // podrían contradecir lo que muestra la lista de al lado, que es
   // peor que no tener resumen.
   // ============================================================
-  const SECCIONES_ROTULO = { novedades: 'Novedades', menu: 'Catálogo completo' };
+  // 'todo' no es una sección de la base: la base sólo conoce 'novedades'
+  // y 'menu' (hay un CHECK que lo exige). Es una vista que junta las dos,
+  // para encontrar un producto sin acordarse de dónde está.
+  const SECCION_TODO = 'todo';
+  const SECCIONES_ROTULO = {
+    novedades: 'Página Principal',
+    menu: 'Menú Desplegable',
+    [SECCION_TODO]: 'Catálogo Completo',
+  };
   // El subtítulo estaba escrito a mano en el HTML y no lo cambiaba
   // nadie: en "Catálogo completo" seguía diciendo "Lo que se ve en la
   // página de inicio", que es justo lo que NO es.
   const SECCIONES_AYUDA = {
-    novedades: 'Lo que se ve en la página de inicio',
+    novedades: 'Todo lo que se ve apenas alguien entra',
     menu: 'La lista larga que aparece en el menú',
+    [SECCION_TODO]: 'Todos los productos, de las dos secciones',
+  };
+
+  /**
+   * En qué sección se guarda lo que se está por guardar.
+   *
+   * No puede ser estado.seccion a secas, que es lo que había, y con las
+   * secciones nuevas se volvía un error de datos silencioso en dos
+   * formas: editando una oferta del catálogo desde Página Principal la
+   * movía a 'novedades' para siempre, y guardando desde Catálogo
+   * Completo mandaba seccion:'todo', que el CHECK de la base rechaza.
+   *
+   * Editando manda la sección del producto. Creando, la de la pantalla,
+   * y desde la vista que junta las dos va al menú, que es la lista
+   * larga: es de donde salen casi todos los productos, y moverlo a la
+   * portada después es un toque.
+   */
+  const seccionParaGuardar = () => {
+    const p = estado.editando;
+    if (p && p.id && p.seccion) return p.seccion;
+    if (estado.seccion !== SECCION_TODO) return estado.seccion;
+    // Creando desde Catálogo Completo, que junta las dos: la sección
+    // sale del grupo elegido. Si el grupo ya existe, el producto nuevo
+    // va a donde está ese grupo —poner una fotocopia nueva en
+    // "Servicios" y que apareciera en el menú desplegable sería un
+    // error difícil de ver, porque la pantalla donde se lo creó muestra
+    // las dos secciones juntas. Si el grupo es nuevo, al menú, que es
+    // la lista larga: de ahí sale casi todo, y moverlo a la portada
+    // después es un toque.
+    const cat = categoriaElegida().trim();
+    const hermano = estado.productos.find((x) => x.categoria === cat);
+    return hermano ? hermano.seccion : 'menu';
   };
 
   function estadisticas() {
@@ -2483,7 +2572,11 @@ img.mini{ display:block; }
         </ul>
       </div>` : ''}
 
-      ${Object.keys(SECCIONES_ROTULO).map((sec) => `
+      ${/* Sin SECCION_TODO: no es una sección de la base y no tiene
+             grupos propios, así que daría una tercera caja diciendo
+             "Todavía no hay grupos acá" al lado de las dos que sí los
+             tienen. */ ''}
+      ${Object.keys(SECCIONES_ROTULO).filter((sec) => sec !== SECCION_TODO).map((sec) => `
         <div class="resumen-caja">
           <h3>${esc(SECCIONES_ROTULO[sec])}</h3>
           <p>${porSeccion(sec).reduce((a, g) => a + g.n, 0)} productos en
@@ -3004,7 +3097,7 @@ img.mini{ display:block; }
 
     const orden = Number(String($('#f-orden').value).trim() || 0);
     const cuerpo = {
-      seccion: estado.seccion,
+      seccion: seccionParaGuardar(),
       nombre: $('#f-nombre').value,
       categoria: categoriaElegida(),
       subcategoria: subcategoriaElegida(),
@@ -3070,6 +3163,10 @@ img.mini{ display:block; }
   // ============================================================
   // Eventos
   // ============================================================
+  $('#segmentos').innerHTML = Object.entries(SECCIONES_ROTULO).map(([sec, rotulo]) =>
+    `<button class="segmento" role="tab" data-seccion="${esc(sec)}" ` +
+    `aria-selected="${sec === estado.seccion}">${esc(rotulo)}</button>`).join('');
+
   // Ojo con el selector: tiene que ser .segmento[data-seccion].
   // "Resumen" también es un .segmento y con el selector suelto este
   // handler le ponía estado.seccion = undefined al tocarlo.
@@ -3171,7 +3268,11 @@ img.mini{ display:block; }
     // los busca por id dejaría de saber a cuál le habla. Los listeners
     // sobreviven a appendChild, así que moverlos no rompe nada.
     const piezas = [
-      ['#buscador',   '#hueco-buscador'],
+      // El buscador NO está acá: se queda en la columna de contenido en
+      // los dos tamaños. En la barra lateral quedaba arriba de todo,
+      // incluso de "Resumen", o sea leído como un buscador del panel
+      // entero cuando lo que busca son los productos de la sección
+      // abierta. Ahora vive adentro de la sección, debajo del título.
       ['#segmentos',  '#hueco-secciones'],
       ['#ver-pagina', '#hueco-ver'],
       // El resumen va al revés que el resto: su casa en el celular es
@@ -3370,9 +3471,9 @@ img.mini{ display:block; }
     },
     {
       sel: '#segmentos',
-      titulo: 'Dos partes',
-      texto: '«Novedades» es lo que se ve en la página de inicio. «Catálogo completo» es ' +
-             'la lista larga que aparece en el menú.',
+      titulo: 'Tres partes',
+      texto: '«Página Principal» es lo que se ve apenas alguien entra. «Menú Desplegable» ' +
+             'es la lista larga del menú. «Catálogo Completo» junta las dos, para buscar.',
       volverAlInicio: true,
     },
     {

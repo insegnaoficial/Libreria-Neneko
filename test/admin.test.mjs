@@ -10,6 +10,7 @@
 // ============================================================
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -1796,4 +1797,146 @@ test('el botón de grupo nuevo se alinea con la grilla, no con un ancho propio',
   // Y que el tope salga de una variable y no de un número suelto: el
   // mismo ancho lo usan la grilla, las cifras del Resumen y este botón.
   assert.match(grilla, /^var\(--/, 'el ancho de la grilla tiene que salir de un token');
+});
+
+// ============================================================
+// Las tres secciones del panel
+//
+// Estas funciones se extraen del archivo y se evalúan, no se copian:
+// si alguien las mueve o las reescribe, el test se rompe, que es lo
+// que tiene que hacer. Dependen sólo de `estado` y de dos constantes,
+// así que corren con un sandbox mínimo.
+// ============================================================
+const js = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+
+/** Saca el cuerpo de una const con función flecha o de una function. */
+function fuenteDe(nombre) {
+  const re = new RegExp(`\\n  (?:const|function) ${nombre}\\b[\\s\\S]*?\\n  \\};?\\n`);
+  const m = js.match(re);
+  assert.ok(m, `no encontré ${nombre} en admin.html: ¿se renombró o se movió?`);
+  return m[0];
+}
+
+function sandbox(estado, extra = {}) {
+  const ctx = {
+    estado,
+    categoriaElegida: () => extra.categoriaElegida || '',
+    assert,
+  };
+  vm.createContext(ctx);
+  vm.runInContext(
+    // Las dos constantes salen del archivo, no escritas acá: si cambian
+    // de valor el test sigue afirmando lo que el panel hace de verdad.
+    js.match(/\n  const SECCION_TODO = .*;/)[0] +
+    js.match(/\n  const GRUPO_OFERTAS = .*;/)[0] +
+    fuenteDe('deSeccion') + fuenteDe('catMostrada') + fuenteDe('seccionParaGuardar') +
+    // const no queda como propiedad del contexto: hay que sacarlas a mano.
+    '\nglobalThis.salida = { deSeccion, catMostrada, seccionParaGuardar };',
+    ctx,
+  );
+  return ctx.salida;
+}
+
+const prodP = (id, seccion, categoria, extra = {}) =>
+  ({ id, seccion, categoria, nombre: id, activo: 1, orden: 0, ...extra });
+
+test('Página Principal muestra lo que muestra la página: servicios, novedades y ofertas', () => {
+  const productos = [
+    prodP('s1', 'novedades', 'Servicios'),
+    prodP('n1', 'novedades', 'Novedades'),
+    prodP('c1', 'menu', 'Librería Escolar', { oferta: '2x1' }),
+    prodP('c2', 'menu', 'Librería Escolar'),
+  ];
+  const ctx = sandbox({ seccion: 'novedades', productos });
+  assert.deepEqual(ctx.deSeccion().map((p) => p.id), ['s1', 'n1', 'c1'],
+    'la oferta del catálogo tiene que estar, y lo que no está en oferta no');
+});
+
+test('la oferta del catálogo se agrupa bajo Ofertas, no bajo su grupo', () => {
+  // Si se mostrara bajo "Librería Escolar", la fila diría "Librería
+  // Escolar · 4 productos" cuando ese grupo tiene veinte. El número
+  // sería falso y la pantalla no se parecería a la página.
+  const p = prodP('c1', 'menu', 'Librería Escolar', { oferta: '2x1' });
+  const enPortada = sandbox({ seccion: 'novedades', productos: [p] });
+  assert.equal(enPortada.catMostrada(p), 'Ofertas');
+  // Pero el grupo guardado no se toca: es lo que hace que el día que la
+  // oferta se termine el producto vuelva solo a su estante.
+  assert.equal(p.categoria, 'Librería Escolar');
+  const enMenu = sandbox({ seccion: 'menu', productos: [p] });
+  assert.equal(enMenu.catMostrada(p), 'Librería Escolar',
+    'en el menú se agrupa por su grupo de verdad');
+});
+
+test('Catálogo Completo junta las dos secciones y no repite nada', () => {
+  const productos = [
+    prodP('s1', 'novedades', 'Servicios'),
+    prodP('c1', 'menu', 'Librería Escolar', { oferta: '2x1' }),
+    prodP('c2', 'menu', 'Librería Escolar'),
+  ];
+  const ctx = sandbox({ seccion: 'todo', productos });
+  const ids = ctx.deSeccion().map((p) => p.id);
+  assert.deepEqual(ids, ['s1', 'c1', 'c2']);
+  assert.equal(new Set(ids).size, ids.length, 'un producto aparece dos veces');
+});
+
+test('guardar nunca mueve un producto de sección', () => {
+  // Era un error de datos silencioso: editando una oferta del catálogo
+  // desde Página Principal, el cuerpo llevaba seccion:'novedades' y la
+  // movía a la portada para siempre.
+  const p = prodP('c1', 'menu', 'Librería Escolar', { oferta: '2x1' });
+  const ctx = sandbox({ seccion: 'novedades', productos: [p], editando: p });
+  assert.equal(ctx.seccionParaGuardar(), 'menu');
+});
+
+test('un producto nuevo nunca se guarda en la sección "todo", que la base rechaza', () => {
+  // La base tiene un CHECK: seccion sólo puede ser 'novedades' o 'menu'.
+  // 'todo' es una vista del panel, no una sección.
+  const productos = [prodP('s1', 'novedades', 'Servicios')];
+  const nuevoEnGrupoQueExiste = sandbox(
+    { seccion: 'todo', productos, editando: {} }, { categoriaElegida: 'Servicios' });
+  assert.equal(nuevoEnGrupoQueExiste.seccionParaGuardar(), 'novedades',
+    'el grupo elegido ya vive en novedades: el producto nuevo va ahí');
+
+  const nuevoEnGrupoNuevo = sandbox(
+    { seccion: 'todo', productos, editando: {} }, { categoriaElegida: 'Un grupo que no existe' });
+  assert.equal(nuevoEnGrupoNuevo.seccionParaGuardar(), 'menu');
+});
+
+test('en Ofertas de Página Principal no se puede cambiar el orden', () => {
+  // Sus productos vienen de grupos distintos y el orden guardado es
+  // relativo a SU grupo: reordenarlos acá les cambiaría el lugar en el
+  // estante de origen.
+  assert.match(js, /esCruceDeOfertas[\s\S]{0,200}?puedeOrdenar/,
+    'la guarda del cruce de ofertas no está antes de puedeOrdenar');
+  const linea = js.match(/const puedeOrdenar =[\s\S]*?;/)[0];
+  assert.match(linea, /!esCruceDeOfertas/,
+    'puedeOrdenar no mira si estás en el cruce de ofertas');
+});
+
+test('el buscador no vive en la barra lateral', () => {
+  // Ahí quedaba arriba de todo, incluso de "Resumen", leído como un
+  // buscador del panel entero cuando busca los productos de la sección
+  // abierta.
+  assert.doesNotMatch(html, /hueco-buscador/,
+    'el buscador volvió a tener casa en la barra lateral');
+  assert.match(css, /#pantalla > main > \.buscador/,
+    'en escritorio el buscador quedó sin tope de ancho y se estira');
+});
+
+test('las solapas de sección salen de SECCIONES_ROTULO, no del HTML', () => {
+  // El subtítulo de esta pantalla estuvo escrito a mano en el HTML y se
+  // quedó diciendo "Lo que se ve en la página de inicio" dentro del
+  // catálogo. Con tres secciones, un rótulo en dos lados se desincroniza.
+  const marca = html.match(/<div class="segmentos" id="segmentos"[^>]*><\/div>/);
+  assert.ok(marca, 'las solapas volvieron a estar escritas a mano en el HTML');
+  for (const r of ['Página Principal', 'Menú Desplegable', 'Catálogo Completo']) {
+    assert.ok(js.includes(`'${r}'`) || js.includes(`"${r}"`), `falta el rótulo ${r}`);
+  }
+});
+
+test('las cajas del Resumen terminan donde terminan las cifras', () => {
+  const regla = css.match(/\.resumen-cifras,\s*\.resumen-caja\s*\{([^}]*)\}/);
+  assert.ok(regla, 'las cifras y las cajas dejaron de compartir el tope de ancho');
+  assert.match(regla[1], /--ancho-grilla/,
+    'las cajas volvieron al ancho de lectura y quedan metidas para adentro de las cifras');
 });

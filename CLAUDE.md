@@ -189,6 +189,36 @@ Las columnas se agregan a una base que ya existe con `db/migracion-ofertas.sql`,
 idempotente**: SQLite no tiene `add column if not exists` y una segunda corrida falla sin
 cambiar nada.
 
+### Las tres secciones del panel
+
+La base conoce dos secciones y tiene un CHECK que lo exige: `novedades` y `menu`.
+El panel muestra tres, y la tercera no existe en la base:
+
+| Solapa | Qué muestra |
+|---|---|
+| **Página Principal** (`novedades`) | Lo mismo que muestra la portada: los servicios, las novedades, y **las ofertas del catálogo**, que la portada junta aunque estén guardadas en el menú |
+| **Menú Desplegable** (`menu`) | La lista larga, tal cual está guardada |
+| **Catálogo Completo** (`todo`) | Las dos juntas, sin repetir. Es para encontrar algo sin acordarse de dónde se guardó |
+
+Los rótulos salen de `SECCIONES_ROTULO` y las solapas las dibuja el JS: escritos a
+mano en el HTML se desincronizan, que ya pasó con el subtítulo de esa misma pantalla.
+
+Dos cosas que parecen detalles y son errores de datos silenciosos:
+
+- **Guardar no mueve un producto de sección.** El cuerpo llevaba `estado.seccion`
+  siempre, así que editar una oferta del catálogo desde Página Principal la mandaba
+  a la portada para siempre, y guardar desde Catálogo Completo mandaba `'todo'`, que
+  el CHECK rechaza. Hoy, editando va la sección del producto; creando, la de la
+  pantalla, y desde Catálogo Completo sale del grupo elegido (si el grupo ya existe,
+  la sección de ese grupo; si es nuevo, al menú).
+- **En Página Principal, lo que tiene oferta se agrupa bajo "Ofertas"**, igual que en
+  la página, y no bajo su grupo guardado. Si no, la fila decía "Librería Escolar · 4
+  productos" cuando ese grupo tiene veinte. El grupo guardado no se toca nunca.
+  Y ahí **no se puede cambiar el orden**: sus productos vienen de grupos distintos y
+  el `orden` que tienen es relativo a su grupo, así que moverlos ahí les cambiaría el
+  lugar en el estante de origen. Es el mismo criterio que usa la página: Ofertas es un
+  cruce, no un estante.
+
 ## Datos del negocio — consistencia NAP
 
 Estos valores aparecen en varios lugares del HTML (navbar, hero, badges, sección ubicación,
@@ -340,8 +370,21 @@ anchos y nada en el medio**:
 
 | Ancho | Qué va | Por qué |
 |---|---|---|
-| **720**, centrado | Título, aviso, filtros, barra de orden, botón de grupo nuevo, las cajas del Resumen, y la lista en modo ordenar y en modo precios | Son controles y listas de nombre‑a‑la‑izquierda / dato‑a‑la‑derecha. Más ancho los empeora: el dato se va a media cuadra del nombre |
-| **1284** (tres tarjetas de 420 más dos gaps de 12) | La grilla de productos y las cuatro cifras del Resumen | Es contenido que el ancho ayuda: más por renglón |
+| **720**, centrado | Título, aviso, buscador, filtros, barra de orden, botón de grupo nuevo, y la lista en modo ordenar y en modo precios | Son controles y listas de nombre‑a‑la‑izquierda / dato‑a‑la‑derecha. Más ancho los empeora: el dato se va a media cuadra del nombre |
+| **1284** (tres tarjetas de 420 más dos gaps de 12) | La grilla de productos, y en el Resumen tanto las cuatro cifras como las cajas | Es contenido que el ancho ayuda: más por renglón |
+
+El Resumen es la excepción a la regla de arriba: sus cajas son listas de
+nombre‑a‑la‑izquierda, que por el criterio general irían a 720, y aun así van al
+ancho de grilla. Van ahí porque están **justo debajo** de las cifras: con dos topes
+distintos el bloque tenía dos márgenes, uno arriba del otro, y las cajas quedaban
+metidas 188 px para adentro. El desalineado pesa más que la distancia entre el
+nombre y el dato. Un test lo afirma.
+
+**El buscador no vive en la barra lateral.** Estuvo ahí y quedaba arriba de todo,
+incluso de "Resumen", o sea leído como un buscador del panel entero cuando lo que
+busca son los productos de la sección abierta. Ahora es el mismo elemento en los dos
+tamaños, adentro de la columna de contenido. Aparece recién con `MINIMO_BUSCADOR`
+(12) productos en la sección: con menos no sirve de nada y ocupa un renglón.
 
 El botón principal es la excepción: mantiene su tope de **380** y sólo se centra.
 
