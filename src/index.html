@@ -1510,7 +1510,12 @@ section{ padding-block:var(--s8); }
   #faq .section-head{ text-align:center; }
   #faq .section-head h2{ text-align:center; }
   #faq .section-head p{ text-align:center; max-width:90%; margin-left:auto; margin-right:auto; }
-  #ubicacion .loc-list .sub{ font-size:0.8125rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* Envuelve, no se corta. Con nowrap y ellipsis, "Esquina Billinghurst, a
+     metros de Coronel Díaz" quedaba en "…a metros de" a 360px y en "…a
+     metr" a 320: justo la referencia que sirve para ubicar el local se
+     perdía. Medido en un barrido de 16 anchos; es el único lugar de la
+     página donde pasaba. Cuesta un renglón. */
+  #ubicacion .loc-list .sub{ font-size:0.8125rem; }
   #ubicacion .horarios-head{ flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:var(--s2); }
   #ubicacion .horarios-foot{ font-size:.75rem; white-space:nowrap; text-align:center; }
   #ubicacion .horarios th, #ubicacion .horarios td{ text-align:center; }

@@ -962,3 +962,14 @@ test('el mapa se atenúa en modo oscuro', () => {
   assert.ok(brillo > 0 && brillo < 1,
     `el filtro del mapa tiene que bajar el brillo, y declara brightness(${brillo})`);
 });
+
+test('la referencia para llegar al local no se corta en un celular angosto', () => {
+  // Tenía nowrap con ellipsis y a 360px quedaba en "…a metros de": la
+  // esquina, que es lo que sirve para ubicarlo, se perdía. Se encontró
+  // midiendo el ancho real del texto contra el de su caja en 16 anchos
+  // distintos, no leyendo el CSS.
+  const regla = cssTodo.match(/#ubicacion \.loc-list \.sub\{([^}]*)\}/);
+  assert.ok(regla, 'se fue la regla de la referencia de ubicación');
+  assert.doesNotMatch(regla[1], /white-space:\s*nowrap/,
+    'volvió el nowrap y la referencia se corta otra vez en celular');
+});
