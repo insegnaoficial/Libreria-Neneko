@@ -668,7 +668,12 @@ test('un error de la ficha no deja el foco tirado', () => {
   // queda deshabilitado un instante mientras dice "Guardando…": el
   // navegador le suelta el foco y cae en BODY. Medido: quien usa
   // teclado quedaba al principio del documento sin saber qué pasó.
-  const fn = js.match(/function errorEnFicha\([\s\S]*?\n  \}/)[0];
+  // Sin los comentarios: buscar el texto a secas daba por bueno un
+  // "// caja.focus();". Lo descubrí rompiéndolo a propósito y viendo
+  // que el test seguía verde, que es exactamente para lo que sirve
+  // romperlo a propósito.
+  const fn = js.match(/function errorEnFicha\([\s\S]*?\n  \}/)[0]
+    .replace(/\/\/[^\n]*/g, '');
   assert.match(fn, /caja\.focus\(\)/,
     'sin campo señalado nadie manda el foco al cartel: se pierde en BODY');
   assert.match(fn, /setAttribute\('aria-invalid'/,
