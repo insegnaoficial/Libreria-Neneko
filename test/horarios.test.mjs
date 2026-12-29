@@ -847,7 +847,14 @@ test('la chapa de oferta se despega de cualquier foto que tenga atrás', () => {
   // los dos extremos: blanco puro y negro puro. En cada modo y contra
   // cada extremo, la chapa o su aro tienen que llegar a 3:1. El aro
   // existe justamente para los casos en que la chapa sola no llega.
-  const regla = cssTodo.match(/\.oferta-chapa\{([^}]*)\}/);
+  // El selector tiene que ser .oferta-chapa a secas, al principio de un
+  // renglón. Antes bastaba con que dijera ".oferta-chapa{" en cualquier
+  // parte, y la primera regla que apareciera en el archivo ganaba: al
+  // agregar "#servicios .oferta-chapa{position:static}" más arriba, el
+  // test leyó ésa, no encontró borde y falló sobre un CSS correcto.
+  // Podría haber pasado al revés y ser peor: una regla acotada con aro
+  // dejando pasar una regla general sin aro.
+  const regla = cssTodo.match(/^\.oferta-chapa\s*\{([^}]*)\}/m);
   assert.ok(regla, 'no encontré la regla de .oferta-chapa');
 
   const borde = regla[1].match(/border\s*:\s*[^;]*var\((--[\w-]+)\)/);
