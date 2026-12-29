@@ -1683,7 +1683,7 @@ body[data-vista-categoria="Servicios"] .product-info{
   gap:var(--s4); padding:var(--s3) var(--s5);
 }
 body[data-vista-categoria="Servicios"] .product-content{ display:flex; flex-direction:column; gap:var(--s1); }
-body[data-vista-categoria="Servicios"] .product-content h4{ font-size:1.0625rem; }
+body[data-vista-categoria="Servicios"] .product-content :is(h2,h3,h4){ font-size:1.0625rem; }
 body[data-vista-categoria="Servicios"] .product-footer{
   border-top:none; padding:0; margin:0;
   display:flex; align-items:center; gap:var(--s4); flex:none;
@@ -1954,7 +1954,7 @@ body[data-vista-categoria="Servicios"] .shop-group-footer{ display:none; }
   display:flex; flex-direction:column; align-items:center; text-align:center;
   gap:var(--s2);
 }
-.product-info h4{
+.product-info :is(h2,h3,h4){
   font-size:.9375rem; font-weight:600; line-height:1.3;
   margin:0;
   color:var(--text);
@@ -2266,7 +2266,7 @@ body[data-pedido-lleno="true"] #stickyCta{ display:none; }
 
 @media (max-width:480px){
   .product-content{ text-align:center; }
-  .product-info h4{ flex:none; }
+  .product-info :is(h2,h3,h4){ flex:none; }
 }
 
 @media (max-width:1000px){ .product-grid{ grid-template-columns:repeat(3,1fr); } }
@@ -2276,7 +2276,7 @@ body[data-pedido-lleno="true"] #stickyCta{ display:none; }
   .product-grid{ grid-template-columns:repeat(2,1fr) !important; gap:var(--s2); }
   .product-content{ text-align:center; }
   .product-info{ padding:var(--s2); }
-  .product-info h4{ flex:none; font-size:.875rem; line-height:1.25; }
+  .product-info :is(h2,h3,h4){ flex:none; font-size:.875rem; line-height:1.25; }
   .product-detalle{ font-size:.8125rem; }
   /* 44px es el área de tap mínima del proyecto: este es el botón que abre
      WhatsApp, o sea la única conversión que importa. No achicarlo. */
@@ -2777,7 +2777,12 @@ body[data-category-view="true"] section{
 }
 .footer-brand .brand{ color:var(--text-inv); margin-bottom:var(--s3); }
 .footer-brand p{ color:var(--text-inv-2); font-size:.9375rem; line-height:1.6; max-width:38ch; }
-.footer-col h4{
+/* :is(h2,h4) y no h4 a secas: los títulos de las columnas del pie
+   son h2, porque son secciones del pie y su nivel no puede depender
+   de qué pantalla quedó arriba. Con h4 fijo, en el "Ver todo" de un
+   grupo sin subgrupos el recorrido iba h1 → h2 → h4 y axe marcaba el
+   salto. El :is deja pasar los dos por si vuelve a aparecer un h4. */
+.footer-col :is(h2,h4){
   font-family:'IBM Plex Sans', sans-serif;
   font-size:.8125rem; font-weight:600;
   letter-spacing:.08em; text-transform:uppercase;
@@ -2857,7 +2862,7 @@ body[data-category-view="true"] section{
     display:flex;
     flex-direction:column;
   }
-  .footer-col h4{
+  .footer-col :is(h2,h4){
     margin-bottom:var(--s4);
     font-size:.875rem;
     letter-spacing:.08em;
@@ -2901,7 +2906,7 @@ body[data-category-view="true"] section{
   .footer-grid{ grid-template-columns:1fr; max-width:none; gap:0; padding-bottom:0; border-bottom:none; }
   .site-footer{ padding-top:var(--s6); }
   .footer-col:not(.footer-col-contacto){ order:1; }
-  .footer-col:not(.footer-col-contacto) h4{ display:none; }
+  .footer-col:not(.footer-col-contacto) :is(h2,h4){ display:none; }
   .footer-col:not(.footer-col-contacto) ul{ gap:0; }
   .footer-col:not(.footer-col-contacto) a{
     display:flex; align-items:center; justify-content:space-between;
@@ -2916,7 +2921,7 @@ body[data-category-view="true"] section{
   /* La última fila visible no lleva línea: el bloque cierra con la dirección. */
   .footer-col:not(.footer-col-contacto) li:nth-last-child(2) a{ border-bottom:none; }
   .footer-col-contacto{ order:2; padding-top:var(--s2); }
-  .footer-col-contacto h4{ display:none; }
+  .footer-col-contacto :is(h2,h4){ display:none; }
   .footer-col-contacto ul{ flex-direction:row; justify-content:center; align-items:center; gap:var(--s3); }
   .fc-privacidad{ display:flex; align-items:center; gap:var(--s3); }
   .fc-privacidad::before{
@@ -3549,7 +3554,7 @@ body[data-category-view="true"] section{
         <p>Fotocopias, impresiones y útiles escolares y de oficina. En el barrio desde hace años.</p>
       </div>
       <div class="footer-col">
-        <h4>Navegación</h4>
+        <h2>Navegación</h2>
         <ul>
           <li><a href="#productos">Productos</a></li>
           <li><a href="#resenas">Reseñas</a></li>
@@ -3558,7 +3563,7 @@ body[data-category-view="true"] section{
         </ul>
       </div>
       <div class="footer-col footer-col-contacto">
-        <h4>Contacto</h4>
+        <h2>Contacto</h2>
         <ul>
           <li>
             <a class="fc-enlace" href="https://wa.me/5491161691209?text=Hola!%20Escribo%20desde%20el%20sitio" target="_blank" rel="noopener">
@@ -4028,6 +4033,12 @@ body[data-category-view="true"] section{
     }
 
     const cards = [...bySubcat].map(([subcat, prods]) => {
+      // El nombre del producto encabeza la tarjeta, así que su nivel
+      // depende de qué hay arriba: con cabecera de subgrupo (un h2) va
+      // h3; sin cabecera cuelga directo del h1 de la pantalla y va h2.
+      // Fijo en h4 saltaba de 1 a 4 en Servicios y en Ofertas, que son
+      // justo los dos grupos que no se subdividen.
+      const nivelNombre = subcat === null ? 2 : 3;
       const cardsHtml = prods.map((p, idx) => {
         const tone = TONES[p.index % TONES.length];
         const detalle = p.detalle
@@ -4060,7 +4071,7 @@ body[data-category-view="true"] section{
           ${thumb}
           <div class="product-info">
             <div class="product-content">
-              <h4>${esc(p.nombre)}</h4>
+              <h${nivelNombre}>${esc(p.nombre)}</h${nivelNombre}>
               ${detalle}
             </div>
             <div class="product-footer">

@@ -1046,6 +1046,30 @@ test('en la vista de categoría los títulos no saltan de nivel', () => {
   ]);
   assert.match(html, /<h1[^>]*>Todo Librería Escolar<\/h1>/,
     'la vista de categoría se quedó sin encabezado de nivel 1');
-  assert.doesNotMatch(html, /<h3>/,
-    'volvió un h3 a la vista de categoría: con el h1 arriba, el nivel salta');
+
+  // Lo que hay que afirmar es que el nivel no SALTE, no que falte un
+  // nivel concreto. Escrito como "que no haya ningún h3" sólo valía
+  // mientras el nombre del producto era h4: en cuanto pasó a depender
+  // de la cabecera, el test se puso rojo con el HTML correcto.
+  const niveles = [...html.matchAll(/<h([1-6])[\s>]/g)].map((m) => +m[1]);
+  assert.ok(niveles.length > 1, 'no hay títulos que revisar');
+  for (let i = 1; i < niveles.length; i++) {
+    assert.ok(niveles[i] <= niveles[i - 1] + 1,
+      `el nivel salta de h${niveles[i - 1]} a h${niveles[i]}: ${niveles.join(' → ')}`);
+  }
+});
+
+test('sin subgrupo el nombre del producto no salta de nivel', () => {
+  // Ofertas y Servicios no se subdividen, así que no hay cabecera de
+  // subgrupo y el nombre del producto cuelga directo del h1 de la
+  // pantalla. Con un h4 fijo el nivel saltaba de 1 a 4, que es lo que
+  // encontró axe en la pantalla de fotocopias.
+  const html = verTodo('Ofertas', [
+    prod('Ofertas', 'Cuaderno A4', '$ 2.000', { oferta: '2x1' }),
+  ]);
+  const niveles = [...html.matchAll(/<h([1-6])[\s>]/g)].map((m) => +m[1]);
+  for (let i = 1; i < niveles.length; i++) {
+    assert.ok(niveles[i] <= niveles[i - 1] + 1,
+      `el nivel salta de h${niveles[i - 1]} a h${niveles[i]}: ${niveles.join(' → ')}`);
+  }
 });
