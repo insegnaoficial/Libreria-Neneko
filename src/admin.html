@@ -723,8 +723,18 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   #pantalla > main > .aviso,
   #pantalla > main > .filtros,
   #pantalla > main > .barra-orden,
-  #pantalla > main > .subir-precios,
-  #pantalla > main > .btn-grupo-nuevo{
+  #pantalla > main > .subir-precios{
+    max-width:720px; margin-inline:auto;
+  }
+
+  /* Estos dos van sin el `>` y no es descuido: no cuelgan de main sino
+     del div que el JS dibuja adentro. Escritos como hijos directos, los
+     selectores existían y no pintaban nada — el botón de grupo nuevo y
+     la barra de guardar precios quedaban de 1496 px mientras la lista
+     que gobiernan medía 720. Se encontró midiendo, no leyendo: un
+     selector que no matchea no se queja. */
+  #pantalla main .btn-grupo-nuevo,
+  #pantalla main .barra-guardar-precios{
     max-width:720px; margin-inline:auto;
   }
   /* El botón principal mantiene su tope de 380 y sólo se centra. Entrar
@@ -741,7 +751,7 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
      `safe`, en cuanto no entra vuelve solo a alinear al principio. */
   #pantalla > main > .filtros{ justify-content:safe center; }
   #pantalla > main > .barra-orden{ justify-content:center; }
-  #pantalla > main > .btn-grupo-nuevo{ display:flex; justify-content:center; }
+  #pantalla main .btn-grupo-nuevo{ display:flex; justify-content:center; }
 
   /* La grilla es sólo para la lista de mirar. `:has(> .fila)` es lo que
      hace la distinción y no es un truco: al tocar "Cambiar el orden" las

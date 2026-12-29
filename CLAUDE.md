@@ -345,6 +345,13 @@ anchos y nada en el medio**:
 
 El botón principal es la excepción: mantiene su tope de **380** y sólo se centra.
 
+**Ojo con el `>` al topar algo.** La mitad de esos elementos cuelgan de `main` y la otra
+mitad las dibuja el JS adentro de otro `div`. Escritos todos como `#pantalla > main > .X`,
+los del segundo grupo quedan con un selector válido que no matchea nada: el botón de grupo
+nuevo y la barra de guardar precios se quedaron en 1496 px al lado de la lista de 720 que
+gobiernan. Un selector que no matchea no falla ni avisa, así que leerlo no alcanza: se
+encontró midiendo el DOM. Un test afirma que esos dos no estén escritos como hijos directos.
+
 Antes era un solo ancho de 720 y el resto quedaba vacío: medido, 31% de la pantalla a 1440,
 48% a 1920 y 61% a 2560, con 460 px de nada entre la barra lateral y el contenido que esa
 barra controla.

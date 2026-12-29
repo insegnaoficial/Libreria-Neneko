@@ -1736,3 +1736,28 @@ test('los filtros centrados no se recortan cuando no entran', () => {
     'los filtros se centran sin `safe`: si algún día no entran, '
     + 'los primeros quedan fuera de alcance');
 });
+
+test('lo que el JS dibuja adentro de main también queda topado en escritorio', () => {
+  // El tope de 720 del escritorio se escribió al principio como
+  // `#pantalla > main > .X`, con el combinador de hijo directo. Para la
+  // mitad de los elementos eso es verdad —el título, el aviso, los
+  // filtros cuelgan de main—, pero el botón de grupo nuevo y la barra
+  // de guardar precios los dibuja el JS adentro de otro div. Los
+  // selectores existían, eran válidos, y no pintaban nada: quedaban de
+  // 1496 px al lado de la lista de 720 que gobiernan.
+  //
+  // Un selector que no matchea no falla ni avisa, así que no se puede
+  // confiar en leerlo. Lo que se afirma acá es lo único que un test de
+  // texto puede afirmar: que estos dos NO están escritos como hijos
+  // directos de main. Encontrarlo hizo falta medir el DOM.
+  for (const clase of ['btn-grupo-nuevo', 'barra-guardar-precios']) {
+    const reglas = (css.match(new RegExp(`[^{}]*\\.${clase}[^{}]*\\{[^}]*\\}`, 'g')) || [])
+      .filter((r) => /max-width|justify-content/.test(r));
+    assert.ok(reglas.length > 0, `no se encontró ninguna regla de ancho para .${clase}`);
+    const comoHijoDirecto = reglas
+      .map((r) => (r.split('{')[0] || '').trim())
+      .filter((sel) => new RegExp(`main\\s*>\\s*\\.${clase}`).test(sel));
+    assert.deepEqual(comoHijoDirecto, [],
+      `.${clase} no cuelga de main: escrito con > el selector no matchea nada`);
+  }
+});
