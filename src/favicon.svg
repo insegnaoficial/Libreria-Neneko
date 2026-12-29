@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Librería Neneko">
+  <!--
+    El sitio se quedó sin favicon. logo.png se borró en "Eliminar todas
+    las referencias al gato" pero quedaron tres etiquetas apuntándole:
+    el icono, el de pantalla de inicio de iOS y uno en el panel.
+    Verificado contra producción: /logo.png y /favicon.ico dan 404, o
+    sea que la pestaña del navegador viene en blanco desde entonces.
+
+    Esto es un monograma, no un logo: la N de Neneko sobre el turquesa
+    de la marca. Es lo más neutro que se puede poner para que la
+    pestaña deje de estar vacía, y se reemplaza cambiando este archivo
+    solo, sin tocar nada más.
+
+    SVG y no PNG porque pesa 700 bytes, se ve nítido en cualquier
+    tamaño y —esto no lo puede hacer un PNG— cambia con el tema: de
+    noche el turquesa claro, que es el par del token, para que no quede
+    una mancha oscura en una barra de pestañas oscura.
+  -->
+  <style>
+    .fondo { fill: #3F7575; }
+    .letra { fill: #FFFFFF; }
+    @media (prefers-color-scheme: dark) {
+      .fondo { fill: #6BC2C2; }
+      .letra { fill: #12161B; }
+    }
+  </style>
+  <rect class="fondo" width="64" height="64" rx="14"/>
+  <path class="letra" d="M18 46V18h6.6l14.1 18.2V18H45v28h-6.6L24.3 27.8V46H18z"/>
+</svg>

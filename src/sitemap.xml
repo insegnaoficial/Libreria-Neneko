@@ -1,14 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Las fechas se escriben a mano, así que se quedan viejas: estuvieron
+  tres meses diciendo 2026-09-20 mientras la página cambiaba todas las
+  semanas. Un lastmod que miente no es neutro: Google lo usa para
+  decidir cuándo volver, y cuando no le cierra con lo que encuentra
+  deja de creerle al archivo entero.
+
+  Si vuelve a quedar vieja, es preferible borrar el lastmod —es
+  opcional— antes que dejarlo mintiendo. Mismo criterio que el
+  porcentaje de las ofertas y el horario: antes ningún dato que uno
+  equivocado.
+-->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://neneko-2qu.pages.dev/</loc>
-    <lastmod>2026-09-20</lastmod>
-    <changefreq>monthly</changefreq>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://neneko-2qu.pages.dev/privacy.html</loc>
-    <lastmod>2026-09-20</lastmod>
+    <lastmod>2026-12-29</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
