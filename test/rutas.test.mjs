@@ -677,3 +677,80 @@ test('GET /api/clic no se rompe con la tabla vacía', async () => {
   }));
   assert.deepEqual(datos, { semana: 0, mes: 0 });
 });
+
+// ============================================================
+// Las puertas de validación del PUT
+//
+// Esto sale de un barrido: comenté de a una las 85 guardas y retornos
+// de functions/ y corrí las pruebas cada vez. Sesenta y cinco se
+// notaron. Entre las veinte que no, estaban las tres puertas del PUT:
+// el cuerpo mal formado, los datos inválidos y el pedido vacío.
+//
+// Importa porque el PUT es el único camino que pisa datos que ya
+// existen. Si la puerta se cae, un cuerpo inválido no rebota: pasa de
+// largo y escribe, y el producto de la dueña queda con un precio o
+// una sección que la base no debería aceptar. Las del POST sí estaban
+// cubiertas; las de editar, no.
+// ============================================================
+
+test('PUT con datos inválidos rebota y no pisa lo que había', async () => {
+  const env = envConAccess({ DB: d1Falso() });
+  alta(env, { id: 'a', nombre: 'Original', precio: '$ 100' });
+
+  const { status, datos } = await leer(await unitario.onRequestPut({
+    request: await autenticado('/api/productos/a', { metodo: 'PUT', cuerpo: { seccion: 'inventada' } }),
+    env, params: { id: 'a' },
+  }));
+  assert.equal(status, 400, 'una sección que no existe tendría que rebotar');
+  assert.ok(datos.error, 'rebotó sin decir por qué');
+  assert.equal(env.DB._db.prepare('select nombre from productos where id=?').get('a').nombre,
+    'Original', 'rechazó el pedido pero igual escribió');
+});
+
+test('PUT con el nombre vacío rebota', async () => {
+  const env = envConAccess({ DB: d1Falso() });
+  alta(env, { id: 'a', nombre: 'Original' });
+
+  const { status } = await leer(await unitario.onRequestPut({
+    request: await autenticado('/api/productos/a', { metodo: 'PUT', cuerpo: { nombre: '   ' } }),
+    env, params: { id: 'a' },
+  }));
+  assert.equal(status, 400, 'un nombre en blanco tendría que rebotar');
+  assert.equal(env.DB._db.prepare('select nombre from productos where id=?').get('a').nombre,
+    'Original', 'le borró el nombre al producto');
+});
+
+test('PUT sin ningún campo para cambiar rebota', async () => {
+  // Sin esta puerta se arma una consulta de edición vacía, que es un
+  // UPDATE sin SET: SQLite lo rechaza y la dueña ve un error del motor
+  // en vez de una frase.
+  const env = envConAccess({ DB: d1Falso() });
+  alta(env, { id: 'a', nombre: 'Original' });
+
+  const { status, datos } = await leer(await unitario.onRequestPut({
+    request: await autenticado('/api/productos/a', { metodo: 'PUT', cuerpo: {} }),
+    env, params: { id: 'a' },
+  }));
+  assert.equal(status, 400);
+  assert.match(datos.error || '', /campo/i,
+    'el mensaje no dice que no vino nada para cambiar');
+});
+
+test('PUT con un cuerpo que no es JSON rebota', async () => {
+  const env = envConAccess({ DB: d1Falso() });
+  alta(env, { id: 'a', nombre: 'Original' });
+
+  const { status } = await leer(await unitario.onRequestPut({
+    request: await (async () => {
+      const r = new Request('https://x/api/productos/a', {
+        method: 'PUT', headers: { 'content-type': 'application/json' }, body: '{roto',
+      });
+      r.headers.set('Cf-Access-Jwt-Assertion', await tokenValido());
+      return r;
+    })(),
+    env, params: { id: 'a' },
+  }));
+  assert.equal(status, 400, 'un JSON roto tendría que rebotar');
+  assert.equal(env.DB._db.prepare('select nombre from productos where id=?').get('a').nombre,
+    'Original');
+});
