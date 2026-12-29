@@ -128,3 +128,31 @@ test('ningún archivo publicado apunta a otro que no existe', () => {
   assert.deepEqual(faltan, [],
     `estos archivos se referencian y no están: ${faltan.join(', ')}`);
 });
+
+test('los siete bloques de JSON-LD parsean', () => {
+  // Hay siete y sólo uno estaba cubierto, de refilón, por el test del
+  // horario. Una coma de más en cualquiera de los otros seis no rompe
+  // nada visible: la página se ve igual, el script no se ejecuta
+  // —JSON-LD son datos, no código— y Google descarta el bloque en
+  // silencio. Se pierden los rich results y nadie se entera.
+  const html = readFileSync(join(raiz, 'src', 'index.html'), 'utf8');
+  const bloques = [...html.matchAll(/<script[^>]*ld\+json[^>]*>([\s\S]*?)<\/script>/g)];
+  assert.ok(bloques.length >= 4,
+    `aparecieron sólo ${bloques.length} bloques de JSON-LD: ¿se borró alguno?`);
+  const rotos = [];
+  const tipos = [];
+  bloques.forEach((m, i) => {
+    try {
+      const o = JSON.parse(m[1]);
+      tipos.push(o['@type']);
+      assert.ok(o['@context'], `el bloque ${i} no declara @context`);
+      assert.ok(o['@type'], `el bloque ${i} no declara @type`);
+    } catch (e) {
+      rotos.push(`bloque ${i}: ${e.message}`);
+    }
+  });
+  assert.deepEqual(rotos, [], `JSON-LD que no parsea: ${rotos.join(' | ')}`);
+  // El del negocio es el que sostiene el posicionamiento local.
+  assert.ok(tipos.includes('LocalBusiness'),
+    'se fue el LocalBusiness: es el bloque que sostiene el SEO local');
+});
