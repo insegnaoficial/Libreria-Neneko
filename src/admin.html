@@ -715,6 +715,13 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
    orden se quedan en los 720 de siempre y se centran: son controles, y
    un control de 1560 px de ancho no se lee mejor, se lee peor. */
 @media (min-width:1024px){
+  /* Los dos anchos del escritorio, una vez cada uno. El de la grilla
+     estaba escrito a mano en tres lugares —la grilla, las cifras del
+     Resumen y el botón de grupo nuevo— y tres copias de un número que
+     tienen que coincidir son tres oportunidades de que dejen de
+     coincidir. 1284 son tres tarjetas de 420 más los dos gaps de 12. */
+  #pantalla{ --ancho-grilla:1284px; --ancho-lectura:720px; }
+
   #pantalla > main.container,
   #pantalla > .nav .container{ max-width:1560px; }
 
@@ -724,7 +731,7 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   #pantalla > main > .filtros,
   #pantalla > main > .barra-orden,
   #pantalla > main > .subir-precios{
-    max-width:720px; margin-inline:auto;
+    max-width:var(--ancho-lectura); margin-inline:auto;
   }
 
   /* Estos dos van sin el `>` y no es descuido: no cuelgan de main sino
@@ -735,7 +742,7 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
      selector que no matchea no se queja. */
   #pantalla main .btn-grupo-nuevo,
   #pantalla main .barra-guardar-precios{
-    max-width:720px; margin-inline:auto;
+    max-width:var(--ancho-lectura); margin-inline:auto;
   }
   /* El botón principal mantiene su tope de 380 y sólo se centra. Entrar
      en la lista de arriba lo habría llevado a 720, que es exactamente la
@@ -752,6 +759,21 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   #pantalla > main > .filtros{ justify-content:safe center; }
   #pantalla > main > .barra-orden{ justify-content:center; }
   #pantalla main .btn-grupo-nuevo{ display:flex; justify-content:center; }
+
+  /* "Agregar un grupo" viene justo después de la lista de grupos, así que
+     se alinea con ella: mismos bordes izquierdo y derecho que la grilla,
+     no un bloque más angosto centrado abajo.
+
+     La condición no se escribe de nuevo, se reusa: `.grupo:has(> .fila)`
+     es exactamente lo que enciende la grilla, y `+` lo ata al hermano de
+     al lado. Donde la grilla no está —la pantalla vacía, que dibuja el
+     mismo botón sin ninguna lista arriba— el selector no matchea y el
+     botón se queda en los 720 de la regla de arriba, que es lo que
+     corresponde cuando no hay nada con qué alinearse.
+
+     El ancho tampoco se copia: sale de --ancho-grilla, el mismo token
+     que usa la grilla. */
+  #pantalla main .grupo:has(> .fila) + .btn-grupo-nuevo{ max-width:var(--ancho-grilla); }
 
   /* La grilla es sólo para la lista de mirar. `:has(> .fila)` es lo que
      hace la distinción y no es un truco: al tocar "Cambiar el orden" las
@@ -774,7 +796,7 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
        1fr, la tarjeta se estira cuando entra sola y se achica a 420
        cuando entran tres. Medido: 2 por renglón a 1024 y 1440, 3 de
        1920 en adelante. */
-    max-width:1284px; margin-inline:auto;
+    max-width:var(--ancho-grilla); margin-inline:auto;
     background:none; box-shadow:none; border-radius:0; overflow:visible;
   }
   .grupo:has(> .fila) > .fila{
@@ -788,7 +810,7 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 
   /* Los modos de ordenar y de precios se quedan como estaban: columna
      única, con el ancho de lectura, centrada. */
-  .grupo:not(:has(> .fila)){ max-width:720px; margin-inline:auto; }
+  .grupo:not(:has(> .fila)){ max-width:var(--ancho-lectura); margin-inline:auto; }
 
   /* El Resumen sigue la misma división de dos anchos. Las cuatro cifras
      son el caso que el ancho ayuda: cuatro tarjetas en un renglón en vez
@@ -797,8 +819,8 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
      Las cajas de abajo son listas de nombre a la izquierda y dato a la
      derecha, o sea el caso que el ancho arruina: a 1496 "4 productos · 3
      subgrupos" quedaba a mil píxeles de "Novedades". Van al de lectura. */
-  .resumen-cifras{ max-width:1284px; margin-inline:auto; }
-  .resumen-caja{ max-width:720px; margin-inline:auto; }
+  .resumen-cifras{ max-width:var(--ancho-grilla); margin-inline:auto; }
+  .resumen-caja{ max-width:var(--ancho-lectura); margin-inline:auto; }
 }
 
 .barra-orden{

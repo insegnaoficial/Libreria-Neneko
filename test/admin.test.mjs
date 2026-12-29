@@ -1761,3 +1761,27 @@ test('lo que el JS dibuja adentro de main también queda topado en escritorio', 
       `.${clase} no cuelga de main: escrito con > el selector no matchea nada`);
   }
 });
+
+test('el botón de grupo nuevo se alinea con la grilla, no con un ancho propio', () => {
+  // El botón viene pegado abajo de la lista de grupos, así que comparte
+  // sus bordes. Lo que se afirma no es el número sino que sea EL MISMO
+  // número: dos topes que tienen que coincidir, escritos por separado,
+  // coinciden hasta que alguien toca uno.
+  const tope = (termina) => {
+    const regla = (css.match(/[^{}]*\{[^}]*\}/g) || []).find((r) => {
+      const sel = (r.split('{')[0] || '').trim();
+      return sel.endsWith(termina) && /max-width/.test(r);
+    });
+    assert.ok(regla, `no se encontró una regla con max-width que termine en "${termina}"`);
+    return (regla.match(/max-width\s*:\s*([^;}]+)/) || [])[1].trim();
+  };
+  // El de la grilla termina ahí; el del botón sigue con el hermano.
+  const grilla = tope('.grupo:has(> .fila)');
+  const boton = tope('.grupo:has(> .fila) + .btn-grupo-nuevo');
+  assert.equal(boton, grilla,
+    `el botón topa en ${boton} y la grilla en ${grilla}: no van a alinear`);
+
+  // Y que el tope salga de una variable y no de un número suelto: el
+  // mismo ancho lo usan la grilla, las cifras del Resumen y este botón.
+  assert.match(grilla, /^var\(--/, 'el ancho de la grilla tiene que salir de un token');
+});
