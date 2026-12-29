@@ -1025,7 +1025,12 @@ test('arriba dice qué es esto', () => {
 test('los filtros no se parten en dos renglones', () => {
   // A 390px "Sin mostrar" se caía a un segundo renglón y el bloque
   // quedaba desparejo.
-  const bloque = css.slice(css.indexOf('.filtros{'), css.indexOf('.filtros{') + 420);
+  // Anclado al principio de renglón: sin eso, indexOf encuentra primero
+  // `#pantalla > main > .filtros{`, la variante de escritorio, que
+  // contiene la misma cadena y no declara nada de esto.
+  const i = css.indexOf('\n.filtros{') + 1;
+  assert.ok(i > 0, 'no se encontró la regla base .filtros');
+  const bloque = css.slice(i, i + 420);
   assert.match(bloque, /flex-wrap:nowrap/, 'los filtros siguen envolviendo');
   assert.match(bloque, /overflow-x:auto/, 'sin scroll no se llega a los últimos');
 });
@@ -1250,7 +1255,8 @@ test('los controles de la lista se despegan de las acciones del catálogo', () =
     'el margen de abajo de .ver-pagina tiene que ser --s6: es el corte '
     + 'entre las acciones del catálogo y los controles de la lista.',
   );
-  const filtros = bloque(/\.filtros\{[^}]*\}/);
+  // Con el punto anclado a renglón, por lo mismo que arriba.
+  const filtros = bloque(/\n\.filtros\{[^}]*\}/);
   assert.match(
     (filtros.match(/margin-bottom\s*:\s*([^;]+);/) || [])[1] || '',
     /var\(--s3\)/,
@@ -1685,4 +1691,48 @@ test('ningún campo de texto se queda con la piel del navegador', () => {
 
   assert.deepEqual(sinFondo, [],
     `estas reglas miden un campo y no le dan fondo, así que se lo pone el navegador: ${sinFondo.join(' | ')}`);
+});
+
+test('la grilla de escritorio no se activa en el modo de ordenar', () => {
+  // En escritorio la lista se acomoda en tarjetas, y eso está bien para
+  // mirar. Para ordenar no: se ordena con flechas ↑↓ y el cartel dice
+  // "movelos con las flechas", pero en una grilla de tres columnas la
+  // flecha de abajo manda el producto a la celda de AL LADO. Se vio
+  // probándolo, no leyendo el CSS.
+  //
+  // Lo que lo evita es que la grilla esté scopeada a `:has(> .fila)`:
+  // al ordenar las filas pasan a ser `.fila-orden`, y en la pantalla de
+  // precios son `.fila-precio-edicion`, así que el selector se apaga
+  // solo en los dos modos donde estorba. Simplificarlo a `.grupo` a
+  // secas es un cambio que parece inocente y rompe esto en silencio.
+  const reglas = css.match(/[^{}]*\.grupo[^{}]*\{[^}]*\}/g) || [];
+  const enGrilla = reglas.filter((r) => /display\s*:\s*grid/.test(r));
+  assert.ok(enGrilla.length > 0, 'no se encontró la grilla de escritorio');
+
+  const sinScope = enGrilla
+    .filter((r) => !/:has\(\s*>\s*\.fila\s*\)/.test(r))
+    .map((r) => (r.split('{')[0] || '').trim());
+  assert.deepEqual(sinScope, [],
+    'una regla pone .grupo en grilla sin limitarla a :has(> .fila): '
+    + 'en modo ordenar las flechas van a mover de costado');
+});
+
+test('los filtros centrados no se recortan cuando no entran', () => {
+  // .filtros lleva overflow-x:auto para que en pantallas chicas se
+  // llegue al último filtro deslizando. Un contenedor flex centrado que
+  // desborda se recorta por los DOS lados, y lo que sale por la
+  // izquierda no se alcanza ni con scroll: no hay scroll negativo.
+  //
+  // `safe center` alinea al principio en cuanto no entra. Es la
+  // diferencia entre un filtro inalcanzable y uno al que se llega.
+  const centrados = (css.match(/[^{}]*\.filtros[^{}]*\{[^}]*\}/g) || [])
+    .filter((r) => /justify-content\s*:[^;]*center/.test(r));
+  assert.ok(centrados.length > 0, 'los filtros no se centran en ninguna regla');
+
+  const sinSafe = centrados
+    .filter((r) => !/justify-content\s*:\s*safe\s+center/.test(r))
+    .map((r) => (r.split('{')[0] || '').trim());
+  assert.deepEqual(sinSafe, [],
+    'los filtros se centran sin `safe`: si algún día no entran, '
+    + 'los primeros quedan fuera de alcance');
 });

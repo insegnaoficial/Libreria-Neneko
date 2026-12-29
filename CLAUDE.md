@@ -333,6 +333,36 @@ Nunca números mágicos. Siempre usar variables.
 - `--shadow-sm: 0 1px 2px rgba(...), 0 2px 8px rgba(...)`
 - `--shadow-md: 0 4px 12px rgba(...), 0 12px 32px -12px rgba(...)`
 
+### El panel en escritorio — dos anchos, no uno
+
+De 1024 para arriba el panel tiene **barra lateral de 280** y, a su derecha, un área con **dos
+anchos y nada en el medio**:
+
+| Ancho | Qué va | Por qué |
+|---|---|---|
+| **720**, centrado | Título, aviso, filtros, barra de orden, botón de grupo nuevo, las cajas del Resumen, y la lista en modo ordenar y en modo precios | Son controles y listas de nombre‑a‑la‑izquierda / dato‑a‑la‑derecha. Más ancho los empeora: el dato se va a media cuadra del nombre |
+| **1284** (tres tarjetas de 420 más dos gaps de 12) | La grilla de productos y las cuatro cifras del Resumen | Es contenido que el ancho ayuda: más por renglón |
+
+El botón principal es la excepción: mantiene su tope de **380** y sólo se centra.
+
+Antes era un solo ancho de 720 y el resto quedaba vacío: medido, 31% de la pantalla a 1440,
+48% a 1920 y 61% a 2560, con 460 px de nada entre la barra lateral y el contenido que esa
+barra controla.
+
+**La salida no es estirar la fila.** Se probó: a 1920 la fila queda de 1576 px y el chevron
+termina a más de mil píxeles del nombre — justo lo que el tope de 720 venía a evitar. El
+ancho se gana con **más filas por renglón**, no con filas más largas.
+
+**Y la grilla no va en todas las pantallas.** Se ordena con flechas ↑↓ y el cartel dice
+"movelos con las flechas"; en una grilla de tres columnas la flecha de abajo manda el
+producto a la celda de al lado. Por eso la grilla está scopeada a `.grupo:has(> .fila)`: al
+ordenar las filas pasan a ser `.fila-orden` y en precios son `.fila-precio-edicion`, así que
+el selector se apaga solo justo donde estorba. Un test lo afirma.
+
+Los filtros se centran con `justify-content:safe center`, no con `center` a secas: llevan
+`overflow-x:auto`, y un flex centrado que desborda recorta por los dos lados — lo que sale
+por la izquierda no se alcanza ni deslizando. Otro test lo afirma.
+
 ### Breakpoints Responsivos
 
 **Principales (documentados):**

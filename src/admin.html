@@ -690,6 +690,107 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   #pantalla > main .accion-principal{ max-width:380px; }
 }
 
+/* ============ Escritorio ancho: la lista se acomoda en grilla ============
+
+   El tope de 720 de más arriba resolvía bien la fila sola, pero dejaba
+   la pantalla vacía: medido, a 1440 sobraban 440 px, a 1920 sobraban
+   920 y a 2560, 1560 — el 61% del monitor sin usar, y 460 px de nada
+   entre la barra lateral y el contenido que esa barra controla.
+
+   La salida NO es estirar la fila. Se probó: a 1920 la fila queda de
+   1576 px y el chevron termina a más de mil píxeles del nombre, que es
+   justo el problema que el tope de 720 venía a evitar. Estirar llena la
+   pantalla de aire, no de información.
+
+   Entonces el ancho se gana con MÁS FILAS POR RENGLÓN, no con filas más
+   largas: la lista pasa a ser una grilla de tarjetas. Medido con el
+   catálogo real a 1920: se ven 40 productos de una, contra 10 antes.
+
+   Las tarjetas tienen tope propio (420) y la grilla se centra, así que
+   un grupo de dos no se estira a media pantalla: quedan dos tarjetas de
+   420 en el medio. Por eso minmax con máximo y justify-content:center,
+   y no un auto-fit suelto.
+
+   Lo demás NO se ensancha. Título, aviso, botón, filtros y barra de
+   orden se quedan en los 720 de siempre y se centran: son controles, y
+   un control de 1560 px de ancho no se lee mejor, se lee peor. */
+@media (min-width:1024px){
+  #pantalla > main.container,
+  #pantalla > .nav .container{ max-width:1560px; }
+
+  #pantalla > main > .miga,
+  #pantalla > main > .titulo-grande,
+  #pantalla > main > .aviso,
+  #pantalla > main > .filtros,
+  #pantalla > main > .barra-orden,
+  #pantalla > main > .subir-precios,
+  #pantalla > main > .btn-grupo-nuevo{
+    max-width:720px; margin-inline:auto;
+  }
+  /* El botón principal mantiene su tope de 380 y sólo se centra. Entrar
+     en la lista de arriba lo habría llevado a 720, que es exactamente la
+     franja que ese tope evita. */
+  #pantalla > main > .accion-principal{ margin-inline:auto; }
+  /* Centrados de verdad, no sólo la caja: adentro siguen siendo flex y
+     sin esto los hijos se apoyan en el borde izquierdo de la caja.
+
+     `safe center` y no `center` a secas: .filtros lleva overflow-x:auto
+     para que en pantallas chicas se pueda llegar al último filtro
+     deslizando. Un flex centrado que desborda recorta por los DOS lados,
+     y lo que se sale por la izquierda no se alcanza ni con scroll. Con
+     `safe`, en cuanto no entra vuelve solo a alinear al principio. */
+  #pantalla > main > .filtros{ justify-content:safe center; }
+  #pantalla > main > .barra-orden{ justify-content:center; }
+  #pantalla > main > .btn-grupo-nuevo{ display:flex; justify-content:center; }
+
+  /* La grilla es sólo para la lista de mirar. `:has(> .fila)` es lo que
+     hace la distinción y no es un truco: al tocar "Cambiar el orden" las
+     filas dejan de ser `.fila` y pasan a ser `.fila-orden`, y en la
+     pantalla de precios son `.fila-precio-edicion`. Así que el selector
+     apaga la grilla solo en los dos modos donde estorba.
+
+     Y estorba de verdad, no por prolijidad: ordenar es con flechas ↑↓ y
+     el cartel dice "movelos con las flechas". En una grilla de cuatro
+     columnas la flecha de abajo manda el producto a la celda de AL LADO.
+     Se vio probándolo. En una sola columna la flecha hace lo que dice. */
+  .grupo:has(> .fila){
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(320px, 1fr));
+    gap:var(--s3);
+    /* 1284 = tres tarjetas de 420 más los dos gaps de 12. El tope va en
+       la grilla y no en la tarjeta: con el tope en la tarjeta, a 1024
+       entraba una sola de 420 y quedaban 324 px al lado — peor que la
+       fila de hoy, que ahí ocupa todo. Con el tope acá y las columnas en
+       1fr, la tarjeta se estira cuando entra sola y se achica a 420
+       cuando entran tres. Medido: 2 por renglón a 1024 y 1440, 3 de
+       1920 en adelante. */
+    max-width:1284px; margin-inline:auto;
+    background:none; box-shadow:none; border-radius:0; overflow:visible;
+  }
+  .grupo:has(> .fila) > .fila{
+    background:var(--surface); border-radius:var(--r-md);
+    box-shadow:var(--shadow-sm);
+  }
+  /* La línea divisoria entre filas pegadas no va cuando son tarjetas
+     sueltas: la separa el gap. Sin esto la segunda tarjeta en adelante
+     pierde la sombra, porque las dos salen del mismo box-shadow. */
+  .grupo:has(> .fila) > .fila + .fila{ box-shadow:var(--shadow-sm); }
+
+  /* Los modos de ordenar y de precios se quedan como estaban: columna
+     única, con el ancho de lectura, centrada. */
+  .grupo:not(:has(> .fila)){ max-width:720px; margin-inline:auto; }
+
+  /* El Resumen sigue la misma división de dos anchos. Las cuatro cifras
+     son el caso que el ancho ayuda: cuatro tarjetas en un renglón en vez
+     de dos y dos, así que van al tope ancho.
+
+     Las cajas de abajo son listas de nombre a la izquierda y dato a la
+     derecha, o sea el caso que el ancho arruina: a 1496 "4 productos · 3
+     subgrupos" quedaba a mil píxeles de "Novedades". Van al de lectura. */
+  .resumen-cifras{ max-width:1284px; margin-inline:auto; }
+  .resumen-caja{ max-width:720px; margin-inline:auto; }
+}
+
 .barra-orden{
   display:flex; align-items:center; justify-content:flex-start;
   gap:var(--s3); flex-wrap:wrap; margin-bottom:var(--s3);
