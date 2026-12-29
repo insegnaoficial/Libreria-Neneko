@@ -1,6 +1,6 @@
 # Librería Neneko
 
-Sitio web para **Librería Neneko** — fotocopias, anillados y útiles escolares y de oficina
+Sitio web para **Librería Neneko** — fotocopias, impresiones y útiles escolares y de oficina
 en Peña 3102, CABA.
 
 El objetivo del proyecto es simple: que un vecino que busca "librería cerca de mí" llegue a

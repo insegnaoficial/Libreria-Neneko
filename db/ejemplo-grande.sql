@@ -20,10 +20,9 @@
 delete from productos;
 
 insert into productos (id, seccion, categoria, subcategoria, nombre, precio, detalle, orden, activo) values
-  ('ej-001', 'novedades', 'Novedades', 'Impresiones', 'Fotocopia B/N', '$ 100 c/u', null, 0, 1),
-  ('ej-002', 'novedades', 'Novedades', 'Impresiones', 'Impresión color A4', '$ 300 c/u', null, 1, 1),
-  ('ej-003', 'novedades', 'Novedades', 'Plastificados', 'Plastificado A4', '$ 600 c/u', null, 2, 1),
-  ('ej-004', 'novedades', 'Novedades', 'Anillados', 'Anillado', '$ 1.200', null, 3, 1),
+  ('ej-001', 'novedades', 'Servicios', null, 'Fotocopia B/N', '$ 100 c/u', null, 0, 1),
+  ('ej-002', 'novedades', 'Servicios', null, 'Impresión color A4', '$ 300 c/u', null, 1, 1),
+  ('ej-003', 'novedades', 'Servicios', null, 'Plastificado A4', '$ 600 c/u', null, 2, 1),
   ('ej-005', 'novedades', 'Ofertas', 'Escritura', '2x1 Cuaderno A4 Rayado', '$ 2.000', null, 0, 1),
   ('ej-006', 'novedades', 'Ofertas', 'Carpetas', '25% off Carpeta N°3', '$ 2.500', null, 1, 1),
   ('ej-007', 'novedades', 'Ofertas', 'Pinturas', '3x2 Block de Notas', '$ 4.300', null, 2, 1),

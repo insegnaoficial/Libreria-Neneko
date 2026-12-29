@@ -56,9 +56,11 @@ const { buildMercaditoHTML } = ctx;
 function correrConApi(respuesta) {
   const pedidos = [];
   const wrap = { innerHTML: '', querySelectorAll: () => [] };
+  const cajaServicios = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null };
   const c = {
     ...ctx,
-    document: { ...ctx.document, getElementById: (id) => (id === 'mercaditoDynamic' ? wrap : null) },
+    document: { ...ctx.document, getElementById: (id) =>
+      id === 'mercaditoDynamic' ? wrap : id === 'serviciosDynamic' ? cajaServicios : null },
     fetch: async (url) => {
       pedidos.push(url);
       if (typeof respuesta === 'function') return respuesta(url);
@@ -75,7 +77,8 @@ function correrConApi(respuesta) {
   vm.createContext(c);
   vm.runInContext(js, c);
   // loadProductsFromAPI() se llama al final del script y es async
-  return new Promise((r) => setImmediate(() => r({ pedidos, html: wrap.innerHTML })));
+  return new Promise((r) => setImmediate(() =>
+    r({ pedidos, html: wrap.innerHTML, servicios: cajaServicios.innerHTML })));
 }
 
 /** Atajo: un producto del mercadito con lo mínimo. */
@@ -97,15 +100,15 @@ test('buildMercaditoHTML: la tarjeta lleva el producto a la lista de pedido', ()
   // veía que se pudieran pedir varias cosas juntas. Ahora la tarjeta
   // suma a la lista y el chat sale del botón flotante, que manda el
   // pedido entero.
-  const out = buildMercaditoHTML([['Utiles', 'Anillado 100 hj.', '$ 1.800']]);
+  const out = buildMercaditoHTML([['Utiles', 'Plastificado A4', '$ 600 c/u']]);
   assert.ok(!/href="[^"]*wa\.me/.test(out),
     'volvió el link de WhatsApp por producto: son dos acciones compitiendo');
   const sumar = out.match(/data-sumar="([^"]*)"/);
   assert.ok(sumar, 'la tarjeta no puede sumar el producto a la lista');
-  assert.equal(sumar[1], 'Anillado 100 hj.');
+  assert.equal(sumar[1], 'Plastificado A4');
   assert.ok(!out.includes('%24%7B') && !out.includes('${'),
     'no debe filtrarse un ${} sin interpolar');
-  assert.match(out, /data-precio="\$ 1\.800"/,
+  assert.match(out, /data-precio="\$ 600 c\/u"/,
     'el precio no viaja a la lista: el pedido saldría sin él');
 });
 
@@ -215,7 +218,6 @@ test('el icono sale del nombre del producto, no de la posición', () => {
     'Fotocopiado B/N': 'impresion',
     'Impresión color A4': 'impresion',
     'Plastificado A4': 'impresion',
-    'Anillado hasta 100 hj.': 'anillado',
     'Cuaderno A4 rayado': 'cuaderno',
     'Repuesto x100 hojas': 'hojas',
     'Cartulina color': 'hojas',
@@ -971,4 +973,36 @@ test('el contador de clics está delegado, no enganchado link por link', () => {
   // mutante sobrevivió y se vio recién al probarlo.
   assert.match(bloque, /sendBeacon\(\s*['"]\/api\/clic/,
     'tiene que LLAMAR a sendBeacon: un fetch se cancela cuando el navegador se va a WhatsApp');
+});
+
+
+test('los servicios se dibujan en su sección, no entre los productos', async () => {
+  // El pedido de la dueña fue que "todo lo que tenga que ver con
+  // impresiones" dejara de ser un producto más. Si alguna vez se saca el
+  // filtro, la fotocopia vuelve a aparecer en la grilla Y en la sección
+  // de servicios: la misma cosa dos veces, con el agravante de que la
+  // barra de arriba promete llevarte a "la" lista de precios.
+  const { html, servicios } = await correrConApi([
+    prod('Servicios', 'Fotocopia B/N', '$ 100 c/u'),
+    prod('Ofertas', 'Cuaderno A4 Rayado', '$ 2.000', { oferta: '2x1' }),
+  ]);
+  assert.match(servicios, /Fotocopia B\/N/, 'el servicio no llegó a su sección');
+  assert.doesNotMatch(html, /Fotocopia B\/N/,
+    'el servicio volvió a la grilla de productos: se ve dos veces');
+  assert.match(html, /Cuaderno A4 Rayado/,
+    'el filtro se llevó puesto un producto que no es servicio');
+});
+
+test('la barra de servicios lleva a los precios y no promete lo que no hay', () => {
+  // Cada tarjeta es un <a> con href. Escritas como <div> con onclick
+  // seguirían viéndose igual y no andarían sin JavaScript, que es
+  // justamente cuando la página cae al HTML de respaldo.
+  const banda = html.match(/<section class="services"[\s\S]*?<\/section>/)[0];
+  const links = [...banda.matchAll(/<a class="service"[^>]*href="([^"]+)"/g)].map(m => m[1]);
+  assert.equal(links.length, 3, 'la barra tiene que tener los tres servicios como links');
+  for (const h of links) assert.equal(h, '#servicios', 'un servicio no lleva a los precios');
+  assert.match(html, /id="servicios"/, 'el destino de la barra no existe');
+  // Los anillados no existen en el local. Estuvieron escritos en la
+  // barra, en una tarjeta de producto con precio y en la prosa.
+  assert.doesNotMatch(html, /anillad/i, 'volvió a aparecer un anillado');
 });

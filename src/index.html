@@ -6,7 +6,7 @@
      de abajo se mete debajo del indicador de inicio del iPhone. -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Librería Neneko</title>
-<meta name="description" content="Librería Neneko: fotocopias, anillados, impresiones y útiles escolares y de oficina en Peña 3102, CABA. Pedís por WhatsApp y retirás en el local.">
+<meta name="description" content="Librería Neneko: fotocopias, impresiones color y blanco y negro, plastificado y útiles escolares y de oficina en Peña 3102, CABA. Pedís por WhatsApp y retirás en el local.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <!-- Dos metas y no una línea de JS: desde que el tema lo decide sólo el
      teléfono, el navegador puede elegir la que corresponde por su cuenta.
@@ -22,14 +22,14 @@
 <meta property="og:locale" content="es_AR">
 <meta property="og:site_name" content="Librería Neneko">
 <meta property="og:title" content="Librería Neneko">
-<meta property="og:description" content="Desde 1991 sirviendo a Recoleta. Tus apuntes impresos, tus trabajos anillados, tus útiles de siempre. Escribinos por WhatsApp.">
+<meta property="og:description" content="Desde 1991 sirviendo a Recoleta. Tus apuntes impresos, tus documentos plastificados, tus útiles de siempre. Escribinos por WhatsApp.">
 <meta property="og:url" content="https://neneko-2qu.pages.dev/">
 <meta property="og:image" content="https://neneko-2qu.pages.dev/og-preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Logo de Librería Neneko">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Librería Neneko — Fotocopias, anillados y útiles en CABA">
+<meta name="twitter:title" content="Librería Neneko — Fotocopias, impresiones y útiles en CABA">
 <meta name="twitter:description" content="Imprimimos tus apuntes, anillamos trabajos y tenemos los útiles de siempre. Pedí por WhatsApp y retirá en Peña 3102, CABA.">
 <meta name="twitter:image" content="https://neneko-2qu.pages.dev/og-preview.png">
 
@@ -106,8 +106,8 @@
     },
     {
       "@type": "Service",
-      "name": "Encuadernación y anillados",
-      "description": "Anillado, grapado, plegado y encuadernación"
+      "name": "Plastificado",
+      "description": "Plastificado de documentos, credenciales y carnets"
     }
   ],
   "sameAs": ["https://www.google.com/maps/place/Neneko"],
@@ -153,7 +153,7 @@
       "name": "¿Hacen fotocopias y impresiones?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Sí, hacemos fotocopias, impresiones digitales a color y blanco/negro, encuadernación, anillados y plegados. Consultá en WhatsApp por presupuesto según tu trabajo."
+        "text": "Sí, hacemos fotocopias en blanco y negro, impresiones digitales a color y plastificado. Mandá el archivo por WhatsApp y te pasamos el presupuesto."
       }
     },
     {
@@ -1538,19 +1538,106 @@ section{ padding-block:var(--s8); }
    FRANJA DE SERVICIOS
    ========================================================================== */
 .services{ border-block:1px solid var(--border); background:var(--surface); }
+/* Cada servicio es un botón de verdad, no un cartel: lleva a sus precios.
+   Antes eran celdas planas separadas por una línea de 1px, sin fondo propio
+   ni estado de hover, o sea indistinguibles de texto decorativo. Nadie toca
+   lo que no parece tocable.
+
+   El fondo sale de --surface-inv-3, que ya existía descrito como "tarjetas
+   apoyadas sobre --surface-inv-2", que es justo la banda donde viven. No hizo
+   falta inventar ningún color: el borde es --border-inv-strong (3,1:1 sobre
+   esa superficie, que es lo que pide un elemento de interfaz) y el subtítulo
+   --text-inv-2 (4,6:1, AA). El test de bandas oscuras ya los cubre.
+
+   auto-fit y no un número fijo de columnas: los servicios son tres hoy y
+   pueden ser cinco mañana. Con repeat(4,1fr) escrito a mano, el día que se
+   agregue uno queda una fila de cuatro y otra de uno. */
 .services-grid{
-  display:grid; grid-template-columns:repeat(4,1fr);
-  gap:0;
+  display:grid; gap:var(--s3);
+  grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));
 }
 .service{
-  padding:var(--s6) var(--s5);
-  border-right:1px solid var(--border);
   display:flex; flex-direction:column; gap:var(--s2);
+  padding:var(--s5);
+  background:var(--surface-inv-3);
+  border:1px solid var(--border-inv-strong);
+  border-radius:var(--r-md);
+  text-decoration:none; color:inherit;
+  transition:transform .18s cubic-bezier(.4,0,.2,1),
+             border-color .18s cubic-bezier(.4,0,.2,1);
 }
-.service:last-child{ border-right:none; }
+.service:hover{ transform:translateY(-2px); border-color:var(--brand-bright); }
+.service:active{ transform:translateY(0); }
+.service:focus-visible{ outline:2.5px solid var(--brand-bright); outline-offset:3px; }
 .service svg{ width:24px; height:24px; color:var(--brand); margin-bottom:var(--s1); }
 .service h3{ font-size:1rem; font-weight:600; }
 .service p{ font-size:.875rem; color:var(--text-2); text-wrap:pretty; }
+/* El renglón que dice qué pasa si lo tocás. Sin esto la tarjeta se ve
+   tocable pero no promete nada, y "Ver precios" es la razón concreta por
+   la que alguien la toca: el precio es lo que vino a buscar. */
+.service-accion{
+  margin-top:auto; padding-top:var(--s2);
+  display:inline-flex; align-items:center; gap:var(--s1);
+  /* --brand-inv, que es el turquesa hecho para TEXTO sobre bandas
+     oscuras (4,63:1 sobre --surface-inv-3). Lo primero que puse fue
+     --brand-bright, el de los botones, y da 3,07:1: el propio token lo
+     avisa en su comentario de :root, lo leí sin registrarlo, y lo
+     encontró el barrido de contraste.
+     El icono de arriba sí se queda en --brand-bright: es un gráfico,
+     no texto, y ahí 3:1 alcanza. */
+  font-size:.875rem; font-weight:600; color:var(--brand-inv);
+}
+.service-accion svg{
+  width:16px; height:16px; margin:0; color:currentColor;
+  transition:transform .18s cubic-bezier(.4,0,.2,1);
+}
+.service:hover .service-accion svg{ transform:translateX(3px); }
+
+/* ---- La sección de precios de los servicios ----
+   Reusa .product-card para heredar la grilla, la chapa de oferta y el
+   botón de sumar, pero un servicio NO es un producto en una cosa: no
+   tiene foto. Dejar el cuadrado 1:1 de la miniatura daba una tarjeta
+   de 400px de alto con un iconito en el medio y el precio al fondo;
+   tres servicios ocupaban la pantalla entera para decir tres números.
+
+   Acá la tarjeta se da vuelta: una fila por servicio, nombre a la
+   izquierda y precio a la derecha, que es como se lee una lista de
+   precios en cualquier mostrador. */
+#servicios .product-thumb{ display:none; }
+/* !important porque la regla de celular de .product-grid fuerza dos
+   columnas con !important, y una lista de precios en dos columnas de
+   160px parte los nombres en tres renglones. Entre dos !important gana
+   la especificidad, y ésta lleva id. */
+#servicios .product-grid{ grid-template-columns:1fr !important; gap:var(--s2); }
+/* Las tarjetas del catálogo se centran en celular porque son foto y
+   nombre. Una lista de precios se lee alineada a la izquierda. */
+#servicios .product-content{ text-align:left; align-items:flex-start; }
+/* En la grilla el botón ocupa el renglón entero porque la tarjeta mide
+   165px. Acá la fila es ancha y no hace falta: un "Sumar" de borde a
+   borde pesa más que el precio que está arriba. */
+#servicios .product-footer .sumar-pedido{ flex:none; }
+#servicios .product-card{ display:block; }
+/* Nombre a la izquierda, precio y botón a la derecha, en el mismo
+   renglón. Sin esto el nombre y el precio caen uno debajo del otro y
+   cada fila mide 200px de alto para decir "Fotocopia B/N — $100". */
+#servicios .product-info{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:var(--s4); padding:var(--s3) var(--s5);
+}
+#servicios .product-content{ display:flex; flex-direction:column; gap:var(--s1); }
+#servicios .product-content h4{ font-size:1.0625rem; }
+#servicios .product-footer{
+  border-top:none; padding:0; margin:0;
+  display:flex; align-items:center; gap:var(--s4); flex:none;
+}
+/* En celular el renglón no entra: nombre arriba, precio y botón abajo. */
+@media (max-width:560px){
+  #servicios .product-info{ flex-direction:column; align-items:stretch; gap:var(--s3); }
+  #servicios .product-footer{ justify-content:space-between; }
+}
+/* El "Ver todo" abre la lista completa de un grupo del catálogo. Acá la
+   lista completa es lo que ya se está viendo. */
+#servicios .shop-group-footer{ display:none; }
 
 /* Servicios en fondo oscuro: texto claro */
 .services .service h3{ color:var(--text-inv); }
@@ -1558,9 +1645,8 @@ section{ padding-block:var(--s8); }
 .services .service svg{ color:var(--brand-bright); }
 
 @media (max-width:860px){
-  .services-grid{ grid-template-columns:repeat(2,1fr); }
-  .service:nth-child(2n){ border-right:none; }
-  .service:nth-child(-n+2){ border-bottom:1px solid var(--border); }
+  /* Una por renglón: con tres servicios, dos columnas dejan uno solo abajo. */
+  .services-grid{ grid-template-columns:1fr; }
 }
 @media (max-width:480px){
   .services-grid{ grid-template-columns:1fr; }
@@ -2854,11 +2940,11 @@ body[data-category-view="true"] section{
         <span class="eyebrow">Peña 3102 · Recoleta, CABA</span>
         <div class="hero-text-container">
           <h1 class="hero-title">Los esperamos en<br>nuestro local</h1>
-          <p class="hero-subtitle">Fotocopias, anillados y los útiles de siempre: <strong>pedís por WhatsApp</strong> y retirás en el momento.</p>
+          <p class="hero-subtitle">Fotocopias, impresiones y los útiles de siempre: <strong>pedís por WhatsApp</strong> y retirás en el momento.</p>
           <!-- Los espacios duros atan cada "·" a la palabra de antes, así el
                corte de línea cae siempre después del separador y nunca deja
                un renglón que empieza con un punto suelto. -->
-          <p class="hero-servicios">Fotocopias&nbsp;· Anillados&nbsp;· Útiles&nbsp;· Plastificado</p>
+          <p class="hero-servicios">Fotocopias&nbsp;· Impresión color&nbsp;· Plastificado&nbsp;· Útiles</p>
         </div>
 
         <div class="hero-ctas">
@@ -2905,31 +2991,96 @@ body[data-category-view="true"] section{
     </div>
   </section>
 
-  <!-- ===================== SERVICIOS ===================== -->
-  <section class="services" style="padding-block:0; background:var(--surface-inv-2); color:var(--text-inv);">
+  <!-- ===================== SERVICIOS =====================
+       Sólo servicios: lo que la librería HACE, no lo que vende. Los útiles
+       y la papelería salieron de acá porque son catálogo y ya tienen su
+       sección; mezclarlos obligaba a que la barra significara dos cosas.
+
+       Cada tarjeta es un <a> y no un <div> con onclick: sin JavaScript
+       sigue llevando a los precios, que es exactamente lo que promete.
+  ====================================================== -->
+  <section class="services" style="padding-block:var(--s5); background:var(--surface-inv-2); color:var(--text-inv);">
     <div class="container">
       <h2 class="sr-only">Nuestros servicios</h2>
       <div class="services-grid">
-        <div class="service">
+        <a class="service" href="#servicios" data-servicio="fotocopia">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="8" rx="1.5"/><path d="M7 9V4h10v5M7 17v3h10v-3M17 12h.01"/></svg>
-          <h3>Fotocopias e impresiones</h3>
-          <p>Blanco y negro o color, desde el celular o un pendrive.</p>
-        </div>
-        <div class="service">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="12" height="18" rx="1.5"/><path d="M12 8h5M12 12h5M12 16h3M4 6h4M4 12h4M4 18h4M6 4.5v3M6 10.5v3M6 16.5v3"/></svg>
-          <h3>Anillados en el momento</h3>
-          <p>Apuntes y trabajos prácticos, listos mientras esperás.</p>
-        </div>
-        <div class="service">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 3v18M12 8h4M12 12h4"/></svg>
-          <h3>Útiles escolares</h3>
-          <p>La lista del cole completa, sin recorrer cinco lugares.</p>
-        </div>
-        <div class="service">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 012-2h4l2 2.5h8a2 2 0 012 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
-          <h3>Oficina y papelería</h3>
-          <p>Biblioratos, folios, resmas y todo lo del día a día.</p>
-        </div>
+          <h3>Fotocopias</h3>
+          <p>Blanco y negro, desde el celular, el mail o un pendrive.</p>
+          <span class="service-accion">Ver precios <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a>
+        <a class="service" href="#servicios" data-servicio="color">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="8.5" r="4"/><circle cx="14.5" cy="8.5" r="4"/><circle cx="12" cy="14.5" r="4"/></svg>
+          <h3>Impresiones a color</h3>
+          <p>Apuntes, láminas y fotos. Mandá el archivo y lo retirás listo.</p>
+          <span class="service-accion">Ver precios <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a>
+        <a class="service" href="#servicios" data-servicio="plastificado">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="1.5"/><rect x="7.5" y="6.5" width="9" height="11" rx="1"/><path d="M9.5 21v-3"/></svg>
+          <h3>Plastificado</h3>
+          <p>Documentos, credenciales y carnets.</p>
+          <span class="service-accion">Ver precios <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SERVICIOS: PRECIOS =====================
+       Los servicios viven acá y no entre los productos del catálogo. No es
+       una preferencia de orden: un servicio no se compra como un cuaderno.
+       No tiene foto, el precio es por unidad y lo que la persona necesita
+       saber es cuánto sale la copia, no si está en stock.
+
+       Reusa .shop-group y .product-card a propósito: así hereda la grilla,
+       la chapa de oferta y el botón de sumar al pedido que ya existen, y
+       no hay un segundo sistema de tarjetas que mantener.
+  ============================================================== -->
+  <section id="servicios" style="background:var(--surface);">
+    <div class="container">
+      <div class="section-head">
+        <h2>Nuestros servicios</h2>
+        <p>Traé el archivo por WhatsApp, mail o pendrive. Si necesitás mucha cantidad, escribinos y te pasamos el precio.</p>
+      </div>
+      <div id="serviciosDynamic">
+          <div class="shop-group">
+            <div class="shop-group-head"><h3>Fotocopias, impresiones y plastificado</h3><span>Precio por unidad</span></div>
+            <div class="product-grid">
+              <div class="product-card">
+                <div class="product-thumb tone-navy"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="8" rx="1.5"/><path d="M7 9V4h10v5M7 17v3h10v-3M17 12h.01"/></svg></div>
+                <div class="product-info">
+                  <h4>Fotocopia blanco y negro</h4>
+                  <p class="product-detalle">Formato A4 en papel 80gsm. Precio por unidad desde 10 copias. Descuento por cantidad a partir de 50. Ideal para apuntes y materiales de estudio.</p>
+                  <div class="product-footer">
+                    <div class="price">Consultar</div>
+                    <button type="button" class="sumar-pedido" data-sumar="Fotocopia blanco y negro" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg class="icono-mas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg class="icono-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span class="sumar-txt">Sumar</span></button>
+                  </div>
+                </div>
+              </div>
+              <div class="product-card">
+                <div class="product-thumb tone-mustard"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="8" rx="1.5"/><path d="M7 9V4h10v5M7 17v3h10v-3M17 12h.01"/></svg></div>
+                <div class="product-info">
+                  <h4>Impresión color</h4>
+                  <p class="product-detalle">Calidad fotográfica A4 y A3. Enviá por mail, WhatsApp, celular o pendrive. Presupuesto inmediato según cantidad. Recomendado para pósters, trabajos visuales y presentaciones.</p>
+                  <div class="product-footer">
+                    <div class="price">Consultar</div>
+                    <button type="button" class="sumar-pedido" data-sumar="Impresión color" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg class="icono-mas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg class="icono-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span class="sumar-txt">Sumar</span></button>
+                  </div>
+                </div>
+              </div>
+              <div class="product-card">
+                <div class="product-thumb tone-sage"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="13" height="14" rx="1.5"/><path d="M7 4h12a1 1 0 011 1v13M6 12h7M6 16h5"/></svg></div>
+                <div class="product-info">
+                  <h4>Plastificado</h4>
+                  <p class="product-detalle">Documentos y credenciales.</p>
+                  <div class="product-footer">
+                    <div class="price">Consultar</div>
+                    <button type="button" class="sumar-pedido" data-sumar="Plastificado" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg class="icono-mas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg class="icono-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span class="sumar-txt">Sumar</span></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
       </div>
     </div>
   </section>
@@ -2944,7 +3095,7 @@ body[data-category-view="true"] section{
 
       <div class="about-history">
         <p>Librería Neneko abrió en 1991 en la esquina de Peña y Billinghurst, y sigue en el mismo local. Cambió el barrio, cambiaron las máquinas y cambió la forma de pedir; el mostrador es el mismo.</p>
-        <p>El negocio se fue acomodando a lo que el barrio necesitaba. Primero fueron los cuadernos y los útiles, después las fotocopias, más tarde las impresiones a color, el anillado y el plastificado. Hoy conviven las dos cosas: la librería de siempre y el lugar donde se resuelve un trabajo práctico a las siete de la tarde.</p>
+        <p>El negocio se fue acomodando a lo que el barrio necesitaba. Primero fueron los cuadernos y los útiles, después las fotocopias, más tarde las impresiones a color y el plastificado. Hoy conviven las dos cosas: la librería de siempre y el lugar donde se resuelve un trabajo práctico a las siete de la tarde.</p>
         <p>Por el mostrador pasan las listas del colegio en marzo, los apuntes de la facultad en época de finales, los trabajos que hay que anillar para entregar al día siguiente y los papeles de la oficina de la vuelta. Vimos crecer a chicos que venían a comprar una goma y hoy traen a los suyos.</p>
         <p>No tenemos catálogo infinito ni depósito: tenemos lo que se usa todos los días, y lo que no está lo conseguimos. Preferimos decir “eso no lo tengo, pero te lo traigo para el martes” antes que venderte cualquier cosa.</p>
         <p>Abrimos de lunes a viernes de 11:30 a 20:30 y los sábados de 11:30 a 15:30. Si querés adelantar el pedido, escribinos por WhatsApp: mandás el archivo o la lista, confirmamos precio y disponibilidad, y lo retirás listo.</p>
@@ -3009,56 +3160,6 @@ body[data-category-view="true"] section{
       <!-- El script reemplaza este bloque con los productos de la base.
            Si la base no responde, quedan estas tarjetas como respaldo. -->
       <div id="mercaditoDynamic">
-        <div class="shop-group">
-          <div class="shop-group-head"><h3>Impresiones y copias</h3><span>4 productos</span></div>
-          <div class="product-grid">
-            <div class="product-card">
-              <div class="product-thumb tone-navy"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="8" rx="1.5"/><path d="M7 9V4h10v5M7 17v3h10v-3M17 12h.01"/></svg></div>
-              <div class="product-info">
-                <h4>Fotocopia blanco y negro</h4>
-                <p class="product-detalle">Formato A4 en papel 80gsm. Precio por unidad desde 10 copias. Descuento por cantidad a partir de 50. Ideal para apuntes y materiales de estudio.</p>
-                <div class="product-footer">
-                  <div class="price">Consultar</div>
-                  <button type="button" class="sumar-pedido" data-sumar="Fotocopia blanco y negro" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg class="icono-mas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg class="icono-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span class="sumar-txt">Sumar</span></button>
-                </div>
-              </div>
-            </div>
-            <div class="product-card">
-              <div class="product-thumb tone-mustard"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="8" rx="1.5"/><path d="M7 9V4h10v5M7 17v3h10v-3M17 12h.01"/></svg></div>
-              <div class="product-info">
-                <h4>Impresión color</h4>
-                <p class="product-detalle">Calidad fotográfica A4 y A3. Enviá por mail, WhatsApp, celular o pendrive. Presupuesto inmediato según cantidad. Recomendado para pósters, trabajos visuales y presentaciones.</p>
-                <div class="product-footer">
-                  <div class="price">Consultar</div>
-                  <button type="button" class="sumar-pedido" data-sumar="Impresión color" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg class="icono-mas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg class="icono-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span class="sumar-txt">Sumar</span></button>
-                </div>
-              </div>
-            </div>
-            <div class="product-card">
-              <div class="product-thumb tone-terra"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="12" height="18" rx="1.5"/><path d="M12 8h5M12 12h5M12 16h3M4 6h4M4 12h4M4 18h4M6 4.5v3M6 10.5v3M6 16.5v3"/></svg></div>
-              <div class="product-info">
-                <h4>Anillado con espiral</h4>
-                <p class="product-detalle">Hasta 100 hojas en 15-20 minutos. Espiral de plástico o metal. Ideal para trabajos finales, tesis y apuntes de todo el año escolar.</p>
-                <div class="product-footer">
-                  <div class="price">Consultar</div>
-                  <button type="button" class="sumar-pedido" data-sumar="Anillado" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg class="icono-mas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg class="icono-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span class="sumar-txt">Sumar</span></button>
-                </div>
-              </div>
-            </div>
-            <div class="product-card">
-              <div class="product-thumb tone-sage"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="13" height="14" rx="1.5"/><path d="M7 4h12a1 1 0 011 1v13M6 12h7M6 16h5"/></svg></div>
-              <div class="product-info">
-                <h4>Plastificado</h4>
-                <p class="product-detalle">Documentos y credenciales.</p>
-                <div class="product-footer">
-                  <div class="price">Consultar</div>
-                  <button type="button" class="sumar-pedido" data-sumar="Plastificado" data-precio="" aria-pressed="false" title="Sumar a mi pedido"><svg class="icono-mas" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg class="icono-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg><span class="sumar-txt">Sumar</span></button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
         <div class="shop-group">
           <div class="shop-group-head"><h3>Útiles escolares</h3><span>4 productos</span></div>
           <div class="product-grid">
@@ -3278,8 +3379,8 @@ body[data-category-view="true"] section{
             <span class="faq-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg></span>
           </summary>
           <p class="faq-content">
-            Sí, hacemos fotocopias en blanco y negro, impresiones digitales a color, encuadernación con espiral,
-            anillados, grapado y plegados. Consultá en WhatsApp por el presupuesto según el tamaño y cantidad de hojas.
+            Sí: fotocopias en blanco y negro, impresiones digitales a color y plastificado. Mandá el archivo por
+            WhatsApp —o traelo en un pendrive— y te pasamos el presupuesto según el tamaño y la cantidad de hojas.
           </p>
         </details>
 
@@ -3423,7 +3524,7 @@ body[data-category-view="true"] section{
         <div class="brand">
           <span>Librería Neneko</span>
         </div>
-        <p>Fotocopias, anillados y útiles escolares y de oficina. En el barrio desde hace años.</p>
+        <p>Fotocopias, impresiones y útiles escolares y de oficina. En el barrio desde hace años.</p>
       </div>
       <div class="footer-col">
         <h4>Navegación</h4>
@@ -3675,7 +3776,6 @@ body[data-category-view="true"] section{
 
   const TRAZOS = {
     impresion: '<rect x="4" y="9" width="16" height="8" rx="1.5"/><path d="M7 9V4h10v5"/><path d="M7 17v3h10v-3"/><path d="M17 12h.01"/>',
-    anillado:  '<rect x="8" y="3" width="12" height="18" rx="1.5"/><path d="M12 8h5M12 12h5M12 16h3"/><path d="M4 6h4M4 12h4M4 18h4"/><path d="M6 4.5v3M6 10.5v3M6 16.5v3"/>',
     cuaderno:  '<rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 3v18"/><path d="M12 8h4M12 12h4"/>',
     hojas:     '<rect x="3" y="7" width="13" height="14" rx="1.5"/><path d="M7 4h12a1 1 0 011 1v13"/><path d="M6 12h7M6 16h5"/>',
     escritura: '<path d="M15.5 3.5l5 5L9 20H4v-5z"/><path d="M13.5 5.5l5 5"/>',
@@ -3697,7 +3797,6 @@ body[data-category-view="true"] section{
   // caer en arte, no en cuaderno, por eso arte va antes.
   const REGLAS_ICONO = [
     [/fotocop|impres|copia|plastific|escane/, 'impresion'],
-    [/anillad|espiral|encuaderna/,            'anillado'],
     [/pincel|brocha/,                         'pincel'],
     [/tempera|pintura|acuarela|acrilic|oleo/, 'pintura'],
     [/dibujo|block|crayon|plastilina|masa|glitter/, 'dibujo'],
@@ -4040,6 +4139,14 @@ body[data-category-view="true"] section{
   // Las filas son posicionales, herencia de cuando el catálogo salía de
   // una planilla. Agregar un dato es agregar dos posiciones al final y
   // enseñárselas al lector de abajo: no alcanza con tocar un lugar.
+  // Un servicio es un producto cuyo grupo se llama "Servicios". No hay
+  // columna nueva en la base ni seccion nueva: el grupo ya existe, la
+  // dueña lo elige del mismo desplegable que cualquier otro, y el dia que
+  // quiera sumar uno no hace falta tocar nada acá. Si alguna vez conviene
+  // una marca de verdad en la base, este es el unico lugar que cambia.
+  const GRUPO_SERVICIOS = 'Servicios';
+  const esServicio = p => (p.categoria || '').trim() === GRUPO_SERVICIOS;
+
   function filasDesdeProductos(productos){
     return productos.map(p => [
       p.categoria, p.subcategoria, p.nombre,
@@ -4089,10 +4196,31 @@ body[data-category-view="true"] section{
 
       if(!productos.length) throw new Error('la base no devolvio productos');
 
-      // Para los botones "Ver todo" de cada categoria.
-      window._neneko_home_products = Object.fromEntries(agruparProductos(productos));
+      // Los servicios salen de la misma base que los productos —asi la
+      // dueña les cambia el precio desde el panel, como a todo lo demas—
+      // pero NO se dibujan entre los productos: tienen su propia seccion,
+      // a la que llevan los botones de la barra de arriba. Si aparecieran
+      // en los dos lados, el que toca "Ver precios" ve la fotocopia dos
+      // veces y no entiende cual es cual.
+      const servicios = productos.filter(esServicio);
+      const resto     = productos.filter(p => !esServicio(p));
 
-      wrap.innerHTML = buildMercaditoHTML(filasDesdeProductos(productos));
+      const cajaServicios = document.getElementById('serviciosDynamic');
+      if(cajaServicios && servicios.length){
+        cajaServicios.innerHTML = buildMercaditoHTML(filasDesdeProductos(servicios));
+        // buildMercaditoHTML cuenta "productos" porque es lo que dibuja en
+        // todos los demas lados. Acá son servicios, y decirle producto a
+        // una fotocopia es justo la confusion que esta seccion viene a sacar.
+        const rotulo = cajaServicios.querySelector('.shop-group-head span');
+        if(rotulo) rotulo.textContent =
+          servicios.length === 1 ? '1 servicio' : servicios.length + ' servicios';
+        revelarNuevasTarjetas(cajaServicios);
+      }
+
+      // Para los botones "Ver todo" de cada categoria.
+      window._neneko_home_products = Object.fromEntries(agruparProductos(resto));
+
+      wrap.innerHTML = buildMercaditoHTML(filasDesdeProductos(resto));
       revelarNuevasTarjetas(wrap);
     }catch(err){
       console.warn('No se pudo cargar el mercadito; se muestran los productos de ejemplo.', err);
@@ -4297,7 +4425,7 @@ body[data-category-view="true"] section{
   // ============================================================
   const SEQUENCE = [
     { user: "Hola! ¿qué horarios tienen hoy?", bot: "¡Hola! Hoy abrimos de 11:30 a 20:30 🕐" },
-    { user: "¿Tienen anillado?", bot: "Sí! Anillamos en el momento, hasta 100 hojas 📎" },
+    { user: "¿Me imprimís un PDF a color?", bot: "Sí! Mandámelo por acá y te lo dejo listo 🖨️" },
     { user: "¿Tienen témperas Alba?", bot: "Tenemos témperas Alba x12 colores. Te las separamos 🎨" }
   ];
   const chatBody = document.getElementById('chatBody');

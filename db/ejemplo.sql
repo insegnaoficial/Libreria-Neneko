@@ -12,9 +12,9 @@
 delete from productos;
 
 insert into productos (id, seccion, categoria, nombre, precio, detalle, orden, activo) values
-  ('ej-01','novedades','Impresiones y anillados','Fotocopiado B/N','$ 100 c/u','Desde una copia',0,1),
-  ('ej-02','novedades','Impresiones y anillados','Impresión color A4','$ 300 c/u','Apuntes, láminas y fotos',1,1),
-  ('ej-03','novedades','Impresiones y anillados','Anillado hasta 100 hj.','$ 1.000','Lo anillamos en el momento',2,1),
+  ('ej-01','novedades','Servicios','Fotocopiado B/N','$ 100 c/u','Desde una copia',0,1),
+  ('ej-02','novedades','Servicios','Impresión color A4','$ 300 c/u','Apuntes, láminas y fotos',1,1),
+  ('ej-03','novedades','Servicios','Plastificado A4','$ 600 c/u','Documentos y credenciales',2,1),
   ('ej-04','novedades','Útiles escolares y de oficina','Cuaderno A4 rayado','$ 3.000','Tapa dura',0,1),
   ('ej-05','novedades','Útiles escolares y de oficina','Lapicera Bic azul x3','$ 1.200',null,1,1),
   ('ej-06','novedades','Arte y manualidades','Témperas "Alba" x12',null,'Los colores de siempre',0,0),
