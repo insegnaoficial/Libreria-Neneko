@@ -6,62 +6,82 @@
   <title>Política de Privacidad — Librería Neneko</title>
   <meta name="description" content="Política de privacidad de Librería Neneko. No recopilamos datos personales.">
   <meta name="robots" content="index, follow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" media="print" onload="this.media='all'"
+        href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      line-height: 1.6;
-      color: #333;
-      background: #f8f9fa;
+    /* Los mismos tokens que index.html, con su par en modo oscuro.
+       Esta página estaba escrita entera con colores literales y sin modo
+       oscuro: de noche quedaba un rectángulo blanco, y el link de
+       WhatsApp (#0284c7 sobre #e0f2fe) no llegaba al mínimo de contraste
+       en ninguno de los dos modos. Lo marcaron axe y HTML_CodeSniffer. */
+    :root{
+      --bg:            #F8F9FA;
+      --surface:       #FFFFFF;
+      --surface-2:     #E9ECEF;
+      --border:        #CBD3DA;
+      --text:          #333333;
+      --text-2:        #5A6169;
+      --text-3:        #696F77;
+      --brand:         #3F7575;
+      --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+      --r-md:12px;
     }
-    .container {
-      max-width: 800px;
-      margin: 0 auto;
-      padding: 40px 20px;
+    @media (prefers-color-scheme: dark){
+      :root{
+        --bg:            #12161B;
+        --surface:       #1A1F26;
+        --surface-2:     #232932;
+        --border:        #39434F;
+        --text:          #E8ECEF;
+        --text-2:        #B0B7BE;
+        --text-3:        #8A9199;
+        --brand:         #6BC2C2;
+      }
     }
-    h1 {
-      color: #3f7575;
-      margin-bottom: 30px;
-      font-size: 2em;
+    *{ margin:0; padding:0; box-sizing:border-box; }
+    body{
+      font-family:'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height:1.6; color:var(--text); background:var(--bg);
     }
-    h2 {
-      color: #3f7575;
-      margin-top: 30px;
-      margin-bottom: 15px;
-      font-size: 1.3em;
+    .container{ max-width:800px; margin:0 auto; padding:var(--s7) var(--s5); }
+    h1, h2{
+      font-family:'Bricolage Grotesque','IBM Plex Sans',sans-serif;
+      font-weight:600; letter-spacing:-.02em; line-height:1.1; color:var(--text);
     }
-    p {
-      margin-bottom: 15px;
-      color: #555;
+    h1{ margin-bottom:var(--s6); font-size:2rem; }
+    h2{ margin:var(--s6) 0 var(--s4); font-size:1.3rem; }
+    p{ margin-bottom:var(--s4); color:var(--text-2); }
+    ul{ margin:0 0 var(--s4) var(--s5); color:var(--text-2); }
+    .back-link{
+      display:inline-flex; align-items:center; min-height:44px;
+      margin-bottom:var(--s4); color:var(--brand);
+      text-decoration:none; font-weight:500;
     }
-    .back-link {
-      display: inline-block;
-      margin-bottom: 20px;
-      color: #3f7575;
-      text-decoration: none;
-      font-weight: 500;
+    .back-link:hover{ text-decoration:underline; }
+    .back-link:focus-visible{ outline:2.5px solid var(--brand); outline-offset:3px; border-radius:4px; }
+    /* Fondo --surface y no --surface-2: el link va en --brand, y --brand
+       sobre --surface-2 da 4,41:1 en modo claro, apenas por debajo del
+       mínimo. Sobre --surface da 5,23. Lo midió axe; el borde izquierdo
+       y el contorno alcanzan para que el bloque se distinga igual. */
+    .highlight{
+      background:var(--surface); border:1px solid var(--border);
+      border-left:4px solid var(--brand);
+      padding:var(--s4); margin:var(--s5) 0; border-radius:var(--r-md); color:var(--text);
     }
-    .back-link:hover {
-      text-decoration: underline;
-    }
-    .highlight {
-      background: #e0f2fe;
-      border-left: 4px solid #0284c7;
-      padding: 15px;
-      margin: 20px 0;
-      border-radius: 4px;
-    }
-    .last-update {
-      color: #999;
-      font-size: 0.9em;
-      margin-top: 40px;
-      padding-top: 20px;
-      border-top: 1px solid #ddd;
+    /* El link va en --brand, como todos los de la página: el celeste de
+       antes era un color suelto que no tenía par en modo oscuro. */
+    .highlight a{ color:var(--brand); font-weight:600; }
+    .highlight a:focus-visible{ outline:2.5px solid var(--brand); outline-offset:3px; }
+    .last-update{
+      color:var(--text-3); font-size:.875rem;
+      margin-top:var(--s7); padding-top:var(--s5); border-top:1px solid var(--border);
     }
   </style>
 </head>
 <body>
-  <div class="container">
+  <main class="container">
     <a href="index.html" class="back-link">← Volver al inicio</a>
 
     <h1>Política de Privacidad</h1>
@@ -79,11 +99,16 @@
       Este sitio web <strong>no utiliza cookies de seguimiento</strong>. No usamos Google Analytics ni herramientas similares que recopilen tu comportamiento de navegación.
     </p>
 
+    <h2>Lo único que se cuenta</h2>
+    <p>
+      Cuando alguien toca un botón de WhatsApp, el sitio suma <strong>uno a un contador</strong>, para saber cuántas consultas genera la página. Es un número y nada más: <strong>no se guarda quién fue, ni desde dónde, ni cuándo</strong>, no se usa ninguna cookie y no hay forma de volver atrás desde ese número hasta una persona.
+    </p>
+
     <h2>Enlaces Externos</h2>
     <p>
       Incluimos enlaces a:
     </p>
-    <ul style="margin-left: 20px; margin-bottom: 15px;">
+    <ul>
       <li><strong>WhatsApp:</strong> Política de privacidad de Meta</li>
       <li><strong>Google Maps:</strong> Política de privacidad de Google</li>
     </ul>
@@ -103,12 +128,12 @@
 
     <div class="highlight">
       <strong>¿Preguntas sobre privacidad?</strong><br>
-      Escribinos por WhatsApp: <a href="https://wa.me/5491161691209" style="color: #0284c7;">+54 9 11 6169-1209</a>
+      Escribinos por WhatsApp: <a href="https://wa.me/5491161691209">+54 9 11 6169-1209</a>
     </div>
 
     <div class="last-update">
       Última actualización: 11 de septiembre de 2026
     </div>
-  </div>
+  </main>
 </body>
 </html>

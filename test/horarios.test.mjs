@@ -998,3 +998,48 @@ test('el menú cerrado no se puede tabular', () => {
   assert.match(cerrado[1], /visibility\s+0s\s+linear\s+\.?\d/,
     'falta el retardo de visibility al cerrar: el menú desaparece de golpe');
 });
+
+// ============================================================
+// Las otras dos páginas: 404 y privacidad
+//
+// Nadie las había auditado nunca. Estaban escritas enteras con colores
+// literales y sin modo oscuro —de noche eran dos rectángulos blancos—,
+// con contrastes por debajo del mínimo y sin <main>. Estos tests
+// afirman que no vuelvan a salirse del sistema.
+// ============================================================
+for (const archivo of ['404.html', 'privacy.html']) {
+  const otra = fs.readFileSync(path.join(raiz, '..', 'src', archivo), 'utf8');
+  const otroCss = (otra.match(/<style>([\s\S]*?)<\/style>/) || [, ''])[1]
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+
+  test(`${archivo} no escribe ningún color literal fuera de :root`, () => {
+    // La regla del proyecto: todo color sale de un token con su par en
+    // modo oscuro. Los únicos hexadecimales permitidos son los que
+    // definen los tokens, o sea los que están adentro de un :root.
+    const sinRoots = otroCss.replace(/:root\{[^}]*\}/g, '');
+    const literales = [...sinRoots.matchAll(/#[0-9a-fA-F]{3,8}\b/g)].map((m) => m[0]);
+    assert.deepEqual(literales, [],
+      `${archivo} volvió a escribir colores sueltos: ${literales.join(', ')}`);
+    // Y tampoco en atributos style del HTML.
+    const enLinea = [...otra.matchAll(/style="[^"]*#[0-9a-fA-F]{3,8}/g)].map((m) => m[0]);
+    assert.deepEqual(enLinea, [],
+      `${archivo} tiene un color escrito en un atributo style`);
+  });
+
+  test(`${archivo} tiene su par de modo oscuro`, () => {
+    const claro = otroCss.match(/:root\{([^}]*)\}/);
+    const oscuro = otroCss.match(/prefers-color-scheme: dark\)\{\s*:root\{([^}]*)\}/);
+    assert.ok(claro, `${archivo} no declara tokens`);
+    assert.ok(oscuro, `${archivo} se quedó sin bloque de modo oscuro`);
+    // Todo token de color del modo claro tiene que tener su par.
+    const deColor = (t) => [...t.matchAll(/(--[\w-]+)\s*:\s*#[0-9a-fA-F]{3,8}/g)].map((m) => m[1]);
+    const faltan = deColor(claro[1]).filter((k) => !deColor(oscuro[1]).includes(k));
+    assert.deepEqual(faltan, [],
+      `${archivo}: estos colores no tienen par de noche: ${faltan.join(', ')}`);
+  });
+
+  test(`${archivo} pone su contenido adentro de un landmark`, () => {
+    assert.match(otra, /<main[\s>]/,
+      `${archivo} no tiene <main>: todo su contenido queda fuera de un landmark`);
+  });
+}

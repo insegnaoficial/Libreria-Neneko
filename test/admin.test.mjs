@@ -2016,3 +2016,25 @@ test('el texto más chico del panel llega al piso de 12px', () => {
   assert.deepEqual(chicos, [],
     `hay texto por debajo de 12px: ${chicos.map((v) => v * 16 + 'px').join(', ')}`);
 });
+
+test('un aviso de que algo salió bien no se pinta de error', () => {
+  // avisar() asume 'error' cuando no le pasan el tipo, y el color de
+  // error es --closed, el mismo de "cerrado" y de "borrar". El cartel
+  // de "Precios guardados" no pasaba el tipo: decía que todo salió
+  // bien, en rojo, justo después de guardar.
+  for (const [, texto, tipo] of js.matchAll(/avisar\(\s*([`'][^`']*[`'])([^)]*)\)/g)) {
+    if (!/guardad|guardó|agregó|Listo|borró/i.test(texto)) continue;
+    assert.match(tipo, /'ok'/,
+      `este aviso de éxito se pinta de error por no pasar el tipo: ${texto.slice(0, 50)}`);
+  }
+});
+
+test('los avisos del panel se anuncian en voz alta', () => {
+  // role="alert" en un elemento que se acaba de insertar se pierde: el
+  // lector de pantalla anuncia lo que cambia adentro de una región
+  // viva que YA existía. Por eso el aria-live va en el contenedor fijo.
+  const caja = html.match(/<div id="aviso-global"[^>]*>/);
+  assert.ok(caja, 'no está la caja de avisos');
+  assert.match(caja[0], /aria-live=/,
+    'la caja de avisos dejó de ser una región viva: lo que aparezca ahí no se anuncia');
+});

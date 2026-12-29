@@ -1612,7 +1612,12 @@ img.mini{ display:block; }
       tu computadora. En la página publicada hace falta el código por mail.
     </div>
 
-    <div id="aviso-global"></div>
+    <!-- aria-live acá, en el contenedor que siempre está, y no sólo
+         role="alert" en el cartel que se inserta: un lector de
+         pantalla anuncia lo que cambia adentro de una región viva que
+         ya existía, y se pierde lo que aparece junto con ella. Como
+         está el aviso de guardado y el de error, iba sin anunciarse. -->
+    <div id="aviso-global" aria-live="polite" aria-atomic="true"></div>
 
     <button class="accion-principal" id="btn-nuevo">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -2741,7 +2746,11 @@ img.mini{ display:block; }
       avisar(`No se pudieron guardar ${fallaron.length} precios. Probá de nuevo.`, 'error');
       return false;
     }
-    avisar('Precios guardados. En la página puede tardar un minuto en verse.');
+    // El 'ok' no es opcional: avisar() asume 'error' cuando no se lo
+    // pasan, así que este cartel —el que aparece JUSTO después de
+    // guardar bien— salía en --closed, que es el rojo de "cerrado" y
+    // de "borrar". Decía que todo salió bien pintado de error.
+    avisar('Precios guardados. En la página puede tardar un minuto en verse.', 'ok');
     return true;
   }
 
