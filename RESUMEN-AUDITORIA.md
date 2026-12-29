@@ -3,7 +3,7 @@
 Todo está en `preview-claude`, nada en `main` todavía. Lo podés mirar en
 **https://preview-claude.neneko-2qu.pages.dev/** y me decís si lo paso.
 
-Veinte commits, todos con CI en verde. Los tests pasaron de 343 a **391, cero rojos**.
+Veinticuatro commits, todos con CI en verde. Los tests pasaron de 343 a **392, cero rojos**.
 
 ---
 
@@ -227,6 +227,21 @@ cuánto pesa y por qué importa, el de "no hay internet" aclara que lo escrito n
 perdió, y es cierto, lo verifiqué—. Pero el foco se perdía: al fallar el guardado,
 quien usa teclado quedaba tirado al principio del documento. Arreglado.
 
+### El sábado la página mentía sobre el horario
+
+Esto apareció mirando una captura, no corriendo una herramienta. La maqueta del
+chat del hero tenía la respuesta escrita a mano: *"Hoy abrimos de 11:30 a 20:30"*.
+Es cierto de lunes a viernes nada más. **El sábado el local cierra 15:30 y el
+domingo no abre**, así que dos días de siete la página le decía al cliente que
+abría cinco horas más de lo que abre — y se lo decía justo al lado del cartel de
+"abierto ahora", que dice lo contrario. Alguien podía caer un sábado a las siete
+de la tarde a un local cerrado.
+
+El test de "ninguna hora escrita contradice a `HORARIOS`" no lo agarraba, y tenía
+razón: 11:30 y 20:30 **son** horas de HORARIOS. La contradicción no estaba en los
+números, estaba en el "hoy". Ahora esa respuesta sale de HORARIOS como todo lo
+demás, y el test nuevo recorre los siete días en vez de mirar el archivo.
+
 ### Y después me fui al servidor, que no había tocado
 
 Mismo barrido sobre `functions/`: comenté de a una las 85 guardas y retornos y
@@ -273,6 +288,6 @@ algún día querés ir por ahí, pero es una decisión tuya, no mía.
    "3" y no tienen precio.
 5. **Si tenés un logo de la librería**, pasámelo: el favicon que puse es un
    monograma provisorio.
-6. Decidirme si paso estos veinte commits a `main`.
+6. Decidirme si paso estos veinticuatro commits a `main`.
 
 (El `lastmod` viejo del sitemap ya lo arreglé.)
