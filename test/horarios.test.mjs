@@ -646,9 +646,16 @@ test('en la vista de categoría queda un WhatsApp a un tap', () => {
   assert.ok(!regla[1].includes('sticky-cta'),
     'el CTA flotante volvió a esconderse en la vista de categoría, y '
     + 'con Ubicación escondida no queda ningún WhatsApp a la vista');
-  const cta = html.match(/<div class="sticky-cta"[\s\S]*?<\/div>/);
+  // Es un <nav>, no un <div>: axe marcaba que el único contenido fuera
+  // de todo landmark de la página era justamente este. El test no se
+  // ata a la etiqueta, para que cambiarla otra vez no lo rompa de
+  // mentira: busca el elemento por su clase, sea cual sea.
+  const cta = html.match(/<(\w+) class="sticky-cta"[\s\S]*?<\/\1>/);
   assert.ok(cta && /href="[^"]*wa\.me/.test(cta[0]),
     'el CTA flotante ya no lleva a WhatsApp');
+  assert.match(cta[0], /aria-label=/,
+    'el CTA flotante quedó sin nombre: un landmark sin rótulo no se '
+    + 'distingue de los otros en un lector de pantalla');
 });
 
 test('en la computadora el título de la categoría no se va al filo derecho', () => {

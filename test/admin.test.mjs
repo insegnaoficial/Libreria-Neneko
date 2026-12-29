@@ -1940,3 +1940,79 @@ test('las cajas del Resumen terminan donde terminan las cifras', () => {
   assert.match(regla[1], /--ancho-grilla/,
     'las cajas volvieron al ancho de lectura y quedan metidas para adentro de las cifras');
 });
+
+test('el botón de guardar está asociado al formulario, y una sola vez', () => {
+  // El botón vive en el pie fijo, fuera del <form>. Estuvo mucho tiempo
+  // como type="button" con un listener de click, y además había un
+  // listener de submit en el formulario que NUNCA corría: la submisión
+  // implícita (Enter en un campo) sólo ocurre si el formulario tiene un
+  // botón de submit asociado, y no lo tenía. O sea que Enter no
+  // guardaba y nadie se había dado cuenta.
+  //
+  // Hoy es type="submit" con form="form". Las dos mitades importan: sin
+  // el atributo form, un submit fuera del formulario es inerte y el
+  // botón no guarda nada.
+  const btn = html.match(/<button[^>]*id="btn-guardar"[^>]*>/);
+  assert.ok(btn, 'no está el botón de guardar');
+  assert.match(btn[0], /type="submit"/, 'el botón de guardar dejó de ser submit: Enter no guarda');
+  assert.match(btn[0], /form="form"/,
+    'el botón está fuera del <form> y sin form="form" no dispara nada');
+
+  // Y que el botón esté de verdad fuera del formulario, que es lo que
+  // hace necesario el atributo: si algún día entra, el test tiene que
+  // avisar para poder sacarlo.
+  const form = html.match(/<form[^>]*id="form"[\s\S]*?<\/form>/);
+  assert.ok(form, 'no está el formulario');
+  assert.ok(!form[0].includes('id="btn-guardar"'),
+    'el botón entró al formulario: ya no hace falta form="form"');
+
+  // Un solo camino hasta guardar. Con el listener de click además del
+  // submit, se guardaba dos veces.
+  assert.doesNotMatch(js, /\$\('#btn-guardar'\)\.addEventListener\('click'/,
+    'volvió el listener de click: con el submit, guarda dos veces');
+  assert.match(js, /\$\('#form'\)\.addEventListener\('submit'/,
+    'se fue el listener de submit, que ahora es el único camino');
+});
+
+test('las solapas de sección entran en un celular de 390', () => {
+  // Con tres solapas "Catálogo Completo" no entra en un renglón y la
+  // página desbordaba 37px. Envuelven, que es el mismo canje que se
+  // hizo con los filtros: un bloque desparejo antes que un rótulo
+  // cortado. min-width:max-content es lo que impide que se achiquen.
+  const seg = css.match(/\.segmentos\{([^}]*)\}/);
+  assert.ok(seg, 'no está la regla de .segmentos');
+  assert.match(seg[1], /flex-wrap:\s*wrap/,
+    'las solapas volvieron a un solo renglón y la página desborda en 390');
+  const uno = css.match(/\n\.segmento\{([^}]*)\}/);
+  assert.match(uno[1], /min-width:\s*max-content/,
+    'sin min-width:max-content las solapas se achican y cortan el texto');
+});
+
+test('ningún botón del panel se queda con el padding del navegador', () => {
+  // Es la misma trampa que el color que no se escribe: un <button> sin
+  // padding declarado se queda con el del navegador (1px 6px en
+  // Chromium, otro en cada uno), que es un número mágico que el sistema
+  // de diseño no eligió. Se encontró midiendo el DOM, no leyendo.
+  for (const clase of ['.segmento', '.accion-principal', '.filtro', '.ayuda-btn']) {
+    // Todas las reglas del selector, no la primera: .filtro tiene dos y
+    // la primera es un `flex:none` suelto. Leer sólo la primera es el
+    // error que este repo ya cometió con .oferta-chapa.
+    const reglas = [...css.matchAll(
+      new RegExp('(?:^|\\n|,)\\s*\\' + clase + '\\s*\\{([^}]*)\\}', 'g'))];
+    assert.ok(reglas.length, `no está la regla de ${clase}`);
+    assert.ok(reglas.some((r) => /padding(-inline)?:/.test(r[1])),
+      `${clase} no declara padding en ninguna de sus ${reglas.length} reglas, `
+      + 'así que se queda con el del navegador');
+  }
+});
+
+test('el texto más chico del panel llega al piso de 12px', () => {
+  // CLAUDE.md fija 12px como mínimo. Había tres lugares abajo: el
+  // rótulo de la barra lateral, el texto del hueco de la foto y las
+  // chapas de "oculto" y "oferta", todos en mayúsculas y monoespaciados,
+  // que es donde menos se perdona.
+  const chicos = [...css.matchAll(/font-size:\s*([\d.]+)rem/g)]
+    .map((m) => +m[1]).filter((v) => v < 0.75);
+  assert.deepEqual(chicos, [],
+    `hay texto por debajo de 12px: ${chicos.map((v) => v * 16 + 'px').join(', ')}`);
+});

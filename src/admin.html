@@ -227,6 +227,7 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 .accion-principal{
   display:flex; align-items:center; justify-content:center; gap:var(--s2);
   width:100%; min-height:52px; margin-bottom:var(--s4);
+  padding:var(--s2) var(--s4);
   background:var(--btn-bg); color:var(--btn-text);
   border:none; border-radius:var(--r-md);
   font:inherit; font-size:1.0625rem; font-weight:600; cursor:pointer;
@@ -244,11 +245,22 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 
 /* --- Selector de sección --- */
 .segmentos{
-  display:flex; gap:2px; padding:2px; margin-bottom:var(--s4);
+  /* Envuelven. Con dos solapas entraban en un renglón a cualquier ancho;
+     con tres, "Catálogo Completo" no entra en 390 y la página desbordaba
+     37px. min-width:max-content impide que se achiquen por debajo de su
+     texto: el canje es el mismo que ya se hizo con los filtros, un bloque
+     desparejo antes que un rótulo cortado. */
+  display:flex; flex-wrap:wrap; gap:2px; padding:2px; margin-bottom:var(--s4);
   background:var(--surface-2); border-radius:10px;
 }
 .segmento{
-  flex:1; min-height:44px; border:none; border-radius:8px;
+  flex:1 1 auto; min-width:max-content;
+  min-height:44px; border:none; border-radius:8px;
+  /* El padding se declara. Sin declararlo, un <button> se queda con el
+     del navegador —1px 6px en Chromium, otro en cada uno—, que es un
+     número mágico que el sistema no eligió. Es la misma trampa que el
+     color que no se escribe. */
+  padding:var(--s1) var(--s3);
   background:none; color:var(--text-2);
   font:inherit; font-size:.9375rem; font-weight:500; cursor:pointer;
   letter-spacing:-.01em;
@@ -481,7 +493,7 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   background:var(--surface); border:1px solid var(--border);
   border-radius:var(--r-md);
 }
-.resumen-caja h3{ margin:0 0 var(--s2); font-size:1.0625rem; }
+.resumen-caja h2{ margin:0 0 var(--s2); font-size:1.0625rem; font-weight:600; letter-spacing:-.01em; }
 .resumen-caja > p{ margin:0 0 var(--s4); font-size:.9375rem; color:var(--text-2); }
 .barra-llena{
   height:10px; border-radius:var(--r-full);
@@ -596,7 +608,7 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   .lateral-rotulo{
     margin:var(--s4) 0 var(--s2); padding:0 var(--s4);
     font-family:'IBM Plex Mono', ui-monospace, monospace;
-    font-size:.6875rem; font-weight:600; letter-spacing:.08em;
+    font-size:.75rem; font-weight:600; letter-spacing:.08em;
     text-transform:uppercase; color:var(--text-3);
   }
   /* Las solapas son los mismos botones que en el celular, pero acá se
@@ -637,7 +649,7 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   }
   .lateral .ver-pagina{ margin:0; }
   .lateral-salir{
-    min-height:44px; display:inline-flex; align-items:center;
+    min-height:44px; min-width:44px; display:inline-flex; align-items:center;
     color:var(--brand); font-size:.9375rem; font-weight:500;
     text-decoration:none;
   }
@@ -1042,7 +1054,7 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   width:48px; height:48px; flex-shrink:0; border-radius:10px;
   background:var(--surface-2); object-fit:cover;
   display:grid; place-items:center;
-  color:var(--text-3); font-size:.625rem; text-align:center; line-height:1.2;
+  color:var(--text-3); font-size:.75rem; text-align:center; line-height:1.15;
 }
 img.mini{ display:block; }
 
@@ -1091,7 +1103,7 @@ img.mini{ display:block; }
 .filtro{ flex:none; }
 .filtro{
   display:inline-flex; align-items:center; gap:var(--s2);
-  min-height:44px; padding-inline:var(--s4);
+  min-height:44px; padding:var(--s1) var(--s4);
   border:1px solid var(--border); border-radius:var(--r-full);
   background:var(--surface); color:var(--text);
   font:inherit; font-size:.9375rem; font-weight:600; cursor:pointer;
@@ -1143,7 +1155,7 @@ img.mini{ display:block; }
    color, que es lo que dice de qué habla cada una. */
 .marca-oculto, .marca-oferta{
   display:inline-block; margin-top:2px;
-  font-family:'IBM Plex Mono', monospace; font-size:.625rem; font-weight:600;
+  font-family:'IBM Plex Mono', monospace; font-size:.75rem; font-weight:600;
   text-transform:uppercase; letter-spacing:.04em;
   padding:1px var(--s2); border-radius:var(--r-full);
 }
@@ -1439,7 +1451,7 @@ img.mini{ display:block; }
   display:inline-flex; align-items:center; justify-content:center; gap:var(--s1);
   /* min-width además del alto: a menos de 520px el texto se esconde y
      quedaba un botón de 36px de ancho, abajo del mínimo de 44. */
-  min-height:44px; min-width:44px; padding-inline:var(--s2);
+  min-height:44px; min-width:44px; padding:var(--s1) var(--s2);
   background:none; border:none; cursor:pointer;
   color:var(--brand); font:inherit; font-size:.9375rem; font-weight:600;
 }
@@ -1550,7 +1562,7 @@ img.mini{ display:block; }
         Productos
       </button>
       <h2 id="nav-titulo">Panel Web<small>Librería Neneko</small></h2>
-      <button class="ayuda-btn" id="btn-tutorial" aria-label="Cómo se usa esto">
+      <button class="ayuda-btn" id="btn-tutorial" aria-label="Ayuda: cómo se usa esto">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9a2.9 2.9 0 0 1 5.6 1c0 2-2.8 2.4-2.8 4"/><path d="M12 17.5v.01"/></svg>
         <span class="ayuda-txt">Ayuda</span>
       </button>
@@ -1834,7 +1846,8 @@ img.mini{ display:block; }
         <div class="foto-vacia" id="f-sin-foto">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 15l-5-5L5 19"/></svg>
         </div>
-        <input type="file" id="f-archivo" accept="image/jpeg,image/png,image/webp" hidden>
+        <input type="file" id="f-archivo" accept="image/jpeg,image/png,image/webp"
+               aria-label="Elegir una foto del producto" hidden>
         <button type="button" class="btn-chico" id="btn-foto">Elegir una foto</button>
         <button type="button" class="btn-chico" data-tono="peligro" id="btn-quitar-foto" hidden>Quitar la foto</button>
       </div>
@@ -1886,7 +1899,12 @@ img.mini{ display:block; }
 
   <div class="ficha-pie">
     <div class="container">
-      <button class="accion-principal" id="btn-guardar" type="button">Guardar</button>
+      <!-- form="form": el botón vive en el pie fijo, FUERA del <form>, así que
+           sin el atributo un type="submit" es inerte y no guarda nada. Con él,
+           además, apretar Enter en un campo guarda: la submisión implícita
+           necesita que el formulario tenga un botón de submit asociado, y como
+           no lo tenía, el listener de submit era código muerto. -->
+      <button class="accion-principal" id="btn-guardar" type="submit" form="form">Guardar</button>
     </div>
   </div>
   </div><!-- /.ficha-panel -->
@@ -2543,7 +2561,7 @@ img.mini{ display:block; }
       </div>
 
       <div class="resumen-caja">
-        <h3>Qué tan completo está</h3>
+        <h2>Qué tan completo está</h2>
         <p>${e.completos} de ${e.visibles} productos visibles tienen foto y precio.
            Son las dos cosas que hacen que alguien escriba por WhatsApp.</p>
         <div class="barra-llena" role="img" aria-label="${e.pct} por ciento completo">
@@ -2557,7 +2575,7 @@ img.mini{ display:block; }
 
       ${estado.clics ? `
       <div class="resumen-caja">
-        <h3>Cuánta gente escribió</h3>
+        <h2>Cuánta gente escribió</h2>
         <p>Veces que alguien tocó un botón de WhatsApp en la página. Es lo
            único que se cuenta: no sabemos quién fue ni desde dónde.</p>
         <ul class="resumen-lista">
@@ -2578,7 +2596,7 @@ img.mini{ display:block; }
              tienen. */ ''}
       ${Object.keys(SECCIONES_ROTULO).filter((sec) => sec !== SECCION_TODO).map((sec) => `
         <div class="resumen-caja">
-          <h3>${esc(SECCIONES_ROTULO[sec])}</h3>
+          <h2>${esc(SECCIONES_ROTULO[sec])}</h2>
           <p>${porSeccion(sec).reduce((a, g) => a + g.n, 0)} productos en
              ${porSeccion(sec).length} grupo${porSeccion(sec).length === 1 ? '' : 's'}.</p>
           ${listaGrupos(sec)}
@@ -3230,7 +3248,14 @@ img.mini{ display:block; }
 
   $('#btn-nuevo').addEventListener('click', () => abrirFicha(null));
   $('#btn-cancelar').addEventListener('click', cerrarFicha);
-  $('#btn-guardar').addEventListener('click', guardar);
+  // Nada de listener de click acá: el botón es type="submit" y el click
+  // dispara el submit del formulario, que es el que llama a guardar. Con
+  // los dos, se guardaba dos veces.
+  //
+  // Y es submit por algo concreto: la submisión implícita (apretar Enter
+  // en un campo) sólo ocurre si el formulario TIENE un botón de submit.
+  // Sin él, el listener de submit de abajo era código muerto y Enter no
+  // hacía nada.
   $('#btn-borrar').addEventListener('click', borrar);
   $('#form').addEventListener('submit', (e) => { e.preventDefault(); guardar(); });
   $('#f-categoria').addEventListener('change', () => {
