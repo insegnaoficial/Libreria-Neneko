@@ -1103,7 +1103,11 @@ section{ padding-block:var(--s8); }
   padding:0 var(--s2);
   transition:color .15s ease;
 }
-.menu-btn[aria-expanded="true"]{ color:var(--brand-bright); }
+/* --brand, no --brand-bright. El brillante es el que vive sobre las
+   bandas navy; sobre la barra clara da 2,05:1, medido con axe. --brand
+   es justamente el par que cambia con el tema: 5,3:1 de día sobre la
+   barra blanca, y de noche es el mismo turquesa claro de antes. */
+.menu-btn[aria-expanded="true"]{ color:var(--brand); }
 .menu-btn svg{ width:24px; height:24px; flex-shrink:0; }
 
 @media (max-width:860px){
@@ -1719,7 +1723,7 @@ body[data-vista-categoria="Servicios"] .shop-group-footer{ display:none; }
   padding-bottom:var(--s3);
   border-bottom:1px solid var(--border);
 }
-.shop-group-head h3{ font-size:1.25rem; font-weight:600; }
+.shop-group-head :is(h2,h3){ margin:0; font-size:1.25rem; font-weight:600; }
 .shop-group-head span{
   font-family:'IBM Plex Mono', monospace; font-size:0.95rem; font-weight:500; color:var(--text-2);
   white-space:nowrap;
@@ -4050,8 +4054,11 @@ body[data-category-view="true"] section{
       // Sin subcat no va cabecera: el título "Todo Ofertas" de arriba ya
       // dice qué es esto y cuántos son, y repetirlo sería un título que
       // encabeza la pantalla entera.
+      // h2 y no h3: acá arriba el título de la categoría es un h1 (en la
+      // portada es un h2 de sección, por eso ahí los grupos sí son h3).
+      // Con h3 el nivel saltaba de 1 a 3 y axe lo marcaba.
       const cabecera = subcat === null ? ''
-        : `<div class="shop-group-head"><h3>${esc(subcat)}</h3><span>${prods.length}</span></div>`;
+        : `<div class="shop-group-head"><h2>${esc(subcat)}</h2><span>${prods.length}</span></div>`;
 
       return `<div class="shop-group" data-categoria="${esc(categoryName)}"${sobran > 0 ? ' data-limitado="true"' : ''}>
         ${cabecera}
@@ -4643,7 +4650,7 @@ body[data-category-view="true"] section{
   // la primera en vez del catálogo completo.
   function productosDesdeTarjetas(wrap){
     return [...wrap.querySelectorAll('.shop-group')].flatMap(group => {
-      const categoria = group.querySelector('.shop-group-head h3')?.textContent.trim() || '';
+      const categoria = group.querySelector('.shop-group-head :is(h2,h3)')?.textContent.trim() || '';
       return [...group.querySelectorAll('.product-card')].map(card => ({
         categoria,
         subcategoria: '',

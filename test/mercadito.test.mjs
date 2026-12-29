@@ -883,8 +883,8 @@ test('"Ver todo" de un grupo del local sí divide por subgrupo', () => {
     ...escritura,
     prod('Librería Escolar', 'Carpeta N3', '$ 900', { subcategoria: 'Carpetas' }),
   ]);
-  assert.match(html, /<h3>Escritura<\/h3>/);
-  assert.match(html, /<h3>Carpetas<\/h3>/);
+  assert.match(html, /<h[23]>Escritura<\/h[23]>/);
+  assert.match(html, /<h[23]>Carpetas<\/h[23]>/);
   // Y el corte en 4 sigue rigiendo acá, que es para lo que está: cinco
   // en un subgrupo se muestran de a cuatro. La excepción es sólo para
   // Ofertas, que no tiene subgrupos que acotar.
@@ -907,7 +907,7 @@ test('"Ver todo" de Ofertas no divide por subgrupo', () => {
     prod('Ofertas', 'Block de Notas', '$ 4.300', { subcategoria: '', oferta: '3x2' }),
   ]);
   for (const t of ['Papelería', 'Escritura', 'Otros']) {
-    assert.doesNotMatch(html, new RegExp(`<h3>${t}</h3>`),
+    assert.doesNotMatch(html, new RegExp(`<h[23]>${t}</h[23]>`),
       `Ofertas no tiene que encabezar por subgrupo, y encabezó por "${t}"`);
   }
   // Y los tres siguen estando, en una sola grilla.
@@ -936,7 +936,7 @@ test('al entrar a un subgrupo de Ofertas sí se encabeza', () => {
   const html = verTodo('Ofertas', [
     prod('Ofertas', 'Cuaderno A4 Rayado', '$ 2.000', { subcategoria: 'Papelería', oferta: '2x1' }),
   ], 'Papelería');
-  assert.match(html, /<h3>Papelería<\/h3>/);
+  assert.match(html, /<h[23]>Papelería<\/h[23]>/);
 });
 
 test('contar el clic nunca puede impedir que se abra WhatsApp', () => {
@@ -1032,4 +1032,20 @@ test('el botón de la barra abre la pantalla de precios y no promete lo que no h
     'el botón no abre la pantalla de precios de los servicios');
   // Los anillados y el plastificado no existen en el local.
   assert.doesNotMatch(html, /anillad|plastific/i, 'volvió un servicio que no se hace');
+});
+
+test('en la vista de categoría los títulos no saltan de nivel', () => {
+  // El título de la categoría es un h1 porque esa pantalla esconde el
+  // del hero y se quedaba sin encabezado de nivel 1 (lo marcó axe).
+  // Hecho eso, los subgrupos tienen que ser h2: con h3 el nivel salta
+  // de 1 a 3, que es la misma violación con otro nombre. En la portada,
+  // en cambio, la sección ya es un h2 y ahí los grupos sí van en h3.
+  const html = verTodo('Librería Escolar', [
+    prod('Librería Escolar', 'Bic Cristal', '$ 100', { subcategoria: 'Escritura' }),
+    prod('Librería Escolar', 'Carpeta N3', '$ 900', { subcategoria: 'Carpetas' }),
+  ]);
+  assert.match(html, /<h1[^>]*>Todo Librería Escolar<\/h1>/,
+    'la vista de categoría se quedó sin encabezado de nivel 1');
+  assert.doesNotMatch(html, /<h3>/,
+    'volvió un h3 a la vista de categoría: con el h1 arriba, el nivel salta');
 });
