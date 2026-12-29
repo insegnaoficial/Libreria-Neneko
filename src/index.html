@@ -173,13 +173,6 @@
     {
       "@type": "Review",
       "reviewRating": {"@type": "Rating", "ratingValue": "5"},
-      "reviewBody": "Voy siempre, tienen buenos precios, la atención es muy buena, siempre sonrientes y con buena onda. Imprimen, fotocopian, anillan, y plastifican!",
-      "author": {"@type": "Person", "name": "Florencia Fernández Madero"},
-      "datePublished": "2024-09-15"
-    },
-    {
-      "@type": "Review",
-      "reviewRating": {"@type": "Rating", "ratingValue": "5"},
       "reviewBody": "Muy buena atención!!! Atención personalizada, variedad en productos y en precios. Son muy atentas a la hora de atender y siempre con una sonrisa. El mejor comercio del barrio!!!",
       "author": {"@type": "Person", "name": "María Eugenia Estarli"},
       "datePublished": "2021-06-20"
@@ -2286,7 +2279,16 @@ body[data-pedido-lleno="true"] #stickyCta{ display:none; }
 .score-meta .stars{ color:var(--brand-inv); font-size:.9375rem; letter-spacing:.08em; }
 .score-meta p{ color:var(--text-inv-2); font-size:.8125rem; margin-top:2px; }
 
-.review-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:var(--s4); }
+/* auto-fit y un tope de ancho, no repeat(3,1fr): al sacar una reseña
+   quedaban dos tarjetas y una tercera columna vacía de 373px a la
+   derecha. Con auto-fit las columnas se arman según cuántas haya, y
+   justify-content las centra para que dos no queden pegadas a la
+   izquierda. El tope de 380 mantiene el ancho que tenían con tres. */
+.review-grid{
+  display:grid; gap:var(--s4);
+  grid-template-columns:repeat(auto-fit, minmax(260px, 380px));
+  justify-content:center;
+}
 .review{
   display:flex; flex-direction:column;
   padding:var(--s5) var(--s6);
@@ -3135,14 +3137,6 @@ body[data-category-view="true"] section{
       </div>
 
       <div class="review-grid">
-        <blockquote class="review">
-          <div class="review-head">
-            <div class="stars" aria-label="5 de 5 estrellas">★★★★★</div>
-            <span class="review-fecha">Hace 2 años</span>
-          </div>
-          <p>Voy siempre, tienen buenos precios, la atención es muy buena, siempre sonrientes y con buena onda. Imprimen, fotocopian, anillan, y plastifican!</p>
-          <cite>Florencia Fernández Madero</cite>
-        </blockquote>
         <blockquote class="review">
           <div class="review-head">
             <div class="stars" aria-label="5 de 5 estrellas">★★★★★</div>
