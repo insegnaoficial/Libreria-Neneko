@@ -117,13 +117,14 @@ insert into productos (id, seccion, categoria, subcategoria, nombre, precio, det
 -- ============================================================
 -- Ofertas
 --
--- Los tres servicios van con oferta porque así están hoy en la base de
--- producción, y eso cambia cómo se dibujan: con oferta, buildMercaditoHTML
--- los manda al grupo "Ofertas". Sin esto acá, la sección de servicios se
--- probaba contra una forma que no existe en la realidad.
+-- Un servicio con oferta, a propósito. En producción hoy no hay ninguno
+-- (los tres que había eran de prueba y se borraron), pero es un estado
+-- que la dueña puede crear desde el panel cuando quiera, y es justo donde
+-- se escondieron dos errores: con oferta, buildMercaditoHTML manda el
+-- producto al grupo "Ofertas", así que la sección de servicios quedaba
+-- titulada "Ofertas", y la chapa —que vive adentro de la miniatura— se
+-- iba junto con ella. Con los tres servicios limpios eso no se ve.
 update productos set oferta='rebaja', precio_antes='$ 150' where id='ej-001';
-update productos set oferta='3x2'                            where id='ej-002';
-update productos set oferta='2x1'                            where id='ej-003';
 
 -- En el catálogo real la oferta está escrita adentro del nombre:
 -- "2x1 Cuaderno A4 Rayado", "25% off Carpeta N°3", "3x2 Block de
