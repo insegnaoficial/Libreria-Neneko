@@ -1097,12 +1097,38 @@ test('el botón de la barra abre la pantalla de precios y no promete lo que no h
   const banda = html.match(/<section class="services"[\s\S]*?<\/section>/)[0];
   const tarjetas = banda.match(/class="service"/g) || [];
   assert.ok(tarjetas.length >= 1, 'la barra se quedó sin servicios');
-  // Cada tarjeta tiene que llevar a algún lado. La pantalla la arma el
-  // JS, así que son <button> con el marcador que escucha el handler:
-  // una tarjeta sin marcador se ve igual de tocable y no hace nada.
-  const conMarca = banda.match(/data-ver-servicios/g) || [];
-  assert.equal(tarjetas.length, conMarca.length,
-    'hay una tarjeta de servicio que no abre nada');
+  // Cada tarjeta tiene que llevar a algún lado, que es lo único que no
+  // se puede romper en silencio: una tarjeta sin destino se ve igual de
+  // tocable y no hace nada.
+  //
+  // Pero el destino no es siempre el mismo, y por eso esto no se puede
+  // escribir como "todas son <button data-ver-servicios>", que es como
+  // estaba. La de fotocopias abre la pantalla de precios, que la arma
+  // el JS y no tiene ancla adonde ir, así que es un <button> con el
+  // marcador que escucha el handler. La de listas escolares va a
+  // WhatsApp, que sí es una URL, así que es un <a> con href y anda sin
+  // JavaScript. Lo que se afirma es que cada tarjeta tenga uno de los
+  // dos, no cuál.
+  const destinos = (banda.match(/<(?:button|a)[^>]*class="service"[^>]*>/g) || [])
+    .filter((t) => /data-ver-servicios/.test(t) || /href="https?:\/\/[^"]+"/.test(t));
+  assert.equal(tarjetas.length, destinos.length,
+    'hay una tarjeta de servicio que no abre nada: ni data-ver-servicios ni un href');
+
+  // Y la que va por href tiene que abrir en otra pestaña con rel, como
+  // todos los links externos de la página.
+  for (const t of banda.match(/<a[^>]*class="service"[^>]*>/g) || []) {
+    assert.match(t, /rel="noopener"/, 'una tarjeta de servicio sale sin rel="noopener"');
+    assert.match(t, /target="_blank"/, 'una tarjeta de servicio no abre en otra pestaña');
+  }
+
+  // El <a> de servicio tiene que estar excluido de la regla que le da
+  // display:inline-block a todo link de wa.me, o pierde el flex de la
+  // tarjeta y queda distinto al de al lado. Ya pasó tres veces con
+  // otros elementos; ésta es la cuarta y está documentada en el CSS.
+  if (/<a[^>]*class="service"[^>]*href="[^"]*wa\.me/.test(banda)) {
+    assert.match(cssPelado, /a\[href\*="wa\.me"\][^,{]*:not\(\.service\)/,
+      'el <a> de servicio no está excluido de la regla de wa.me: pierde el display:flex');
+  }
   assert.match(html, /neneko_viewCategory\(GRUPO_SERVICIOS\)/,
     'el botón no abre la pantalla de precios de los servicios');
   // Los anillados y el plastificado no existen en el local.
@@ -1395,4 +1421,53 @@ test('el monograma de la barra degrada y se despega de la píldora', () => {
     'el aro no sale de un token');
   assert.doesNotMatch(aro[1], /#[0-9a-f]{3,8}\b|\brgba?\(/i,
     'el aro escribió un color literal');
+});
+
+test('la maqueta la abre el visitante, no el local', () => {
+  // La maqueta existe para mostrar lo que el visitante va a hacer, y lo
+  // que va a hacer es escribir él. Abría el local con un "¿en qué te
+  // puedo ayudar?", o sea una burbuja a la izquierda: la primera cosa
+  // que se veía era el negocio hablando solo.
+  const demo = js.match(/async function playDemo\(\)\{([\s\S]*?)\n  \}/);
+  assert.ok(demo, 'no encontré playDemo');
+  const primera = demo[1].match(/addBubble\([^)]*'(user|bot)'\)/);
+  assert.ok(primera, 'playDemo no dibuja ninguna burbuja');
+  assert.equal(primera[1], 'user',
+    'la primera burbuja de la maqueta la manda el local y no el visitante');
+
+  // El estado quieto de prefers-reduced-motion dibuja lo mismo: si se
+  // le agrega un saludo del local ahí, la maqueta arranca distinto
+  // según la preferencia del sistema y nadie lo ve.
+  const quieto = js.slice(js.indexOf('if(menosMovimiento)', js.indexOf('playDemo();')));
+  assert.doesNotMatch(quieto.slice(0, 400), /addBubble\([^)]*'bot'\)\s*;/,
+    'el estado sin animación abre con una burbuja del local');
+
+  // El orden de las preguntas. Primero el servicio que trae a la
+  // mayoría, después el horario.
+  const seq = js.match(/const SEQUENCE = \[([\s\S]*?)\];/);
+  assert.ok(seq, 'no encontré SEQUENCE');
+  const preguntas = [...seq[1].matchAll(/user:\s*"([^"]*)"/g)].map((m) => m[1]);
+  assert.ok(/impres|imprim/i.test(preguntas[0]),
+    `la primera pregunta tendría que ser por las impresiones, y es: ${preguntas[0]}`);
+  assert.ok(/hora/i.test(preguntas[1]),
+    `la segunda pregunta tendría que ser por el horario, y es: ${preguntas[1]}`);
+});
+
+test('las reseñas entran todas en un renglón', () => {
+  // Con tres reseñas y un tope de 380 por columna entraban dos arriba y
+  // una sola abajo, y un renglón con un hueco se lee como si faltara
+  // una. El tope es lo que hay que no volver a poner.
+  const g = cssPelado.match(/\.review-grid\{([^}]*)\}/);
+  assert.ok(g, 'no encontré .review-grid');
+  const cols = g[1].match(/grid-template-columns:([^;]*)/);
+  assert.ok(cols, '.review-grid se quedó sin columnas');
+  assert.doesNotMatch(cols[1], /minmax\([^)]*\d+px\s*\)/,
+    'la columna de reseñas volvió a tener un tope en px: con tres, la tercera cae sola');
+  assert.match(cols[1], /auto-fit/,
+    'las columnas de reseñas dejaron de salir de la cantidad que haya');
+
+  // Y que la cantidad del HTML no quede escrita en el CSS: pasamos de
+  // dos reseñas a tres y vamos a volver a pasar.
+  assert.doesNotMatch(cols[1], /repeat\(\s*\d/,
+    'la cantidad de columnas quedó escrita a mano y se desincroniza del HTML');
 });

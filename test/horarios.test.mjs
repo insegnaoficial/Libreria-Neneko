@@ -1060,7 +1060,11 @@ test('la maqueta del chat dice la verdad cualquier día de la semana', () => {
   // conteste bien no sirve de nada si el renglón del chat sigue escrito
   // a mano al lado. Lo comprobé volviendo a poner el texto fijo: sin
   // esta línea, el test seguía en verde.
-  assert.match(html, /\{\s*user:\s*"[^"]*horarios[^"]*",\s*bot:\s*respuestaDeHorario\(\)/,
+  // La pregunta pasó de "¿qué horarios tienen hoy?" a "¿hasta qué hora
+  // están hoy?", así que lo que se busca es "hora" y no "horarios". Lo
+  // que el test ata no es el texto de la pregunta sino que la respuesta
+  // salga de la función: es lo único que no se puede romper en silencio.
+  assert.match(html, /\{\s*user:\s*"[^"]*hora[^"]*",\s*bot:\s*respuestaDeHorario\(\)/,
     'el renglón del horario de la maqueta volvió a estar escrito a mano');
 
   const DIAS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -1073,9 +1077,10 @@ test('la maqueta del chat dice la verdad cualquier día de la semana', () => {
     const { respuestaDeHorario } = enElMomento(caso.dia, 12, 0);
     const texto = respuestaDeHorario();
     if (caso.abre) {
-      assert.match(texto, new RegExp(`a ${caso.hasta}`),
+      assert.match(texto, new RegExp(`hasta las ${caso.hasta}`),
         `el ${caso.dia} la maqueta tendría que decir que cierra ${caso.hasta}, y dice: ${texto}`);
-      assert.match(texto, /Hoy abrimos/, `el ${caso.dia} abre y la maqueta dice otra cosa: ${texto}`);
+      assert.doesNotMatch(texto, /cerrado/i,
+        `el ${caso.dia} abre y la maqueta dice que está cerrado: ${texto}`);
     } else {
       assert.match(texto, /cerrado/i,
         `el ${caso.dia} el local no abre y la maqueta dice: ${texto}`);

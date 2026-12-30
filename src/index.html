@@ -591,8 +591,17 @@ a:not(.btn):not([class*="wa"]):hover{
  * Con el flex muerto, el justify-content quedaba de adorno: el ícono y
  * el texto se apoyaban contra el borde izquierdo en vez de ir al medio.
  * En un celular de 390, "Pedir 2 productos" arrancaba a 35px del filo
- * izquierdo y dejaba 130px de vacío a la derecha. */
-a[href*="wa.me"]:not(.link-en-texto):not(.fc-enlace):not(.pedido-mandar),
+ * izquierdo y dejaba 130px de vacío a la derecha.
+ *
+ * `.service` es el cuarto, y se vio venir leyendo este comentario antes
+ * de escribir la tarjeta. La de listas escolares lleva a WhatsApp, así
+ * que es un <a> y no un <button> como la de fotocopias: sin esta
+ * exclusión, el display:flex de .service (0,1,0) perdía contra el
+ * inline-block de acá (0,2,1) y la tarjeta quedaba con el icono, el
+ * título, el texto y la acción apilados por el flujo normal, sin el gap
+ * de la columna y sin el margin-top:auto que pega la acción abajo: al
+ * lado de la otra tarjeta, dos cajas distintas. */
+a[href*="wa.me"]:not(.link-en-texto):not(.fc-enlace):not(.pedido-mandar):not(.service),
 a[href*="maps"]:not(.link-en-texto):not(.fc-enlace),
 .faq-content a:not(.link-en-texto) {
   display:inline-block;
@@ -2486,8 +2495,15 @@ body[data-pedido-lleno="true"] #stickyCta{ display:none; }
    izquierda. El tope de 380 mantiene el ancho que tenían con tres. */
 .review-grid{
   display:grid; gap:var(--s4);
-  grid-template-columns:repeat(auto-fit, minmax(260px, 380px));
-  justify-content:center;
+  /* El tope de 380 por columna era el problema: con tres reseñas en un
+     contenedor de 1152 no entraban tres tracks de 380, así que caían
+     dos arriba y una sola abajo, y un renglón con un hueco se lee como
+     si faltara una. Sin tope, auto-fit reparte el ancho entre las que
+     haya y quedan todas en el mismo renglón.
+     auto-fit y no un repeat(3,...) escrito: la cantidad de reseñas
+     cambia —acabamos de pasar de dos a tres— y un número acá se
+     desincroniza con el HTML sin avisar. */
+  grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));
 }
 .review{
   display:flex; flex-direction:column;
@@ -3431,6 +3447,20 @@ section[style*="var(--surface-inv-2)"]::before{
           <p>Blanco y negro y color. Desde el celular, el mail o un pendrive.</p>
           <span class="service-accion">Ver precios <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         </button>
+        <!-- La segunda es un <a> y no un <button>: su destino es WhatsApp,
+             que es una URL de verdad, así que sin JavaScript sigue
+             funcionando. La de fotocopias no puede, porque la pantalla de
+             precios la arma el JS y no hay ancla adonde ir.
+             Va al mismo número que el resto de la página: si cambia, hay
+             que cambiarlo en todos lados, y hay un test que lo afirma.
+             El contador de clics la toma sola, porque escucha por
+             delegación cualquier a[href*="wa.me"]. -->
+        <a class="service" href="https://wa.me/5491161691209?text=Hola!%20Les%20paso%20la%20lista%20del%20colegio%20para%20que%20me%20la%20preparen" target="_blank" rel="noopener">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 011 1v1H8V5a1 1 0 011-1z"/><path d="M8 6H6a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1V7a1 1 0 00-1-1h-2"/><path d="M8.5 11.5l1.5 1.5 3-3M8.5 16.5l1.5 1.5 3-3"/></svg>
+          <h3>Listas escolares</h3>
+          <p>Mandanos la lista del colegio y te la dejamos armada para retirar.</p>
+          <span class="service-accion">Mandar la lista <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </a>
       </div>
     </div>
   </section>
@@ -4845,19 +4875,25 @@ section[style*="var(--surface-inv-2)"]::before{
         const sig = HORARIOS[(ahoraEnBuenosAires().dia + i) % 7];
         if(sig.bloques.length){
           const cuando = i === 1 ? 'mañana' : 'el ' + sig.dia.toLowerCase();
-          return `¡Hola! Hoy está cerrado, abrimos ${cuando} de `
+          return `Hoy está cerrado, pero abrimos ${cuando} de `
             + `${hhmm(sig.bloques[0][0])} a ${hhmm(sig.bloques[0][1])} 🕐`;
         }
       }
-      return '¡Hola! Hoy está cerrado 🕐';
+      return 'Hoy está cerrado 🕐';
     }
-    const tramos = hoy.bloques.map(([d, h]) => `${hhmm(d)} a ${hhmm(h)}`).join(' y ');
-    return `¡Hola! Hoy abrimos de ${tramos} 🕐`;
+    // La pregunta pasó a ser "hasta qué hora", así que se contesta con
+    // el cierre del último tramo y no con el rango entero.
+    const cierre = hhmm(hoy.bloques[hoy.bloques.length - 1][1]);
+    return `Hoy hasta las ${cierre} 🕐`;
   }
 
+  // El orden no es casual. Arranca por la impresión, que es el servicio
+  // que trae a la mayoría, sigue por el horario, que es la pregunta que
+  // más se hace en una librería de barrio, y cierra con un producto del
+  // catálogo para mostrar que además hay mostrador.
   const SEQUENCE = [
-    { user: "Hola! ¿qué horarios tienen hoy?", bot: respuestaDeHorario() },
-    { user: "¿Me imprimís un PDF a color?", bot: "Sí! Mandámelo por acá y te lo dejo listo 🖨️" },
+    { user: "Hola! ¿Hacen impresiones a color?", bot: "Sí! Mandame el PDF por acá y te lo dejo listo 🖨️" },
+    { user: "¿Hasta qué hora están hoy?", bot: respuestaDeHorario() },
     { user: "¿Tienen témperas Alba?", bot: "Tenemos témperas Alba x12 colores. Te las separamos 🎨" }
   ];
   const chatBody = document.getElementById('chatBody');
@@ -4896,8 +4932,10 @@ section[style*="var(--surface-inv-2)"]::before{
     while(true){
       await esperarVisible();
       chatBody.replaceChildren();
-      addBubble('¡Hola! 👋 ¿En qué te puedo ayudar?', 'bot');
-      await wait(1500);
+      // Antes abría el local con un "¿en qué te puedo ayudar?", o sea
+      // una burbuja a la izquierda. La maqueta muestra lo que el
+      // visitante va a hacer, y lo que va a hacer es escribir él: el
+      // primer mensaje sale de la derecha.
       for(const step of SEQUENCE){
         addBubble(step.user, 'user');
         await wait(700);
@@ -4914,7 +4952,6 @@ section[style*="var(--surface-inv-2)"]::before{
   if(chatBody){
     if(menosMovimiento){
       // Estado final, sin animación: se ve la conversación completa y quieta.
-      addBubble('¡Hola! 👋 ¿En qué te puedo ayudar?', 'bot');
       SEQUENCE.forEach(s => { addBubble(s.user, 'user'); addBubble(s.bot, 'bot'); });
     } else {
       playDemo();
