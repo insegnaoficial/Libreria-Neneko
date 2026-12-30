@@ -1073,3 +1073,54 @@ test('sin subgrupo el nombre del producto no salta de nivel', () => {
       `el nivel salta de h${niveles[i - 1]} a h${niveles[i]}: ${niveles.join(' → ')}`);
   }
 });
+
+// ============================================================
+// Las dos barras flotantes de abajo, y el nombre de la tarjeta.
+// Los dos salieron de mirar la página en un celular de verdad.
+// ============================================================
+
+const sinComentarios = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
+
+test('las barras flotantes no dibujan un rectángulo', () => {
+  // La barra del CTA y la del pedido son la misma caja: una reemplaza
+  // a la otra y no tiene que saltar nada. Las dos son fijas y pasan
+  // por encima de todas las bandas, así que un fondo plano con una
+  // línea arriba se recorta como un rectángulo apenas lo de atrás no
+  // es --bg. Pasó sobre la sección blanca del catálogo, de punta a
+  // punta, y se ve sólo en el celular: la barra aparece de 860 abajo.
+  for (const sel of ['.sticky-cta', '.pedido-barra']) {
+    const bloque = css.match(new RegExp(`\\${sel}\\{([^}]*)\\}`));
+    assert.ok(bloque, `no encontré la regla de ${sel}`);
+    const cuerpo = sinComentarios(bloque[1]);
+    assert.match(cuerpo, /background:linear-gradient\(to top, ?var\(--bg\)/,
+      `${sel} tiene un fondo plano: se corta como un rectángulo`);
+    assert.doesNotMatch(cuerpo, /border-top:/,
+      `${sel} volvió a tener una línea arriba, que es lo que marca el borde`);
+    assert.doesNotMatch(cuerpo, /backdrop-filter:/,
+      `${sel} difumina toda la caja, rectángulo incluido: vuelve el escalón`);
+  }
+});
+
+test('el nombre del producto se centra en el alto que le sobra', () => {
+  // Las tarjetas de un renglón miden todas lo mismo y el pie va abajo
+  // de todo, así que la holgura caía junta entre el nombre y la línea
+  // del precio: una tarjeta con precio tachado trae un renglón más y
+  // le sobran 12px, una sin tachar 24. El nombre quedaba pegado al
+  // borde de la foto en unas sí y en otras no.
+  // Hay seis reglas que tocan .product-content y la base no es la
+  // primera, así que mirar sólo una da un resultado al azar: ese
+  // mismo tropiezo ya había dejado pasar un botón chico en el panel.
+  const reglas = [...sinComentarios(css).matchAll(/([^{}\n]*\.product-content)\{([^}]*)\}/g)]
+    .map((m) => ({ sel: m[1].trim(), cuerpo: m[2] }));
+  assert.ok(reglas.length, 'no encontré ninguna regla de .product-content');
+  assert.ok(reglas.some((r) => /flex:1/.test(r.cuerpo)),
+    'el bloque del nombre no se estira: la holgura se junta toda abajo');
+  assert.ok(reglas.some((r) => /justify-content:center/.test(r.cuerpo)),
+    'el nombre no se centra en el espacio que le queda');
+  // Y que ninguna lo vuelva a pegar arriba más adelante.
+  for (const r of reglas) {
+    const jc = r.cuerpo.match(/justify-content:\s*([\w-]+)/);
+    if (jc) assert.equal(jc[1], 'center',
+      `${r.sel} alinea el nombre a ${jc[1]}: vuelve a quedar pegado a un borde`);
+  }
+});

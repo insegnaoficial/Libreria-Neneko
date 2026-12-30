@@ -1960,6 +1960,19 @@ body[data-vista-categoria="Servicios"] .shop-group-footer{ display:none; }
 .product-content{
   display:flex; flex-direction:column; align-items:center; text-align:center;
   gap:var(--s2);
+  /* El nombre se centra en el alto que le sobra, en vez de quedar
+     pegado arriba.
+     Las tarjetas de una fila miden todas lo mismo, y adentro el pie va
+     abajo de todo (margin-top:auto). Con eso, toda la holgura caía
+     junta entre el nombre y la línea del precio: una tarjeta con precio
+     tachado trae un renglón más, así que le sobran 12px, y una sin
+     tachar 24. Medido a 390: el pie arrancaba en y=38 en una y en y=50
+     en la otra, con el nombre en y=8 en las dos. El nombre parecía
+     colgado del borde de la foto en unas sí y en otras no.
+     Estirando el bloque del nombre y centrándolo adentro, la holgura
+     se reparte arriba y abajo y el nombre queda en el medio de su
+     espacio en todas. */
+  flex:1; justify-content:center;
 }
 .product-info :is(h2,h3,h4){
   font-size:.9375rem; font-weight:600; line-height:1.3;
@@ -2042,9 +2055,21 @@ body[data-vista-categoria="Servicios"] .shop-group-footer{ display:none; }
   display:flex; gap:var(--s2);
   padding:var(--s3) var(--s4);
   padding-bottom:calc(var(--s3) + env(safe-area-inset-bottom, 0px));
-  background:color-mix(in srgb, var(--bg) 92%, transparent);
-  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
-  border-top:1px solid var(--border);
+  /* El plato de la barra se desvanece hacia arriba en vez de ser un
+     rectángulo con una línea encima.
+     Era --bg al 92% con blur y un borde de --border. Eso funciona
+     mientras lo de atrás sea --bg, pero la barra es fija y pasa por
+     encima de todas las bandas: sobre una sección de --surface
+     quedaba un rectángulo gris de punta a punta, con la línea
+     marcándole el borde. Se ve en el celular y no en el escritorio,
+     porque sólo aparece de 860 para abajo.
+     Con el degradé no hay borde que marcar: abajo queda --bg, que es
+     el mismo color que el theme-color de la barra del navegador, y
+     arriba se va a transparente, así que lo que scrollea se apaga en
+     vez de cortarse. El blur se va con el borde: backdrop-filter
+     difumina toda la caja, rectángulo incluido, y volvería a dibujar
+     el escalón que esto viene a sacar. */
+  background:linear-gradient(to top, var(--bg) 55%, transparent);
   transform:translateY(110%);
   transition:transform .25s ease;
 }
@@ -2973,9 +2998,21 @@ body[data-category-view="true"] section{
   position:fixed; left:0; right:0; bottom:0; z-index:80;
   padding:var(--s3) var(--s4);
   padding-bottom:calc(var(--s3) + env(safe-area-inset-bottom, 0px));
-  background:color-mix(in srgb, var(--bg) 92%, transparent);
-  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
-  border-top:1px solid var(--border);
+  /* El plato de la barra se desvanece hacia arriba en vez de ser un
+     rectángulo con una línea encima.
+     Era --bg al 92% con blur y un borde de --border. Eso funciona
+     mientras lo de atrás sea --bg, pero la barra es fija y pasa por
+     encima de todas las bandas: sobre una sección de --surface
+     quedaba un rectángulo gris de punta a punta, con la línea
+     marcándole el borde. Se ve en el celular y no en el escritorio,
+     porque sólo aparece de 860 para abajo.
+     Con el degradé no hay borde que marcar: abajo queda --bg, que es
+     el mismo color que el theme-color de la barra del navegador, y
+     arriba se va a transparente, así que lo que scrollea se apaga en
+     vez de cortarse. El blur se va con el borde: backdrop-filter
+     difumina toda la caja, rectángulo incluido, y volvería a dibujar
+     el escalón que esto viene a sacar. */
+  background:linear-gradient(to top, var(--bg) 55%, transparent);
   transform:translateY(110%);
   transition:transform .25s ease;
   display:none;
