@@ -2287,6 +2287,57 @@ body[data-pedido-lleno="true"] #stickyCta{ display:none; }
   font-size:1.5rem; line-height:1; cursor:pointer;
 }
 .pedido-cerrar:hover{ background:var(--surface-2); color:var(--text); }
+/* La fila de texto libre del pedido.
+   Todo declarado —fondo, borde, color, tipografía— y no sólo las
+   medidas: un <input> o un <button> al que la regla le da sólo el
+   tamaño se queda con la piel del navegador, que de noche es #3B3B3B.
+   Es la trampa que este repo ya mordió cuatro veces, y las cuatro se
+   encontraron en modo oscuro, nunca en claro. */
+.pedido-agregar{
+  display:flex; gap:var(--s2); margin-bottom:var(--s3);
+}
+.pedido-agregar input{
+  flex:1; min-width:0; min-height:44px;
+  padding:var(--s2) var(--s3);
+  font:inherit; font-size:1rem;
+  color:var(--text);
+  background:var(--surface-2);
+  border:1px solid var(--border-strong);
+  border-radius:var(--r-sm);
+}
+.pedido-agregar input::placeholder{ color:var(--text-3); }
+.pedido-agregar-btn{
+  flex:none; min-height:44px;
+  padding:var(--s2) var(--s4);
+  font:inherit; font-size:.9375rem; font-weight:600;
+  cursor:pointer;
+  /* Secundario y no relleno, aunque entre solo pida ser un botón
+     lindo: en este panel ya hay un CTA principal ("Pedir por
+     WhatsApp") y abajo asoma la barra con otro. Relleno de turquesa
+     eran tres botones del mismo peso compitiendo en una pantalla de
+     390, y el que importa es el que manda el pedido.
+     El borde sale de --text-3 y no de --border, por lo mismo que el
+     otro botón secundario de la página: ningún token de borde llega
+     al 3:1 que pide un elemento de interfaz, y este botón se
+     identifica sólo por su contorno.
+     El fondo va declarado igual: dejarlo sin fondo es la trampa de
+     las cuatro veces, no escribir un color también es elegir uno. */
+  color:var(--text);
+  background:var(--surface);
+  border:1px solid var(--text-3);
+  border-radius:var(--r-sm);
+  transition:border-color .15s ease, color .15s ease;
+}
+.pedido-agregar-btn:hover{ border-color:var(--brand); color:var(--brand); }
+/* El renglón que avisa qué pasó con lo que se escribió. Vacío no
+   ocupa lugar: sin esto el panel daba un salto de 20px la primera
+   vez que se agregaba algo. */
+.pedido-libre-aviso{
+  margin:0 0 var(--s3); font-size:.8125rem; color:var(--text-2);
+  min-height:0;
+}
+.pedido-libre-aviso:empty{ display:none; }
+
 .pedido-items{
   flex:1; overflow-y:auto; margin:0; padding:var(--s3) var(--s5);
   list-style:none;
@@ -3455,11 +3506,11 @@ section[style*="var(--surface-inv-2)"]::before{
              que cambiarlo en todos lados, y hay un test que lo afirma.
              El contador de clics la toma sola, porque escucha por
              delegación cualquier a[href*="wa.me"]. -->
-        <a class="service" href="https://wa.me/5491161691209?text=Hola!%20Les%20paso%20la%20lista%20del%20colegio%20para%20que%20me%20la%20preparen" target="_blank" rel="noopener">
+        <a class="service" data-lista-escolar href="https://wa.me/5491161691209?text=Hola!%20Les%20paso%20la%20lista%20del%20colegio%20para%20que%20me%20la%20preparen" target="_blank" rel="noopener">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6a1 1 0 011 1v1H8V5a1 1 0 011-1z"/><path d="M8 6H6a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1V7a1 1 0 00-1-1h-2"/><path d="M8.5 11.5l1.5 1.5 3-3M8.5 16.5l1.5 1.5 3-3"/></svg>
           <h3>Listas escolares</h3>
-          <p>Mandanos la lista del colegio y te la dejamos armada para retirar.</p>
-          <span class="service-accion">Mandar la lista <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+          <p>Cargá la lista del colegio renglón por renglón y nos llega entera por WhatsApp.</p>
+          <span class="service-accion">Armar la lista <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         </a>
       </div>
     </div>
@@ -4894,7 +4945,7 @@ section[style*="var(--surface-inv-2)"]::before{
   const SEQUENCE = [
     { user: "Hola! ¿Hacen impresiones a color?", bot: "Sí! Mandame el PDF por acá y te lo dejo listo 🖨️" },
     { user: "¿Hasta qué hora están hoy?", bot: respuestaDeHorario() },
-    { user: "¿Tienen témperas Alba?", bot: "Tenemos témperas Alba x12 colores. Te las separamos 🎨" }
+    { user: "¿Tienen cuadernos A4?", bot: "Sí, de varias marcas y tapas. Te los separo y los retirás 📓" }
   ];
   const chatBody = document.getElementById('chatBody');
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -5313,6 +5364,26 @@ section[style*="var(--surface-inv-2)"]::before{
       <h3 id="pedido-titulo">Mi pedido</h3>
       <button class="pedido-cerrar" id="pedido-cerrar" type="button" aria-label="Cerrar">&times;</button>
     </div>
+    <!-- La fila de texto libre. Existe por las listas del colegio: la
+         mitad de los renglones de una lista no son productos del
+         catálogo ("forro para cuaderno", "una carpeta N°3 roja"), y sin
+         esto había que escribirlos aparte en el chat, o sea romper la
+         lista en dos mensajes.
+         Es un <form> y no un input suelto con un botón: así Enter
+         agrega, que es como se carga una lista de veinte renglones, y
+         funciona sin tocar el botón.
+         El <datalist> es el cruce con el catálogo, y es del navegador:
+         no hay autocompletado escrito a mano, se maneja con el teclado
+         solo y no hay nada que mantener. -->
+    <form class="pedido-agregar" id="pedido-agregar">
+      <label class="sr-only" for="pedido-libre">Agregar algo a la lista</label>
+      <input type="text" id="pedido-libre" list="pedido-sugerencias"
+             placeholder="Escribí y agregá a la lista" autocomplete="off"
+             enterkeyhint="done" maxlength="60">
+      <datalist id="pedido-sugerencias"></datalist>
+      <button type="submit" class="pedido-agregar-btn">Agregar</button>
+    </form>
+    <p class="pedido-libre-aviso" id="pedido-libre-aviso" role="status"></p>
     <ul class="pedido-items" id="pedido-items"></ul>
     <div class="pedido-pie">
       <a class="btn btn-primary btn-lg" id="pedido-enviar" href="#" target="_blank" rel="noopener">
@@ -5597,6 +5668,115 @@ section[style*="var(--surface-inv-2)"]::before{
       guardar();
     }
 
+    // ====== El texto libre y el cruce con el catálogo ======
+    // Una lista de colegio tiene renglones que están en el catálogo y
+    // renglones que no. Los que están tienen que entrar con el nombre
+    // y el precio de verdad, porque el mensaje que le llega a la dueña
+    // es el que va a preparar; los que no, tienen que entrar igual,
+    // porque si no la lista se rompe en dos mensajes.
+    const libre = document.getElementById('pedido-libre');
+    const formLibre = document.getElementById('pedido-agregar');
+    const sugerencias = document.getElementById('pedido-sugerencias');
+    const avisoLibre = document.getElementById('pedido-libre-aviso');
+
+    const pelar = (t) => (t || '').trim().toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+    // El catálogo sale de donde ya está y no de un pedido nuevo a la
+    // API: lo llenan el listado del menú y el de la portada. Si
+    // todavía no cargaron, el cruce no pasa y el renglón entra como
+    // texto libre, que es exactamente lo que tiene que pasar: nunca se
+    // inventa un precio.
+    //
+    // Los dos son OBJETOS agrupados por categoría, no arrays. Lo
+    // escribí como array, el .concat reventó en la primera prueba en
+    // el navegador y ningún test lo notó, porque el DOM de los tests
+    // no tiene catálogo. Por eso aplana los valores y acepta las dos
+    // formas: el día que alguno pase a ser un array plano, esto sigue
+    // andando en vez de tirar otra vez.
+    function aplanar(x){
+      if(!x) return [];
+      if(Array.isArray(x)) return x;
+      return Object.values(x).flatMap(function(v){ return Array.isArray(v) ? v : []; });
+    }
+    const catalogo = () => aplanar(window._neneko_menu_products)
+      .concat(aplanar(window._neneko_home_products));
+
+    function buscarEnCatalogo(txt){
+      const q = pelar(txt);
+      if(!q) return null;
+      const todos = catalogo().filter(function(p){ return p && p.nombre; });
+      // Primero el nombre exacto, después el que empieza igual, y
+      // recién después el que lo contiene. Sin este orden, escribir
+      // "cuaderno" podía traer "Forro para cuaderno" antes que
+      // "Cuaderno A4", que es lo que la persona quiso decir.
+      return todos.find(function(p){ return pelar(p.nombre) === q; })
+        || todos.find(function(p){ return pelar(p.nombre).startsWith(q); })
+        || todos.find(function(p){ return pelar(p.nombre).includes(q); })
+        || null;
+    }
+
+    function pintarSugerencias(){
+      if(!sugerencias) return;
+      const vistos = new Set();
+      sugerencias.innerHTML = catalogo()
+        .filter(function(p){
+          if(!p || !p.nombre || vistos.has(p.nombre)) return false;
+          vistos.add(p.nombre); return true;
+        })
+        .slice(0, 400)
+        .map(function(p){ return '<option value="' + esc(p.nombre) + '"></option>'; })
+        .join('');
+    }
+
+    if(formLibre && libre){
+      formLibre.addEventListener('submit', function(e){
+        e.preventDefault();
+        const txt = libre.value.trim();
+        if(!txt) return;
+        if(pedido.size >= TOPE){
+          avisoLibre.textContent = 'La lista ya tiene ' + TOPE + ' renglones. '
+            + 'El resto se lo contás por chat.';
+          return;
+        }
+        const hallado = buscarEnCatalogo(txt);
+        if(hallado && !pedido.has(hallado.nombre)){
+          pedido.set(hallado.nombre, {
+            nombre: hallado.nombre, precio: hallado.precio || '',
+            oferta: hallado.oferta || '', cant: 1
+          });
+          avisoLibre.textContent = 'Lo encontré en el catálogo: ' + hallado.nombre
+            + (hallado.precio ? ' · ' + hallado.precio : '');
+        } else if(hallado){
+          avisoLibre.textContent = hallado.nombre + ' ya estaba en la lista.';
+        } else if(pedido.has(txt)){
+          avisoLibre.textContent = 'Eso ya estaba en la lista.';
+        } else {
+          // Sin precio a propósito: no está en el catálogo, así que no
+          // hay precio que poner, y poner uno inventado sería peor que
+          // no poner ninguno.
+          pedido.set(txt, { nombre: txt, precio: '', oferta: '', cant: 1 });
+          avisoLibre.textContent = 'Lo agregué a la lista. Te lo confirman por chat.';
+        }
+        libre.value = '';
+        libre.focus();
+        pintar();
+      });
+    }
+
+    // La tarjeta de Listas escolares abre el panel con el cursor
+    // puesto en el campo. Es un <a> a WhatsApp, así que sin
+    // JavaScript sigue llevando al chat: esto lo mejora, no lo
+    // sostiene.
+    document.addEventListener('click', function(e){
+      const t = e.target.closest && e.target.closest('[data-lista-escolar]');
+      if(!t) return;
+      e.preventDefault();
+      pintarSugerencias();
+      abrir();
+      if(libre) libre.focus();
+    });
+
     function sumar(nombre, precio, oferta){
       if(pedido.has(nombre)) pedido.delete(nombre);
       else pedido.set(nombre, { nombre: nombre, precio: precio || '', oferta: oferta || '', cant: 1 });
@@ -5613,6 +5793,7 @@ section[style*="var(--surface-inv-2)"]::before{
     }
 
     function abrir(){
+      pintarSugerencias();
       velo.hidden = false;
       document.body.dataset.pedidoAbierto = 'true';
       document.getElementById('pedido-cerrar').focus();

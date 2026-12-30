@@ -1471,3 +1471,73 @@ test('las reseñas entran todas en un renglón', () => {
   assert.doesNotMatch(cols[1], /repeat\(\s*\d/,
     'la cantidad de columnas quedó escrita a mano y se desincroniza del HTML');
 });
+
+
+// Los dos tests de acá abajo buscan en `todoElJs` y no en `js`: el
+// módulo de la lista de pedido vive en el TERCER bloque <script> del
+// archivo, y `js` es sólo el primero. Es la misma trampa que este repo
+// ya documentó —18 KB de la lista de pedido que no leía ningún test— y
+// la volví a morder escribiéndolos. Los dos salieron rojos con el
+// código correcto, que por suerte es ruidoso.
+test('la lista se puede cargar escribiendo, y cruza con el catálogo', () => {
+  // El campo de texto libre existe por las listas del colegio: la mitad
+  // de los renglones de una lista no son productos del catálogo, y sin
+  // esto había que escribirlos aparte, o sea romper la lista en dos
+  // mensajes.
+  const form = html.match(/<form class="pedido-agregar"[\s\S]*?<\/form>/);
+  assert.ok(form, 'se fue el campo para cargar la lista escribiendo');
+  assert.match(form[0], /<input[^>]*list="pedido-sugerencias"/,
+    'el campo perdió el datalist: se queda sin el cruce con el catálogo');
+  assert.match(form[0], /<button[^>]*type="submit"/,
+    'el botón de agregar no manda el formulario, así que Enter deja de cargar');
+  assert.match(html, /<datalist id="pedido-sugerencias">/,
+    'falta el datalist al que apunta el campo');
+  assert.match(form[0], /<label class="sr-only" for="pedido-libre"/,
+    'el campo se quedó sin etiqueta');
+
+  // La trampa de las cuatro veces: un input o un button al que la
+  // regla le da sólo las medidas se queda con la piel del navegador,
+  // #3B3B3B de noche. Las cuatro se encontraron en modo oscuro.
+  for (const sel of ['\\.pedido-agregar input', '\\.pedido-agregar-btn']) {
+    const r = cssPelado.match(new RegExp(sel + '\\{([^}]*)\\}'));
+    assert.ok(r, `no encontré la regla de ${sel}`);
+    assert.match(r[1], /background:/, `${sel} no declara fondo: se queda con la piel del navegador`);
+    assert.match(r[1], /color:/, `${sel} no declara color de texto`);
+    assert.doesNotMatch(r[1], /#[0-9a-f]{3,8}\b|\brgba?\(/i, `${sel} escribió un color literal`);
+  }
+
+  // El catálogo viene agrupado por categoría, o sea un OBJETO y no un
+  // array. Escribirlo como array reventó en la primera prueba en el
+  // navegador y ningún test lo notó, porque el DOM de los tests no
+  // tiene catálogo. Lo que se afirma es que no se vuelva a dar por
+  // sentada la forma.
+  assert.match(todoElJs, /function aplanar\(x\)\{[\s\S]*?Object\.values\(x\)/,
+    'el cruce volvió a dar por sentado que el catálogo es un array');
+  assert.match(todoElJs, /aplanar\(window\._neneko_menu_products\)/,
+    'el cruce dejó de mirar el catálogo del menú');
+  assert.match(todoElJs, /aplanar\(window\._neneko_home_products\)/,
+    'el cruce dejó de mirar el catálogo de la portada');
+
+  // Un renglón que no está en el catálogo entra SIN precio. Poner uno
+  // inventado es peor que no poner ninguno: el mensaje que le llega a
+  // la dueña es el que va a preparar.
+  const alta = todoElJs.match(/pedido\.set\(txt, \{([^}]*)\}\)/);
+  assert.ok(alta, 'no encontré el alta del renglón de texto libre');
+  assert.match(alta[1], /precio:\s*''/,
+    'el renglón de texto libre entra con un precio que nadie puso');
+});
+
+test('la tarjeta de listas escolares sigue andando sin JavaScript', () => {
+  const banda = html.match(/<section class="services"[\s\S]*?<\/section>/)[0];
+  const t = banda.match(/<a[^>]*data-lista-escolar[^>]*>/);
+  assert.ok(t, 'la tarjeta de listas escolares perdió su marcador');
+  // Es un <a> con href de verdad y no un <button>: con JavaScript abre
+  // el panel para armar la lista, y sin JavaScript lleva al chat. Si
+  // se convierte en <button>, el que no tiene JS se queda sin nada.
+  assert.match(t[0], /href="https:\/\/wa\.me\/\d+/,
+    'la tarjeta dejó de tener un destino propio: sin JS no lleva a ningún lado');
+  assert.match(todoElJs, /closest\('\[data-lista-escolar\]'\)/,
+    'nadie escucha la tarjeta de listas escolares');
+  assert.match(todoElJs, /\[data-lista-escolar\][\s\S]{0,400}?preventDefault\(\)/,
+    'la tarjeta abre el panel y además se va a WhatsApp');
+});
