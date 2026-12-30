@@ -156,3 +156,29 @@ test('los siete bloques de JSON-LD parsean', () => {
   assert.ok(tipos.includes('LocalBusiness'),
     'se fue el LocalBusiness: es el bloque que sostiene el SEO local');
 });
+
+test('ninguna página publicada ofrece un servicio que el local no hace', () => {
+  // El anillado y el plastificado se sacaron de la página porque el
+  // local no los hace, pero quedaron tres menciones sueltas y ninguna
+  // estaba en la lista de servicios, que es donde se buscó: una en el
+  // twitter:description ("anillamos trabajos"), otra en el JSON-LD del
+  // negocio ("encuadernación") —o sea las dos que leen Google y quien
+  // comparte el link, no una persona mirando la página— y una tercera
+  // adentro de un párrafo de prosa.
+  //
+  // Por eso el test no mira la sección de servicios: recorre todo el
+  // texto publicado. Si el local algún día vuelve a anillar, esto se
+  // borra; mientras no lo haga, la página no puede decir que sí.
+  const PROHIBIDAS = /anilla|plastific|encuaderna/i;
+  for (const archivo of readdirSync(join(raiz, 'src')).filter((f) => f.endsWith('.html'))) {
+    const texto = readFileSync(join(raiz, 'src', archivo), 'utf8')
+      // Los comentarios del código explican por qué se sacaron: no cuentan.
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/^\s*\/\/.*$/gm, '')
+      .replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const linea of texto.split('\n')) {
+      assert.ok(!PROHIBIDAS.test(linea),
+        `${archivo} ofrece algo que el local no hace: ${linea.trim().slice(0, 110)}`);
+    }
+  }
+});
