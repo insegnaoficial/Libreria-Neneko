@@ -492,25 +492,38 @@ test('en el celular el hero arranca arriba y ocupa la pantalla entera', () => {
   //
   // La reseña y el "abierto ahora" tienen que entrar en la primera
   // pantalla: son las dos cosas que convencen a alguien de escribir.
-  // Centrado, el hero dejaba 176px de aire entre la barra y el primer
-  // texto y los empujaba fuera. Lo que arregla eso es alinear el
-  // contenido arriba, no achicar la caja.
-  //
-  // Achicarla fue lo que se hizo igual, con min-height:0, y trajo el
-  // problema del otro lado: el hero medía 507px y la franja de
-  // servicios se metía 251px adentro de la primera pantalla en un
+  // Achicar la caja fue lo que se hizo una vez, con min-height:0, y
+  // trajo el problema del otro lado: el hero medía 507px y la franja
+  // de servicios se metía 251px adentro de la primera pantalla en un
   // iPhone 15 y 339 en un Pro Max, con una tarjeta cortada al medio.
   // El bloque de arriba del hero dice, desde siempre, que la franja
   // tiene que arrancar recién pasado el pliegue.
   //
-  // Alto entero y contenido arriba: las dos cosas a la vez.
+  // Lo que este test protege es eso: que la caja mida la pantalla
+  // entera. Dónde se para el contenido adentro es otra decisión, y
+  // vive en el test de abajo.
   const chico = css.slice(css.indexOf('@media (max-width:640px)'));
   const regla = chico.match(/\.hero\{([^}]*)\}/);
   assert.ok(regla, 'no encontré la regla del hero en el celular');
-  assert.match(regla[1], /justify-content:flex-start/,
-    'el hero se centra en el celular: la reseña se va de la primera pantalla');
   assert.doesNotMatch(regla[1], /min-height:\s*0/,
     'el hero no reserva la pantalla: la franja de servicios asoma desde el principio');
+});
+
+test('en el celular el contenido del hero va centrado', () => {
+  // Estuvo pegado arriba, y con razón: centrado dejaba 176px de aire
+  // y empujaba la reseña fuera de la primera pantalla. Pero eso era
+  // con el hero en svh y la franja de servicios asomando abajo. Con
+  // lvh hay lugar, medido contra lo que queda visible arriba de la
+  // barra de Safari (unos 58px): sobran 27px en un SE, 116 en un
+  // iPhone 15 y 160 en un Pro Max.
+  //
+  // Si alguna vez el hero vuelve a svh o le crece contenido, esto hay
+  // que volver a medirlo antes de dejarlo centrado.
+  const chico = css.slice(css.indexOf('@media (max-width:640px)'));
+  const regla = chico.match(/\.hero\{([^}]*)\}/);
+  assert.ok(regla, 'no encontré la regla del hero en el celular');
+  assert.match(regla[1], /justify-content:center/,
+    'el contenido del hero no está centrado en el celular');
 });
 
 test('el hero reserva la pantalla entera, barras del navegador incluidas', () => {
@@ -1139,9 +1152,9 @@ test('las barras flotantes no dibujan un rectángulo', () => {
     // muestra lo que la página dibuja ahí. Si le queda botón turquesa
     // abajo, la barra se tiñe entera de turquesa y parece un error de
     // la página. Mide unos 50pt y flota unos 8 sobre el borde: su
-    // techo está a unos 58. --s6 (32) más el inset del teléfono (34)
-    // dan 66 en un iPhone, y 32 donde no hay barra abajo.
-    assert.match(cuerpo, /padding-bottom:calc\(var\(--s6\) \+ env\(safe-area-inset-bottom/,
+    // techo está a unos 58. --s5 (24) más el inset del teléfono (34)
+    // dan 58 en un iPhone, y 24 donde no hay barra abajo.
+    assert.match(cuerpo, /padding-bottom:calc\(var\(--s5\) \+ env\(safe-area-inset-bottom/,
       `${sel} deja poco aire abajo: el botón queda atrás de la barra del navegador y la tiñe`);
   }
 });

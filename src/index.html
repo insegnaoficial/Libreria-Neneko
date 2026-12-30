@@ -1324,7 +1324,14 @@ section{ padding-block:var(--s8); }
    Alto entero y contenido arriba. */
 @media (max-width:640px){
   .hero{
-    justify-content:flex-start;
+    /* Centrado y no pegado arriba. Lo estuvo por un bug viejo: con el
+       hero centrado el contenido bajaba tanto que la reseña y el
+       "abierto ahora" se iban de la primera pantalla. Eso era cuando
+       el hero medía svh y la franja de servicios asomaba abajo; hoy
+       mide lvh y hay lugar. Medido contra lo que queda visible arriba
+       de la barra de Safari (unos 58): sobran 27px en un SE, 116 en un
+       iPhone 15 y 160 en un Pro Max. Entra en los tres. */
+    justify-content:center;
     padding-block:var(--s6) var(--s7);
   }
 }
@@ -2097,7 +2104,7 @@ body[data-vista-categoria="Servicios"] .shop-group-footer{ display:none; }
      sobre el borde, así que su techo está a unos 58: --s8 son 64 y el
      botón no le llega. Con --s3 (12) le llegaba de lleno, y con --s5
      (24) también. */
-  padding-bottom:calc(var(--s6) + env(safe-area-inset-bottom, 0px));
+  padding-bottom:calc(var(--s5) + env(safe-area-inset-bottom, 0px));
   /* El plato de la barra se desvanece hacia arriba en vez de ser un
      rectángulo con una línea encima.
      Era --bg al 92% con blur y un borde de --border. Eso funciona
@@ -3069,7 +3076,7 @@ body[data-category-view="true"] section{
      sobre el borde, así que su techo está a unos 58: --s8 son 64 y el
      botón no le llega. Con --s3 (12) le llegaba de lleno, y con --s5
      (24) también. */
-  padding-bottom:calc(var(--s6) + env(safe-area-inset-bottom, 0px));
+  padding-bottom:calc(var(--s5) + env(safe-area-inset-bottom, 0px));
   /* El plato de la barra se desvanece hacia arriba en vez de ser un
      rectángulo con una línea encima.
      Era --bg al 92% con blur y un borde de --border. Eso funciona
