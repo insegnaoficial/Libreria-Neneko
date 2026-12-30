@@ -3056,7 +3056,7 @@ body[data-category-view="true"] section{
    según dónde estés parado. */
 .ancla-barra{
   position:fixed; left:0; right:0; bottom:0; height:8px;
-  background:var(--bg); z-index:79; pointer-events:none;
+  background:var(--bg); z-index:79;
 }
 .sticky-cta{
   position:fixed; left:0; right:0; bottom:0; z-index:80;
@@ -3086,10 +3086,21 @@ body[data-category-view="true"] section{
      el escalón que esto viene a sacar. */
   background:linear-gradient(to top, var(--bg) 55%, transparent);
   transform:translateY(110%);
-  transition:transform .25s ease;
+  /* visibility:hidden y no sólo el transform, por el mismo motivo que
+     el cajón del menú: corrida fuera de la pantalla la barra sigue
+     existiendo, se sigue pintando y sigue en el orden de tabulación.
+     Acá además tiene una consecuencia visible en iOS: Safari elige el
+     color de la franja detrás de su barra flotante mirando los
+     elementos fijos pegados al borde de abajo, y esta barra lo es
+     —corrida, pero fija y pegada abajo— con un botón turquesa adentro.
+     Escondida y todo, le teñía la barra del navegador de turquesa.
+     El 0s linear .25s hace que desaparezca recién cuando terminó de
+     salir, para que la salida se vea. */
+  visibility:hidden;
+  transition:transform .25s ease, visibility 0s linear .25s;
   display:none;
 }
-.sticky-cta.visible{ transform:none; }
+.sticky-cta.visible{ transform:none; visibility:visible; transition:transform .25s ease, visibility 0s; }
 .sticky-cta .btn{ width:100%; }
 @media (max-width:860px){ .sticky-cta{ display:block; } }
 @media (max-width:860px){ .site-footer{ padding-bottom:calc(var(--s5) + 96px + env(safe-area-inset-bottom, 0px)); } }
