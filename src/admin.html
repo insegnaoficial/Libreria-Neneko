@@ -846,8 +846,20 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
      deslizando. Un flex centrado que desborda recorta por los DOS lados,
      y lo que se sale por la izquierda no se alcanza ni con scroll. Con
      `safe`, en cuanto no entra vuelve solo a alinear al principio. */
-  #pantalla > main > .filtros{ justify-content:safe center; }
-  #pantalla > main > .barra-orden{ justify-content:center; }
+  /* Los filtros ya no se centran: dejaron de ser una fila sola a todo
+     el ancho y pasaron a ser la mitad derecha de la barra de
+     herramientas, al lado del buscador. La regla que los centraba
+     quedó sin matchear nada cuando se mudaron, así que se fue con el
+     resto de los selectores muertos. El peligro que explicaba el
+     comentario de acá arriba —un flex centrado que desborda y recorta
+     por los dos lados— no existe si no están centrados; el test que lo
+     cuidaba ahora afirma eso mismo: que nadie los vuelva a centrar sin
+     `safe`. */
+  /* La barra de orden alinea a la izquierda. Centrada tenía sentido
+     cuando medía 720 y era una franja angosta; ahora sigue el ancho
+     del contenido, y a 1284 sus dos botones quedaban flotando en el
+     medio mientras todo lo demás arranca pegado al borde. */
+  #pantalla > main > .barra-orden{ justify-content:flex-start; }
   #pantalla main .btn-grupo-nuevo{ display:flex; justify-content:center; }
 
   /* "Agregar un grupo" viene justo después de la lista de grupos, así que

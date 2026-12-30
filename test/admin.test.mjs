@@ -1770,7 +1770,7 @@ test('la grilla de escritorio no se activa en el modo de ordenar', () => {
     + 'en modo ordenar las flechas van a mover de costado');
 });
 
-test('los filtros centrados no se recortan cuando no entran', () => {
+test('los filtros no se centran sin `safe`', () => {
   // .filtros lleva overflow-x:auto para que en pantallas chicas se
   // llegue al último filtro deslizando. Un contenedor flex centrado que
   // desborda se recorta por los DOS lados, y lo que sale por la
@@ -1778,9 +1778,16 @@ test('los filtros centrados no se recortan cuando no entran', () => {
   //
   // `safe center` alinea al principio en cuanto no entra. Es la
   // diferencia entre un filtro inalcanzable y uno al que se llega.
+  //
+  // Antes este test exigía además que los filtros ESTUVIERAN
+  // centrados, y eso era el mecanismo de entonces: eran una fila sola
+  // a todo el ancho. Hoy son la mitad derecha de la barra de
+  // herramientas y no se centran, así que esa exigencia dejaba el test
+  // en rojo por un peligro que ya no existe. Lo que sigue valiendo, y
+  // es lo único que hace falta afirmar, es que nadie los vuelva a
+  // centrar sin `safe`.
   const centrados = (css.match(/[^{}]*\.filtros[^{}]*\{[^}]*\}/g) || [])
     .filter((r) => /justify-content\s*:[^;]*center/.test(r));
-  assert.ok(centrados.length > 0, 'los filtros no se centran en ninguna regla');
 
   const sinSafe = centrados
     .filter((r) => !/justify-content\s*:\s*safe\s+center/.test(r))
