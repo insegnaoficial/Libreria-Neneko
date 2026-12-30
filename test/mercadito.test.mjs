@@ -1279,3 +1279,26 @@ test('cada reseña visible tiene su par en el JSON-LD, y el promedio coincide', 
   assert.doesNotMatch(titulo, /casi/i,
     `el título dice "${titulo}": la cifra es exacta, no aproximada`);
 });
+
+test('las bandas de la página alternan: nunca dos seguidas del mismo color', () => {
+  // La página es una pila de bandas que van alternando fondo claro y
+  // fondo oscuro. Ese ritmo es lo que hace que se lean como secciones
+  // distintas; dos seguidas del mismo color se funden en un bloque
+  // largo y se pierde el corte.
+  // Es justo lo que un reordenamiento rompe sin avisar: mover una
+  // sección de lugar no falla, sólo deja dos claras pegadas. Pasó al
+  // intercambiar Quiénes somos con Novedades y Ofertas, que por suerte
+  // comparten fondo; con cualquier otro par no habría salido gratis.
+  // La lista no se escribe acá: sale del archivo en el orden en que
+  // están, así que una sección nueva queda cubierta sola.
+  const bandas = [...html.matchAll(/<section([^>]*)>/g)].map((m) => {
+    const id = (m[1].match(/id="([^"]+)"/) || [, 'sin id'])[1];
+    const fondo = (m[1].match(/background:\s*([^;"]+)/) || [, 'var(--bg)'])[1].trim();
+    return { id, fondo };
+  });
+  assert.ok(bandas.length >= 6, `esperaba varias secciones y encontré ${bandas.length}`);
+  for (let i = 1; i < bandas.length; i++) {
+    assert.notEqual(bandas[i].fondo, bandas[i - 1].fondo,
+      `"${bandas[i - 1].id}" y "${bandas[i].id}" quedaron seguidas con el mismo fondo (${bandas[i].fondo})`);
+  }
+});
