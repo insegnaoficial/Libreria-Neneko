@@ -182,27 +182,3 @@ test('ninguna página publicada ofrece un servicio que el local no hace', () => 
     }
   }
 });
-
-test('ninguna página publicada usa viewport-fit=cover', () => {
-  // Con cover la página se dibuja debajo de las barras del navegador.
-  // En iOS esas barras son translúcidas, así que mostraban la página
-  // que les quedaba atrás y se teñían con ella: la de abajo salía
-  // turquesa cuando le tocaba el botón de WhatsApp y azul marino
-  // cuando le tocaba la franja de servicios. Desde el teléfono se ve
-  // como un cuadro de color pegado al borde, que cambia solo, y se
-  // confunde con un error de la página.
-  //
-  // El comentario que lo justificaba decía que sin cover la barra fija
-  // de abajo se mete debajo del indicador de inicio del iPhone. Es al
-  // revés: sin cover el navegador recorta la página él mismo y ahí no
-  // se dibuja nada; env(safe-area-inset-*) vale 0 porque ya no hay
-  // nada que corregir. Los insets existen para arreglar lo que cover
-  // rompe, así que pedirlos no es razón para activarlo.
-  for (const archivo of readdirSync(join(raiz, 'src')).filter((f) => f.endsWith('.html'))) {
-    const texto = readFileSync(join(raiz, 'src', archivo), 'utf8');
-    const meta = texto.match(/<meta[^>]+name="viewport"[^>]*>/i);
-    assert.ok(meta, `${archivo} no declara viewport`);
-    assert.doesNotMatch(meta[0], /viewport-fit\s*=\s*cover/i,
-      `${archivo} vuelve a dibujarse abajo de las barras del navegador`);
-  }
-});

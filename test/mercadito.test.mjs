@@ -513,6 +513,24 @@ test('en el celular el hero arranca arriba y ocupa la pantalla entera', () => {
     'el hero no reserva la pantalla: la franja de servicios asoma desde el principio');
 });
 
+test('el hero reserva la pantalla entera, barras del navegador incluidas', () => {
+  // En iOS la barra de abajo flota por encima de la página y es
+  // translúcida: la franja que tapa igual muestra lo que la página
+  // dibuja ahí. Con svh el hero termina justo donde empieza esa barra,
+  // así que lo que asoma a través es la sección siguiente, y el borde
+  // de abajo queda con un cuadro de color que cambia según dónde estés
+  // parado: azul marino sobre la franja de servicios, turquesa sobre
+  // el botón de WhatsApp. Parece un error de la página, y lo es.
+  // Con lvh el hero mide la pantalla completa y lo que queda abajo de
+  // la barra es su propio fondo.
+  const regla = css.match(/\.hero\{([^}]*)\}/);
+  assert.ok(regla, 'no encontré la regla del hero');
+  assert.match(regla[1], /min-height:calc\(100lvh - var\(--nav-total\)\)/,
+    'el hero no reserva la pantalla entera: lo que tape la barra del navegador va a mostrar la sección de abajo');
+  assert.doesNotMatch(regla[1], /100svh/,
+    'el hero vuelve a medir sólo lo visible y deja la sección siguiente abajo de la barra');
+});
+
 test('el botón de la tarjeta no dice "+ Agregado"', () => {
   // Con un solo ícono el botón se contradecía: seguía mostrando el +
   // después de sumar. El tilde dice lo que es.
@@ -1116,6 +1134,15 @@ test('las barras flotantes no dibujan un rectángulo', () => {
       `${sel} volvió a tener una línea arriba, que es lo que marca el borde`);
     assert.doesNotMatch(cuerpo, /backdrop-filter:/,
       `${sel} difumina toda la caja, rectángulo incluido: vuelve el escalón`);
+    // Y el aire de abajo, que no es estético: la barra del navegador
+    // de iOS flota por encima de la página y es translúcida, así que
+    // muestra lo que la página dibuja ahí. Si le queda botón turquesa
+    // abajo, la barra se tiñe entera de turquesa y parece un error de
+    // la página. Mide unos 50pt y flota unos 8 sobre el borde: su
+    // techo está a unos 58. --s6 (32) más el inset del teléfono (34)
+    // dan 66 en un iPhone, y 32 donde no hay barra abajo.
+    assert.match(cuerpo, /padding-bottom:calc\(var\(--s6\) \+ env\(safe-area-inset-bottom/,
+      `${sel} deja poco aire abajo: el botón queda atrás de la barra del navegador y la tiñe`);
   }
 });
 
@@ -1141,4 +1168,22 @@ test('el nombre del producto se centra en el alto que le sobra', () => {
     if (jc) assert.equal(jc[1], 'center',
       `${r.sel} alinea el nombre a ${jc[1]}: vuelve a quedar pegado a un borde`);
   }
+});
+
+test('hay un ancla sólida en el borde de abajo para la barra de iOS', () => {
+  // Safari 26 decide el color de la franja que queda detrás de su barra
+  // flotante mirando si hay un elemento fijo pegado al borde de abajo
+  // con fondo sólido. Si lo encuentra, pinta esa franja con ese color;
+  // si no, deja ver la página y la barra se tiñe con lo que pase por
+  // ahí: azul marino sobre la franja de servicios, turquesa sobre el
+  // botón de WhatsApp. Un fondo translúcido o con backdrop-filter no
+  // cuenta, y la barra del botón tiene las dos cosas.
+  assert.match(html, /<div class="ancla-barra" aria-hidden="true"><\/div>/,
+    'no está el ancla: la barra de iOS vuelve a teñirse con la página');
+  const regla = css.match(/\.ancla-barra\{([^}]*)\}/);
+  assert.ok(regla, 'no encontré la regla del ancla');
+  assert.match(regla[1], /position:fixed/, 'el ancla no es fija: Safari no la mira');
+  assert.match(regla[1], /bottom:0/, 'el ancla no toca el borde de abajo');
+  assert.match(regla[1], /background:var\(--bg\)/,
+    'el ancla no tiene fondo sólido de token: translúcido no cuenta para Safari');
 });

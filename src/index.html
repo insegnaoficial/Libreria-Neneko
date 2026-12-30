@@ -2,25 +2,20 @@
 <html lang="es-AR">
 <head>
 <meta charset="UTF-8">
-<!-- Sin viewport-fit=cover, a propósito.
-     Lo tuvo, con este razonamiento escrito al lado: que sin cover
-     env(safe-area-inset-*) vale 0 y la barra fija de abajo se mete
-     debajo del indicador de inicio del iPhone. Está al revés. Sin
-     cover el navegador recorta la página él mismo y nada se dibuja
-     abajo del indicador; env() vale 0 justamente porque ya no hace
-     falta corregir nada. Los insets existen para arreglar lo que
-     cover rompe.
-     Y cover rompía algo visible: la barra de abajo de Safari es
-     translúcida, así que mostraba la página que le quedaba atrás y
-     se teñía con ella. Cambiaba de color según dónde estuvieras:
-     turquesa cuando le tocaba el botón de WhatsApp, azul marino
-     cuando le tocaba la franja de servicios. Se veía como un cuadro
-     de color pegado abajo, y se confundía con un error de la página.
-     Sin cover la página termina donde empieza la barra y el
-     navegador pinta esa franja con el theme-color, que son los dos
-     --bg. Los env() que quedan en el CSS devuelven 0 y no estorban:
-     todos tienen su valor de respaldo. -->
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- viewport-fit=cover, a propósito, y con la razón bien escrita esta vez.
+     El comentario que estaba acá decía que sin cover la barra fija de
+     abajo se mete debajo del indicador de inicio del iPhone. Eso es al
+     revés: sin cover el navegador recorta la página él mismo.
+     Cover se queda por el motivo opuesto. En iOS la barra de abajo
+     flota POR ENCIMA de la página y es translúcida, así que muestra lo
+     que la página dibuja atrás, con cover o sin cover: se probó sin, y
+     el cuadro de color siguió. Lo único que se puede hacer es decidir
+     qué hay ahí, y para eso hay que saber cuánto mide esa franja.
+     Cover es lo que hace que env(safe-area-inset-bottom) devuelva algo:
+     34 en un iPhone con indicador de inicio, 0 en el resto. Así el aire
+     de la barra flotante sale del teléfono en vez de ser un número
+     fijo que sobra en Android. -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Librería Neneko</title>
 <meta name="description" content="Librería Neneko: fotocopias, impresiones color y blanco y negro y útiles escolares y de oficina en Peña 3102, CABA. Pedís por WhatsApp y retirás en el local.">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -1283,18 +1278,35 @@ section{ padding-block:var(--s8); }
 /* ==========================================================================
    HERO
    ========================================================================== */
-/* El hero ocupa lo que queda de pantalla debajo de la barra, así la franja de
+/* El hero ocupa la pantalla entera debajo de la barra, así la franja de
    servicios arranca recién pasado el pliegue y aparece al scrollear en vez de
    asomar desde el principio.
-   svh y no vh: en el celular vh mide la ventana con la barra del navegador
-   escondida, que es más alto que lo que se ve al entrar, y la franja terminaba
-   asomando igual. El calc con vh queda de respaldo para navegadores sin svh.
-   El contenido se centra vertical en ese alto; el padding es el aire mínimo
-   cuando la ventana es baja y el hero crece más que la pantalla. */
+
+   lvh y no svh, y esto costó tres intentos. svh mide la ventana con las
+   barras del navegador desplegadas, o sea lo que se ve al entrar. Parece
+   lo correcto y no lo es: en iOS la barra de abajo flota POR ENCIMA de la
+   página y es translúcida, así que la franja de pantalla que tapa igual
+   muestra lo que la página dibuja ahí. Con svh el hero termina justo donde
+   empieza esa barra, así que lo que se ve a través es la franja de
+   servicios, y el borde de abajo del teléfono queda con un cuadro de color
+   que cambia solo —azul marino sobre servicios, turquesa sobre el botón de
+   WhatsApp—. Se lee como un error de la página, y es la página.
+   Con lvh el hero mide la pantalla completa, barras incluidas, así que lo
+   que queda abajo de la barra es su propio --bg y no hay color que asome.
+
+   El comentario que estaba acá decía lo contrario: que con vh "la franja
+   terminaba asomando igual". Era cierto entonces y por otro motivo: el
+   contenido se centraba, y centrado en una caja más alta que la pantalla
+   se va para abajo y la reseña queda cortada. Eso lo arregla la alineación,
+   no el alto, y hoy el bloque de celular lo alinea arriba.
+
+   El calc con vh queda de respaldo para navegadores sin lvh; en iOS vh ya
+   mide lo mismo que lvh. El padding es el aire mínimo cuando la ventana es
+   baja y el hero crece más que la pantalla. */
 .hero{
   padding-block:var(--s7);
   min-height:calc(100vh - var(--nav-total));
-  min-height:calc(100svh - var(--nav-total));
+  min-height:calc(100lvh - var(--nav-total));
   display:flex; flex-direction:column; justify-content:center;
 }
 /* En el celular el hero centrado dejaba 176px de aire entre la barra y
@@ -2077,7 +2089,15 @@ body[data-vista-categoria="Servicios"] .shop-group-footer{ display:none; }
   position:fixed; left:0; right:0; bottom:0; z-index:80;
   display:flex; gap:var(--s2);
   padding:var(--s3) var(--s4);
-  padding-bottom:calc(var(--s3) + env(safe-area-inset-bottom, 0px));
+  /* El aire de abajo no es estético: es lo que impide que el botón
+     quede atrás de la barra del navegador. En iOS esa barra flota por
+     encima de la página y es translúcida, así que se ve a través lo
+     que la página dibuja ahí; si le queda botón turquesa abajo, la
+     barra entera se tiñe de turquesa. Mide unos 50pt y flota unos 8
+     sobre el borde, así que su techo está a unos 58: --s8 son 64 y el
+     botón no le llega. Con --s3 (12) le llegaba de lleno, y con --s5
+     (24) también. */
+  padding-bottom:calc(var(--s6) + env(safe-area-inset-bottom, 0px));
   /* El plato de la barra se desvanece hacia arriba en vez de ser un
      rectángulo con una línea encima.
      Era --bg al 92% con blur y un borde de --border. Eso funciona
@@ -3017,10 +3037,39 @@ body[data-category-view="true"] section{
    punto de la página. Aparece recién al pasar el hero para no tapar el CTA
    principal cuando ya está a la vista.
    ========================================================================== */
+/* Safari 26 en iOS decide el color de la franja que queda detrás de su
+   barra flotante mirando si hay un elemento fijo pegado al borde de
+   abajo de la página con fondo SÓLIDO. Si lo encuentra, pinta esa
+   franja con ese color. Si no, deja ver la página a través del vidrio,
+   y entonces la barra se tiñe con lo que pase por ahí: azul marino
+   sobre la franja de servicios, turquesa sobre el botón de WhatsApp.
+   Un fondo translúcido o con backdrop-filter no cuenta para esa
+   búsqueda, y la barra del botón tiene las dos cosas —el degradé que
+   la hace desaparecer sobre las secciones blancas—, así que no
+   califica. Tampoco califica cuando el botón está escondido.
+   Esta tira es el elemento que Safari busca. No se ve nunca: mide 8px
+   y vive abajo de la barra del navegador, que mide unos 58. Ocho y no
+   cuatro porque la búsqueda mira a unos 4px del borde y una tira de
+   exactamente 4 queda justo en el límite. Arriba del hero el fondo ya
+   es --bg, y con la página scrolleada la tapa la barra del botón. Su
+   único trabajo es que esa franja sea --bg y deje de cambiar de color
+   según dónde estés parado. */
+.ancla-barra{
+  position:fixed; left:0; right:0; bottom:0; height:8px;
+  background:var(--bg); z-index:79; pointer-events:none;
+}
 .sticky-cta{
   position:fixed; left:0; right:0; bottom:0; z-index:80;
   padding:var(--s3) var(--s4);
-  padding-bottom:calc(var(--s3) + env(safe-area-inset-bottom, 0px));
+  /* El aire de abajo no es estético: es lo que impide que el botón
+     quede atrás de la barra del navegador. En iOS esa barra flota por
+     encima de la página y es translúcida, así que se ve a través lo
+     que la página dibuja ahí; si le queda botón turquesa abajo, la
+     barra entera se tiñe de turquesa. Mide unos 50pt y flota unos 8
+     sobre el borde, así que su techo está a unos 58: --s8 son 64 y el
+     botón no le llega. Con --s3 (12) le llegaba de lleno, y con --s5
+     (24) también. */
+  padding-bottom:calc(var(--s6) + env(safe-area-inset-bottom, 0px));
   /* El plato de la barra se desvanece hacia arriba en vez de ser un
      rectángulo con una línea encima.
      Era --bg al 92% con blur y un borde de --border. Eso funciona
@@ -3043,7 +3092,7 @@ body[data-category-view="true"] section{
 .sticky-cta.visible{ transform:none; }
 .sticky-cta .btn{ width:100%; }
 @media (max-width:860px){ .sticky-cta{ display:block; } }
-@media (max-width:860px){ .site-footer{ padding-bottom:calc(var(--s5) + 76px + env(safe-area-inset-bottom, 0px)); } }
+@media (max-width:860px){ .site-footer{ padding-bottom:calc(var(--s5) + 96px + env(safe-area-inset-bottom, 0px)); } }
 </style>
 </head>
 <body>
@@ -3674,6 +3723,7 @@ body[data-category-view="true"] section{
   </div>
 </footer>
 
+<div class="ancla-barra" aria-hidden="true"></div>
 <nav class="sticky-cta" id="stickyCta" aria-label="Pedir por WhatsApp">
   <a class="btn btn-primary btn-lg" href="https://wa.me/5491161691209?text=Hola!%20Quer%C3%ADa%20hacer%20una%20consulta" target="_blank" rel="noopener">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 004.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0012.04 2zm0 18.15h-.01a8.2 8.2 0 01-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 01-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24a8.2 8.2 0 015.83 2.42 8.2 8.2 0 012.41 5.83c0 4.54-3.7 8.23-8.24 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.24-.64.8-.78.97-.14.16-.29.18-.54.06-.25-.13-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.01-.38.11-.5.11-.11.25-.29.37-.43.13-.15.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43h-.47c-.17 0-.43.06-.66.31-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.47-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.11-.22-.17-.47-.29z"/></svg>
