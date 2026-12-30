@@ -1281,14 +1281,21 @@ section{ padding-block:var(--s8); }
   min-height:calc(100svh - var(--nav-total));
   display:flex; flex-direction:column; justify-content:center;
 }
-/* En el celular el hero de pantalla entera dejaba 176px de aire entre
-   la barra y el primer texto, y empujaba la reseña y el "abierto
-   ahora" fuera de la primera pantalla. Son justo las dos cosas que
-   convencen a alguien de escribir. Acá el hero ocupa lo que necesita
-   y arranca arriba, en vez de centrarse en una pantalla entera. */
+/* En el celular el hero centrado dejaba 176px de aire entre la barra y
+   el primer texto, y empujaba la reseña y el "abierto ahora" fuera de
+   la primera pantalla. Son justo las dos cosas que convencen a alguien
+   de escribir. Por eso acá el contenido arranca arriba.
+   Lo que no hay que hacer es bajarle también el alto, que es lo que
+   estuvo pasando: con min-height:0 el hero medía 507px y la franja de
+   servicios se metía 251px adentro de la primera pantalla en un
+   iPhone 15 y 339 en un Pro Max, o sea un tercio de la pantalla
+   ocupado por una tarjeta cortada al medio. Es justo lo que el bloque
+   de arriba dice que no tiene que pasar.
+   Las dos cosas son independientes: el alto decide dónde termina la
+   primera pantalla, y la alineación dónde arranca el texto adentro.
+   Alto entero y contenido arriba. */
 @media (max-width:640px){
   .hero{
-    min-height:0;
     justify-content:flex-start;
     padding-block:var(--s6) var(--s7);
   }
@@ -2054,7 +2061,14 @@ body[data-vista-categoria="Servicios"] .shop-group-footer{ display:none; }
   position:fixed; left:0; right:0; bottom:0; z-index:80;
   display:flex; gap:var(--s2);
   padding:var(--s3) var(--s4);
-  padding-bottom:calc(var(--s3) + env(safe-area-inset-bottom, 0px));
+  /* El aire de abajo no es estético: es lo que separa al botón de la
+     barra del navegador. En iOS la página se dibuja debajo de esa
+     barra (viewport-fit=cover) y la barra es translúcida, así que se
+     tiñe con lo que le queda atrás. Con --s3 quedaban 12px limpios
+     debajo del botón (46 en un iPhone, contando el área segura) y la
+     barra tapa cerca de 55: le quedaba botón turquesa abajo y se
+     teñía entera de turquesa. Con --s5 el botón no le llega. */
+  padding-bottom:calc(var(--s5) + env(safe-area-inset-bottom, 0px));
   /* El plato de la barra se desvanece hacia arriba en vez de ser un
      rectángulo con una línea encima.
      Era --bg al 92% con blur y un borde de --border. Eso funciona
@@ -2997,7 +3011,14 @@ body[data-category-view="true"] section{
 .sticky-cta{
   position:fixed; left:0; right:0; bottom:0; z-index:80;
   padding:var(--s3) var(--s4);
-  padding-bottom:calc(var(--s3) + env(safe-area-inset-bottom, 0px));
+  /* El aire de abajo no es estético: es lo que separa al botón de la
+     barra del navegador. En iOS la página se dibuja debajo de esa
+     barra (viewport-fit=cover) y la barra es translúcida, así que se
+     tiñe con lo que le queda atrás. Con --s3 quedaban 12px limpios
+     debajo del botón (46 en un iPhone, contando el área segura) y la
+     barra tapa cerca de 55: le quedaba botón turquesa abajo y se
+     teñía entera de turquesa. Con --s5 el botón no le llega. */
+  padding-bottom:calc(var(--s5) + env(safe-area-inset-bottom, 0px));
   /* El plato de la barra se desvanece hacia arriba en vez de ser un
      rectángulo con una línea encima.
      Era --bg al 92% con blur y un borde de --border. Eso funciona
@@ -3020,7 +3041,7 @@ body[data-category-view="true"] section{
 .sticky-cta.visible{ transform:none; }
 .sticky-cta .btn{ width:100%; }
 @media (max-width:860px){ .sticky-cta{ display:block; } }
-@media (max-width:860px){ .site-footer{ padding-bottom:calc(var(--s5) + 76px + env(safe-area-inset-bottom, 0px)); } }
+@media (max-width:860px){ .site-footer{ padding-bottom:calc(var(--s5) + 88px + env(safe-area-inset-bottom, 0px)); } }
 </style>
 </head>
 <body>

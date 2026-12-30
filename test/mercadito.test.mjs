@@ -486,13 +486,31 @@ test('"Sumar" no parte el renglón del precio', () => {
     'sin order, "Pedir" se separa del precio');
 });
 
-test('en el celular el hero no ocupa una pantalla entera', () => {
-  // Dejaba 176px de aire entre la barra y el primer texto, y empujaba
-  // la reseña y el "abierto ahora" fuera de la primera pantalla. Son
-  // las dos cosas que convencen a alguien de escribir.
+test('en el celular el hero arranca arriba y ocupa la pantalla entera', () => {
+  // Son dos cosas distintas y cada una tiene su palanca. Este test
+  // antes pedía una sola, y de la forma equivocada.
+  //
+  // La reseña y el "abierto ahora" tienen que entrar en la primera
+  // pantalla: son las dos cosas que convencen a alguien de escribir.
+  // Centrado, el hero dejaba 176px de aire entre la barra y el primer
+  // texto y los empujaba fuera. Lo que arregla eso es alinear el
+  // contenido arriba, no achicar la caja.
+  //
+  // Achicarla fue lo que se hizo igual, con min-height:0, y trajo el
+  // problema del otro lado: el hero medía 507px y la franja de
+  // servicios se metía 251px adentro de la primera pantalla en un
+  // iPhone 15 y 339 en un Pro Max, con una tarjeta cortada al medio.
+  // El bloque de arriba del hero dice, desde siempre, que la franja
+  // tiene que arrancar recién pasado el pliegue.
+  //
+  // Alto entero y contenido arriba: las dos cosas a la vez.
   const chico = css.slice(css.indexOf('@media (max-width:640px)'));
-  assert.match(chico, /\.hero\{[^}]*min-height:0/,
-    'el hero sigue reservando la pantalla entera en el celular');
+  const regla = chico.match(/\.hero\{([^}]*)\}/);
+  assert.ok(regla, 'no encontré la regla del hero en el celular');
+  assert.match(regla[1], /justify-content:flex-start/,
+    'el hero se centra en el celular: la reseña se va de la primera pantalla');
+  assert.doesNotMatch(regla[1], /min-height:\s*0/,
+    'el hero no reserva la pantalla: la franja de servicios asoma desde el principio');
 });
 
 test('el botón de la tarjeta no dice "+ Agregado"', () => {
@@ -1098,6 +1116,14 @@ test('las barras flotantes no dibujan un rectángulo', () => {
       `${sel} volvió a tener una línea arriba, que es lo que marca el borde`);
     assert.doesNotMatch(cuerpo, /backdrop-filter:/,
       `${sel} difumina toda la caja, rectángulo incluido: vuelve el escalón`);
+    // Y el aire de abajo, que no es estético: en iOS la página se
+    // dibuja debajo de la barra del navegador (viewport-fit=cover) y
+    // esa barra es translúcida, así que se tiñe con lo que le queda
+    // atrás. Con --s3 quedaban 12px limpios debajo del botón (46 en un
+    // iPhone, contando el área segura) y la barra tapa cerca de 55: le
+    // quedaba botón turquesa abajo y se teñía entera de turquesa.
+    assert.match(cuerpo, /padding-bottom:calc\(var\(--s5\) \+ env\(safe-area-inset-bottom/,
+      `${sel} deja poco aire abajo: el botón se mete abajo de la barra del navegador`);
   }
 });
 
