@@ -1541,3 +1541,65 @@ test('la tarjeta de listas escolares sigue andando sin JavaScript', () => {
   assert.match(todoElJs, /\[data-lista-escolar\][\s\S]{0,400}?preventDefault\(\)/,
     'la tarjeta abre el panel y además se va a WhatsApp');
 });
+
+test('el contador de servicios no se escribe a sí mismo en bucle', () => {
+  // ESTE es el test que importa de los de acá abajo. Hay un
+  // MutationObserver sobre la zona de productos que llama a pintar()
+  // en cada cambio del DOM. pintar() dibuja los contadores, así que
+  // escribir el número siempre —y no sólo cuando cambia— es un bucle
+  // infinito: pintar escribe, el observer ve el cambio, llama a
+  // pintar. La página quedaba congelada al abrir Servicios y el
+  // navegador no respondía más.
+  //
+  // La guarda ya existía para el texto del botón "Sumar", puesta por
+  // el mismo motivo, y la leí sin registrar para qué era. No la
+  // encontró ningún test: la encontró el navegador, colgado.
+  assert.match(todoElJs, /new MutationObserver\(function\(\)\{ pintar\(\); \}\)/,
+    'cambió el observer: revisá si los contadores todavía pueden entrar en bucle');
+
+  const fn = todoElJs.match(/function pintarContadores\(\)\{([\s\S]*?)\n    \}/);
+  assert.ok(fn, 'no encontré pintarContadores');
+  // Toda escritura de textContent adentro tiene que estar guardada por
+  // una comparación con lo que ya dice.
+  const escrituras = [...fn[1].matchAll(/(\w+)\.textContent = (\w+)/g)];
+  assert.ok(escrituras.length >= 2, 'pintarContadores dejó de escribir los contadores');
+  for (const [, quien, que] of escrituras) {
+    const guarda = new RegExp(`${quien}\\.textContent !== ${que}`);
+    assert.match(fn[1], guarda,
+      `pintarContadores escribe ${quien}.textContent sin comparar antes: `
+      + 'con el MutationObserver eso es un bucle infinito y cuelga la página');
+  }
+});
+
+test('la pantalla de servicios cuenta y muestra el total, sin inventarlo', () => {
+  // Una fotocopia no se pide de a una: se piden treinta, y lo que la
+  // persona quiere saber antes de escribir es cuánto le sale.
+  assert.match(js, /const contadorServicio = /, 'se fue el contador de servicios');
+  assert.match(js, /esServicioVista \? contadorServicio\(/,
+    'las tarjetas de servicio dejaron de usar el contador');
+  assert.match(js, /const esServicioVista = categoryName === GRUPO_SERVICIOS;/,
+    'el contador dejó de limitarse a la pantalla de Servicios');
+
+  // El total se calcula al dibujar y no se guarda, por el mismo motivo
+  // que el porcentaje de la oferta: guardado, cambiar el precio desde
+  // el panel dejaría un total diciendo otra cosa que el precio de al
+  // lado.
+  assert.match(todoElJs, /monto \* cant/, 'el total dejó de calcularse');
+  assert.doesNotMatch(js, /data-total-guardado|totalGuardado/, 'el total se está guardando');
+
+  // Y sin precio no hay total: "Consultar" no es un número, y un total
+  // inventado al lado de un precio que no existe es peor que nada.
+  assert.match(todoElJs, /\(cant > 0 && monto !== null\)/,
+    'el total se dibuja aunque no haya precio con qué calcularlo');
+
+  // Un solo parser de precios en toda la página.
+  assert.match(js, /window\._nenekoMonto = montoCanonico;/,
+    'se dejó de compartir el parser de precios');
+  const parsers = (todoElJs.match(/match\(\/\(\\d\[\\d\.\]\*\)/g) || []).length;
+  assert.equal(parsers, 1, `hay ${parsers} parsers de precio: se van a desincronizar`);
+
+  // Los renglones entran a la lista de pedido de siempre, no a una
+  // segunda lista.
+  assert.doesNotMatch(todoElJs, /const servPedido|servicios\s*=\s*new Map\(\)/,
+    'el contador se armó una lista propia en vez de usar la que ya hay');
+});
