@@ -1103,3 +1103,23 @@ test('la maqueta del chat dice la verdad cualquier día de la semana', () => {
     }
   }
 });
+
+test('la barra pegajosa no deja una franja de otro color arriba del hero', () => {
+  // La barra es transparente y pegajosa, así que arriba del hero se ve
+  // una franja de --bg del alto de la barra. Si el hero se pinta de
+  // otro color, esa franja queda como una raya suelta cruzando el tope
+  // —y --bg no aparece en ninguna otra parte de la página, porque todas
+  // las bandas son --surface o la navy, así que se lee como un error y
+  // no como el fondo.
+  //
+  // De día la diferencia es #F8F9FA contra #FFFFFF y no la ve nadie: por
+  // eso estuvo así tanto tiempo. De noche es #12161B contra #1A1F26.
+  //
+  // No se arregla pintando la barra, que se desliza por encima de bandas
+  // de distinto color: un color fijo ahí devuelve el rectángulo cruzando
+  // la pantalla que esta misma barra ya tuvo y se sacó.
+  const hero = html.match(/<section class="hero"[^>]*>/);
+  assert.ok(hero, 'no está la sección del hero');
+  assert.ok(!/background/i.test(hero[0]),
+    `el hero volvió a pintarse de un color propio y la barra deja una franja arriba: ${hero[0]}`);
+});

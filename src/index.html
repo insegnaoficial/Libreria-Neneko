@@ -3035,7 +3035,20 @@ body[data-category-view="true"] section{
   <span id="top"></span>
 
   <!-- ===================== HERO ===================== -->
-  <section class="hero" style="background:var(--surface);">
+  <!-- Sin background propio: el hero se queda con el --bg de la página.
+       Lo tenía en --surface y la barra, que es transparente y pegajosa, dejaba
+       ver arriba una franja de --bg del alto de la barra. Con el hero en otro
+       color esa franja quedaba como una raya suelta cruzando el tope: --bg no
+       se ve en ninguna otra parte de la página, porque todas las bandas son
+       --surface o la navy. De noche la diferencia es #12161B contra #1A1F26 y
+       se nota; de día es #F8F9FA contra #FFFFFF y no la ve nadie, que es por
+       lo que estuvo así tanto tiempo.
+       Se arregla desde el hero y no desde la barra porque la barra se desliza
+       por encima de bandas de colores distintos: pintarla de un color fijo
+       devuelve el rectángulo cruzando la pantalla que esta misma barra ya
+       tuvo. Y --bg es, además, el fondo contra el que --text, --text-2 y
+       --text-3 están verificados AA. -->
+  <section class="hero">
     <div class="container hero-grid">
       <div>
         <span class="eyebrow">Peña 3102 · Recoleta, CABA</span>
