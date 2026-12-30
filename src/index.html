@@ -114,8 +114,8 @@
   ],
   "aggregateRating": {
     "@type": "AggregateRating",
-    "ratingValue": "4.4",
-    "reviewCount": "97",
+    "ratingValue": "4.5",
+    "reviewCount": "100",
     "bestRating": "5"
   },
   "hasService": [
@@ -208,6 +208,13 @@
       "reviewBody": "Excelente atención. Variedad de productos. Muy buenas impresiones y mucha cordialidad y eficiencia. A gusto. Clima agradable. Muy solícitos y amables.",
       "author": {"@type": "Person", "name": "N. Susana Amuchástegui"},
       "datePublished": "2025-01-10"
+    },
+    {
+      "@type": "Review",
+      "reviewRating": {"@type": "Rating", "ratingValue": "5"},
+      "reviewBody": "Tienen una atención de 10! Te ayudan y asesoran en lo que necesites, además tienen de todo! Me encanta esta librería !!",
+      "author": {"@type": "Person", "name": "Luciana Barroso"},
+      "datePublished": "2026-10-15"
     }
   ]
 }
@@ -914,15 +921,17 @@ section{ padding-block:var(--s8); }
   .section-head p{ margin-left:auto; margin-right:auto; }
   .eyebrow{ display:block; }
 
-  /* La tarjeta va a la izquierda, como en modo ancho: fecha, título y
-     resumen son texto para leer, no un cartel. */
-  #blog .blog-card-inner{ text-align:left; }
-  #blog .blog-meta{ justify-content:flex-start; }
+  /* En el celular la tarjeta va centrada, como el resto del texto.
+     En modo ancho sigue a la izquierda, que es donde un resumen de
+     varios renglones se lee mejor. */
+  #blog .blog-card-inner{ text-align:center; }
+  #blog .blog-meta{ justify-content:center; }
   /* El subtítulo queda más cerca de la primera nota. */
   #blog .section-head{ margin-bottom:var(--s6); }
-  /* Y el "Leer la nota" acompaña: con la tarjeta a la izquierda, un
-     botón centrado abajo queda descolgado del texto que abre. */
-  #blog .blog-toggle{ justify-content:flex-start; width:auto; margin-inline:0; gap:var(--s2); margin-bottom:calc(var(--s2) * -1); }
+  /* Y el "Leer la nota" acompaña a la tarjeta: ahora que el texto va
+     centrado, un botón pegado al borde izquierdo queda descolgado de
+     lo que abre. */
+  #blog .blog-toggle{ justify-content:center; width:auto; margin-inline:auto; gap:var(--s2); margin-bottom:calc(var(--s2) * -1); }
 }
 
 /* ==========================================================================
@@ -1562,10 +1571,37 @@ section{ padding-block:var(--s8); }
   .trust-head{ flex-direction:column; justify-content:center; align-items:center; text-align:center; }
   .trust .section-head{ text-align:center; }
   .score{ justify-content:center; margin-left:auto; margin-right:auto; }
-  /* El bloque del promedio sí va centrado, arriba. La reseña no: son
-     cinco renglones de texto de otra persona, y centrados cuestan de
-     leer. La fila de estrellas y la firma mantienen su propio layout. */
-  .review{ text-align:left; }
+  /* En el celular va todo el texto centrado, y eso incluye las
+     reseñas, que acá estuvieron alineadas a la izquierda a propósito.
+     El canje es real y conviene tenerlo escrito: un párrafo de varios
+     renglones centrado cuesta un poco más de leer, porque cada
+     renglón arranca en un lugar distinto y el ojo tiene que buscar
+     dónde sigue. A cambio, en una pantalla angosta el conjunto se ve
+     parejo en vez de un bloque corrido contra el borde izquierdo
+     abajo de un promedio centrado.
+     Se centra sobre los contenedores, no elemento por elemento: las
+     filas de nombre-a-la-izquierda / dato-a-la-derecha son flex y no
+     se mueven con text-align, así que siguen como están. */
+  main, .site-footer{ text-align:center; }
+  /* La pregunta del FAQ y la banda de servicios traen su propio
+     alineado, así que se nombran aparte. El chevron del FAQ vive en
+     su propia columna del flex y no se mueve.
+     La banda lleva .services-grid adelante a propósito: la regla
+     base de .service vive más abajo en el archivo, así que con la
+     misma especificidad le ganaba por orden. Un selector perdido por
+     orden no falla ni avisa; se encontró midiendo el alineado real
+     del DOM, no leyendo el CSS. */
+  /* La pregunta del FAQ es un flex con el chevron a la derecha, así
+     que text-align sola no la mueve: el texto se encoge a su propio
+     ancho y queda pegado a la izquierda igual. Centrarla de verdad
+     pide que el texto tome el renglón entero y que el chevron salga
+     del flujo, anclado al filo derecho, que es donde ya estaba. El
+     padding lateral lo deja de centrarse por debajo del chevron en
+     las preguntas largas. */
+  .faq-summary{ text-align:center; position:relative; }
+  .faq-summary > span:first-child{ flex:1; text-align:center; padding-inline:var(--s5); }
+  .faq-summary .faq-chevron{ position:absolute; right:0; }
+  .services-grid .service{ align-items:center; text-align:center; }
   #ubicacion .section-head{ text-align:center; }
   #ubicacion .section-head h2{ text-align:center; }
   #nosotros .section-head{ text-align:center; }
@@ -1602,7 +1638,7 @@ section{ padding-block:var(--s8); }
      ancho ya iban a la izquierda: esto alinea el celular con eso, no
      inventa nada. */
   #nosotros .about-history{ text-align:center; }
-  #nosotros .about-history p{ text-align:left; text-wrap:pretty; }
+  #nosotros .about-history p{ text-align:center; text-wrap:pretty; }
   #nosotros .about-leer-mas{ display:block; margin-left:auto; margin-right:auto; }
 }
 
@@ -2940,7 +2976,7 @@ body[data-category-view="true"] section{
     color:var(--text-inv-2);
   }
   .footer-col{
-    text-align:left;
+    text-align:center;
     display:flex;
     flex-direction:column;
   }
@@ -3199,8 +3235,8 @@ body[data-category-view="true"] section{
         <div class="trust-row info-badges">
           <span class="rating">
             <span class="stars" aria-hidden="true">★★★★★</span>
-            <strong>4,4</strong>
-            <span>· 97 reseñas en Google</span>
+            <strong>4,5</strong>
+            <span>· 100 reseñas en Google</span>
           </span>
           <span class="status" id="estadoAhora" data-abierto="">
             <span class="dot" aria-hidden="true"></span>
@@ -3280,13 +3316,13 @@ body[data-category-view="true"] section{
       <div class="trust-head">
         <div class="section-head">
           <span class="eyebrow">Lo que dicen los clientes</span>
-          <h2>Casi 100 reseñas nos respaldan</h2>
+          <h2>100 reseñas nos respaldan</h2>
         </div>
         <div class="score">
-          <div class="score-num">4,4</div>
+          <div class="score-num">4,5</div>
           <div class="score-meta">
             <div class="stars" aria-hidden="true">★★★★★</div>
-            <p>97 reseñas en Google</p>
+            <p>100 reseñas en Google</p>
           </div>
         </div>
       </div>
@@ -3309,6 +3345,14 @@ body[data-category-view="true"] section{
           </div>
           <p>Excelente atención. Variedad de productos. Muy buenas impresiones y mucha cordialidad y eficiencia. A gusto. Clima agradable. Muy solícitos y amables.</p>
           <cite>N. Susana Amuchástegui</cite>
+        </blockquote>
+        <blockquote class="review">
+          <div class="review-head">
+            <div class="stars" aria-label="5 de 5 estrellas">★★★★★</div>
+            <span class="review-fecha">Hace 2 meses</span>
+          </div>
+          <p>Tienen una atención de 10! Te ayudan y asesoran en lo que necesites, además tienen de todo! Me encanta esta librería !!</p>
+          <cite>Luciana Barroso</cite>
         </blockquote>
       </div>
     </div>

@@ -683,27 +683,53 @@ test('el horario sigue estando en el pie del celular', () => {
     'desapareció el span del horario del pie: el script no tiene dónde escribirlo');
 });
 
-test('la prosa larga no se centra en el celular', () => {
-  // En modo ancho estos tres bloques ya iban a la izquierda; sólo el
-  // celular los centraba. Centrar texto corrido obliga al ojo a buscar
-  // dónde arranca cada renglón: aguanta una frase, no un párrafo de
-  // trece. Los títulos y los antetítulos sí siguen centrados, que ahí
-  // el centrado es deliberado y funciona.
-  const centrados = [
-    ['#nosotros .about-history p', 'los párrafos de Quiénes somos'],
-    ['.review', 'el cuerpo de las reseñas'],
-    ['#blog .blog-card-inner', 'las tarjetas del blog'],
-  ];
-  for (const [selector, qué] of centrados) {
+test('en el celular va centrado todo el texto, no sólo los títulos', () => {
+  // Esto afirmaba lo contrario hasta que se pidió el cambio, y el
+  // motivo de antes sigue siendo cierto: centrar texto corrido obliga
+  // al ojo a buscar dónde arranca cada renglón, y eso aguanta una
+  // frase mejor que un párrafo de trece. Se eligió igual, porque en
+  // una pantalla angosta un bloque corrido contra el borde izquierdo
+  // abajo de un título centrado se ve desparejo. Queda escrito para
+  // que el canje se conozca si alguien lo vuelve a dar vuelta.
+  //
+  // El grueso lo hace una sola regla sobre los contenedores. Las dos
+  // excepciones traen alineado propio: el <summary> del FAQ, que es
+  // un control, y la banda de servicios, cuya regla base vive más
+  // abajo en el archivo y le ganaba por orden con la misma
+  // especificidad.
+  const chico = cssPelado.slice(cssPelado.indexOf('@media (max-width:640px)'));
+  assert.match(chico, /main,\s*\.site-footer\{[^}]*text-align:center/,
+    'se cayó la regla que centra el texto del celular');
+  // La pregunta del FAQ no alcanza con text-align: es un flex con el
+  // chevron al lado, así que el texto se encoge a su ancho y queda a
+  // la izquierda igual. Se centra de verdad dándole el renglón entero
+  // y sacando el chevron del flujo. Medido: desvío 0 del centro en
+  // las seis preguntas, y sin pisar el chevron de 320 a 430.
+  assert.match(chico, /\.faq-summary > span:first-child\{[^}]*flex:1/,
+    'la pregunta del FAQ no toma el renglón entero: text-align sola no la centra');
+  assert.match(chico, /\.faq-summary \.faq-chevron\{[^}]*position:absolute/,
+    'el chevron del FAQ volvió al flujo y vuelve a correr la pregunta');
+  // Y el "Leer la nota" del blog, que también es flex. Se busca en
+  // todo el CSS y no en el recorte: su regla vive en el bloque de
+  // 520, que está más arriba en el archivo que el de 640.
+  assert.match(cssPelado, /#blog \.blog-toggle\{[^}]*justify-content:center/,
+    'el "Leer la nota" del blog quedó pegado al borde');
+
+  for (const [selector, qué] of [
+    ['.faq-summary', 'la pregunta del FAQ'],
+    ['.services-grid .service', 'la banda de servicios'],
+  ]) {
     const escapado = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regla = new RegExp(`${escapado}\\{[^}]*\\}`, 'g');
-    const encontradas = cssPelado.match(regla) || [];
-    assert.ok(encontradas.length, `no encontré ninguna regla para ${selector}`);
-    for (const r of encontradas) {
-      assert.ok(!/text-align:\s*center/.test(r),
-        `${qué} volvieron a centrarse: ${r.trim()}`);
-    }
+    const regla = chico.match(new RegExp(`${escapado}\\{[^}]*\\}`));
+    assert.ok(regla, `no encontré la regla de ${qué} (${selector})`);
+    assert.match(regla[0], /text-align:center/, `${qué} dejó de centrarse`);
   }
+  // Y que el selector de la banda siga ganándole a su regla base, que
+  // está más abajo en el archivo: con .service a secas empataban en
+  // especificidad y ganaba la de abajo. Un selector perdido por orden
+  // no falla ni avisa.
+  assert.ok(cssPelado.indexOf('.services-grid .service{') < cssPelado.indexOf('\n.service{'),
+    'la regla base de .service ya no está después: revisá si todavía hace falta la especificidad extra');
 });
 
 test('los dos acordeones de la página abren con el mismo ícono', () => {
@@ -1199,4 +1225,57 @@ test('hay un ancla sólida en el borde de abajo para la barra de iOS', () => {
   assert.match(regla[1], /bottom:0/, 'el ancla no toca el borde de abajo');
   assert.match(regla[1], /background:var\(--bg\)/,
     'el ancla no tiene fondo sólido de token: translúcido no cuenta para Safari');
+});
+
+test('cada reseña visible tiene su par en el JSON-LD, y el promedio coincide', () => {
+  // Las reseñas se escriben dos veces: en el HTML que lee la gente y
+  // en el JSON-LD que lee Google. Nada las ataba, así que agregar una
+  // en un solo lado no rompía nada y quedaba una página diciendo tres
+  // cosas y un structured data diciendo dos.
+  // La lista no se escribe acá: sale del archivo, así que una reseña
+  // nueva queda cubierta sin que nadie toque el test.
+  const visibles = [...html.matchAll(/<blockquote class="review">([\s\S]*?)<\/blockquote>/g)]
+    .map(m => ({
+      texto: (m[1].match(/<p>([\s\S]*?)<\/p>/) || ['', ''])[1].trim(),
+      autor: (m[1].match(/<cite>([\s\S]*?)<\/cite>/) || ['', ''])[1].trim(),
+    }));
+  assert.ok(visibles.length >= 2, 'no encontré las reseñas visibles');
+
+  for (const { texto, autor } of visibles) {
+    assert.ok(texto && autor, 'una reseña visible quedó sin texto o sin firma');
+    assert.ok(html.includes(`"reviewBody": "${texto}"`),
+      `la reseña de ${autor} no está en el JSON-LD con el mismo texto`);
+    assert.ok(html.includes(`"name": "${autor}"`),
+      `${autor} no figura como autor en el JSON-LD`);
+  }
+
+  const enJsonLd = (html.match(/"reviewBody":/g) || []).length;
+  assert.equal(enJsonLd, visibles.length,
+    'el JSON-LD tiene otra cantidad de reseñas que la página');
+
+  // Y el promedio, que está escrito en cuatro lugares: el JSON-LD, la
+  // chapa del hero y el bloque grande de la sección de reseñas.
+  const nota = (html.match(/"ratingValue": "(\d[.,]\d)"/) || [])[1];
+  const cuenta = (html.match(/"reviewCount": "(\d+)"/) || [])[1];
+  assert.ok(nota && cuenta, 'no encontré el promedio en el JSON-LD');
+  const conComa = nota.replace('.', ',');
+  assert.ok(html.includes(`<strong>${conComa}</strong>`),
+    `la chapa del hero no dice ${conComa}`);
+  assert.ok(html.includes(`<div class="score-num">${conComa}</div>`),
+    `el bloque de reseñas no dice ${conComa}`);
+  assert.equal((html.match(new RegExp(`${cuenta} reseñas en Google`, 'g')) || []).length, 2,
+    `las dos menciones de "${cuenta} reseñas en Google" no coinciden con el JSON-LD`);
+
+  // Y el título de la sección, que también lleva la cifra escrita en
+  // la prosa. Decía "Casi 100" cuando eran 97; al pasar a 100 quedó
+  // diciendo "casi" de un número exacto. Cualquier número que aparezca
+  // ahí tiene que ser el mismo que el del JSON-LD.
+  const titulo = (html.match(/<h2>([^<]*reseñas nos respaldan)<\/h2>/) || [])[1];
+  assert.ok(titulo, 'no encontré el título de la sección de reseñas');
+  for (const n of titulo.match(/\d+/g) || []) {
+    assert.equal(n, cuenta,
+      `el título dice "${titulo}" y el JSON-LD cuenta ${cuenta} reseñas`);
+  }
+  assert.doesNotMatch(titulo, /casi/i,
+    `el título dice "${titulo}": la cifra es exacta, no aproximada`);
 });
