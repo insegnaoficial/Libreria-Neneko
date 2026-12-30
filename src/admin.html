@@ -603,6 +603,25 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .resumen-lista .dato{ font-size:.875rem; color:var(--text-2); white-space:nowrap; }
 
+/* La × que saca un término de la lista de búsquedas.
+   Fondo, color y borde declarados los tres: un <button> al que la
+   regla le da sólo medidas se queda con la piel del navegador,
+   #3B3B3B de noche. En este repo pasó cuatro veces y las cuatro se
+   encontraron en modo oscuro.
+   Va en --text-3 y no en --closed: borrar un producto es grave y
+   merece el rojo, sacar una palabra de una lista que se vuelve a
+   llenar sola no. Con el rojo, la × pesaba más que el término.
+   36x36 y no 44: va adentro de un renglón de 44 que ya es el área de
+   toque, y a 44 los tres renglones de la lista quedaban pegados. */
+.resumen-lista .olvidar{
+  flex:none; width:36px; height:36px; padding:0;
+  display:grid; place-items:center;
+  background:var(--surface); color:var(--text-3);
+  border:1px solid var(--border); border-radius:var(--r-full);
+  font-size:1.125rem; line-height:1; cursor:pointer;
+}
+.resumen-lista .olvidar:hover{ background:var(--surface-2); color:var(--text); }
+
 /* ============ Barra lateral de escritorio ============
    Mobile-first: acá no hay nada. Todo lo de la barra vive en el bloque
    de 1024px de más abajo. */
@@ -2203,6 +2222,12 @@ img.mini{ display:block; }
     // tener un número de verdad. Un cero inventado diría "no te
     // escribió nadie", que es peor que no decir nada.
     clics: null,
+
+    // La lista de lo que buscaron en la página y no estaba. Igual que
+    // clics: arranca en null y se queda en null si la carga falla, así
+    // la caja no aparece en vez de aparecer vacía mintiendo que nadie
+    // buscó nada.
+    busquedas: null,
   };
 
   const $ = (s) => document.querySelector(s);
@@ -2305,6 +2330,7 @@ img.mini{ display:block; }
       dibujar();
     }
     cargarClics();
+    cargarBusquedas();
   }
 
   /**
@@ -2330,6 +2356,48 @@ img.mini{ display:block; }
       estado.clics = await api('/api/clic');
       if (estado.vista === 'resumen') dibujar();
     } catch { /* el panel anda igual sin esto */ }
+  }
+
+  /**
+   * Lo que la gente buscó en la página y no encontró.
+   *
+   * Mismo trato que los clics y por los mismos tres motivos: aparte de
+   * cargar() para que un despliegue sin db/migracion-busquedas.sql no
+   * la deje sin catálogo, después para no hacerla esperar, y con catch
+   * vacío para que la caja no aparezca en vez de aparecer vacía.
+   */
+  async function cargarBusquedas() {
+    try {
+      const r = await api('/api/busqueda');
+      estado.busquedas = r.busquedas || [];
+      if (estado.vista === 'resumen') dibujar();
+    } catch { /* el panel anda igual sin esto */ }
+  }
+
+  /**
+   * Saca un término de la lista.
+   *
+   * Existe porque hay dos casos que no se pueden distinguir desde acá
+   * y los dos terminan igual: algo que ella ya decidió no traer, y
+   * algo que alguien escribió para molestar. El buscador es público y
+   * cualquiera escribe lo que quiere; la única defensa honesta es que
+   * sacarlo sea un toque.
+   *
+   * Se borra de la pantalla primero y se avisa al servidor después: si
+   * el pedido falla, vuelve en la próxima carga y no pasó nada. Al
+   * revés —esperar al servidor— deja el renglón ahí mientras tanto y
+   * parece que el toque no hizo nada.
+   */
+  async function olvidarBusqueda(texto) {
+    estado.busquedas = (estado.busquedas || []).filter((b) => b.texto !== texto);
+    dibujar();
+    try {
+      await api('/api/busqueda', {
+        method: 'DELETE',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ q: texto }),
+      });
+    } catch { /* vuelve en la próxima carga */ }
   }
 
   // ============================================================
@@ -2858,6 +2926,40 @@ img.mini{ display:block; }
             <span class="dato">${estado.clics.mes} ${estado.clics.mes === 1 ? 'vez' : 'veces'}</span>
           </li>
         </ul>
+      </div>` : ''}
+
+      ${/* Esto no es una métrica: es la lista de compras. Un número de
+             visitas no le dice qué hacer el lunes; "buscaron témperas
+             siete veces y no tenés" sí. Por eso va arriba de los
+             grupos y abajo de los clics: después de cuánta gente
+             escribió, que es el resultado, viene qué le falta para que
+             escriban más.
+
+             Cuando la lista está vacía la caja igual aparece, al
+             revés que la de clics. La diferencia es que una lista
+             vacía acá es una NOTICIA —no hubo nadie que se fuera con
+             las manos vacías— y un cero en los clics es sólo un cero.
+             null, en cambio, es "no se pudo cargar", y eso no se
+             dibuja ni acá ni allá. */ ''}
+      ${estado.busquedas ? `
+      <div class="resumen-caja">
+        <h2>Lo que buscaron y no tenés</h2>
+        <p>Lo que alguien escribió en el buscador de tu página sin encontrar nada.
+           Sirve para saber qué conviene traer. No sabemos quién lo buscó.</p>
+        ${estado.busquedas.length ? `
+        <ul class="resumen-lista">
+          ${estado.busquedas.map((b) => `
+          <li>
+            <span class="nombre">${esc(b.texto)}</span>
+            <span class="dato">${b.cuenta} ${b.cuenta === 1 ? 'vez' : 'veces'}</span>
+            <button class="olvidar" type="button" data-olvidar="${esc(b.texto)}"
+                    aria-label="Sacar «${esc(b.texto)}» de la lista">&times;</button>
+          </li>`).join('')}
+        </ul>
+        <p class="ayuda" style="margin:var(--s3) 0 0">Tocá la × para sacar algo que
+           ya decidiste no traer. Lo que nadie vuelve a buscar en dos meses se borra solo.</p>`
+        : '<p class="ayuda" style="margin:0"><span class="cifra-punto" data-tono="ok"></span>'
+          + 'Nadie se fue sin encontrar lo que buscaba.</p>'}
       </div>` : ''}
 
       ${/* Sin SECCION_TODO: no es una sección de la base y no tiene
@@ -4185,6 +4287,13 @@ img.mini{ display:block; }
     abrirTutorial();
   });
   $('#miga-paseo').addEventListener('click', () => abrirTutorial(PASOS_SERVICIOS));
+  // Por delegación: los renglones de búsquedas los dibuja el JS y se
+  // redibujan enteros en cada cambio, así que un oyente por botón se
+  // perdería en el primer dibujado.
+  $('#pantalla').addEventListener('click', (e) => {
+    const x = e.target.closest?.('[data-olvidar]');
+    if (x) olvidarBusqueda(x.dataset.olvidar);
+  });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') cerrarAyuda();
   });

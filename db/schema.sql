@@ -202,3 +202,42 @@ begin
      set actualizado_en = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
    where id = new.id;
 end;
+
+-- ============================================================
+-- Lo que la gente busca y no está
+--
+-- Cuando alguien escribe algo en el buscador de la página y no
+-- aparece nada, se anota acá. No es tráfico: es la lista de compras.
+--
+-- No se guarda quién, ni de dónde, ni a qué hora. El único dato de
+-- tiempo es el día de la última vez, y está para poder olvidar lo
+-- viejo. El análisis completo —qué puede hacer alguien que descubra
+-- el endpoint, y qué no se puede evitar— está en
+-- functions/api/busqueda.js.
+--
+-- En una base que ya existe se agrega con db/migracion-busquedas.sql.
+-- ============================================================
+
+create table if not exists busquedas (
+  -- Ya normalizado por el Worker: minúsculas, sin acentos, recortado.
+  texto text primary key,
+
+  cuenta integer not null default 0,
+
+  -- El día en hora de Buenos Aires, igual que en `clics` y por el
+  -- mismo motivo: con UTC el día cambiaría a las 21:00 local, en plena
+  -- franja de atención. Argentina no mueve el reloj, son tres horas
+  -- fijas. Sirve para olvidar lo viejo, no para ubicar a nadie.
+  visto_en text not null,
+
+  constraint busquedas_cuenta_no_negativa check (cuenta >= 0),
+
+  -- Menos de dos letras no es una búsqueda, es una tecla suelta. Más
+  -- de cuarenta no es un producto, es otra cosa.
+  constraint busquedas_texto_sensato check (length(texto) between 2 and 40)
+);
+
+-- La lista se pide ordenada por cuántas veces, y recortada a lo
+-- reciente. Sin esto son dos barridas de tabla cada vez que abre el
+-- Resumen.
+create index if not exists busquedas_por_peso on busquedas (visto_en desc, cuenta desc);

@@ -244,6 +244,44 @@ Las columnas se agregan a una base que ya existe con `db/migracion-ofertas.sql`,
 idempotente**: SQLite no tiene `add column if not exists` y una segunda corrida falla sin
 cambiar nada.
 
+### Lo que buscan y no está
+
+Cuando alguien escribe algo en el buscador de la página y no aparece nada, se anota en la
+tabla `busquedas`. **No es una métrica de tráfico: es la lista de compras.** "Buscaron
+témperas siete veces y no tenés" es una decisión de compra; "entraron 340 personas" no le
+dice qué hacer el lunes.
+
+Se guarda el texto normalizado —minúsculas, sin acentos, sin espacios de más— y cuántas
+veces. **No se guarda quién, ni de dónde, ni a qué hora**: ni IP, ni user-agent, ni sesión.
+El único dato de tiempo es el día de la última vez, y está para poder olvidar: lo que nadie
+vuelve a buscar en 60 días se borra solo, al leer la lista.
+
+`/api/busqueda` es el **segundo endpoint público que escribe**, y a diferencia de
+`/api/clic` este sí lee el cuerpo. Eso cambia el análisis y está escrito entero arriba del
+archivo. Lo que importa acá:
+
+- El texto entra **siempre ligado**, nunca pegado a la consulta.
+- El largo está acotado en **dos lugares**: el Worker y un CHECK de la tabla. Si los dos
+  números se separan, la base rechaza lo que el Worker aceptó; un test los compara.
+- Lo que no parece una búsqueda se descarta: menos de dos caracteres útiles, más de 40, o
+  cualquier cosa con `<` o `>`. Esto último no es seguridad —el panel escapa todo— sino que
+  la lista se pueda leer de un vistazo.
+- **Lo que no se puede evitar:** alguien puede escribir cualquier cosa y la dueña la va a
+  leer. No hay forma de impedirlo sin pedirle identificación a cada visitante, que es
+  exactamente lo que este sitio no hace. La salida es que sacar un término sea un toque.
+
+Dos agujeros que aparecieron probando el endpoint con `curl` y que ningún test había
+previsto: un cuerpo `{"q":{"a":1}}` guardaba `[object object]` en la lista de compras, y un
+`<script>` quedaba ahí al lado de "témperas". **Los encontró la prueba a mano, no el
+razonamiento.**
+
+La página anota **sólo cuando el buscador no encontró nada**, y sólo al confirmar con Enter
+o el icono. Si alguna vez se agrega búsqueda en vivo, hay que sacar esa llamada de ahí: la
+lista se llenaría de prefijos ("te", "tem", "temp") y el término real quedaría enterrado
+abajo de sus propios pedazos. Un test lo afirma.
+
+Las columnas se agregan a una base que ya existe con `db/migracion-busquedas.sql`.
+
 ### Las tres secciones del panel
 
 La base conoce dos secciones y tiene un CHECK que lo exige: `novedades` y `menu`.

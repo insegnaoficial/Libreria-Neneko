@@ -5303,6 +5303,29 @@ section[style*="var(--surface-inv-2)"]::before{
       });
 
       if(searchResults.length === 0){
+        // Lo que alguien buscó y no está es la lista de compras de la
+        // dueña: "buscaron témperas siete veces y no tenés" es una
+        // decisión de compra, no un número para mirar. Se anota sólo
+        // acá, en el cero: una búsqueda que encontró algo no dice nada
+        // que ella no sepa ya.
+        //
+        // Esto corre SÓLO cuando la persona aprieta Enter o el icono,
+        // nunca tecla por tecla. Si algún día se agrega búsqueda en
+        // vivo, hay que sacar esta llamada de acá o la lista se llena
+        // de prefijos: "te", "tem", "temp", "tempe"... todos sin
+        // resultado, todos anotados, y el término real enterrado abajo
+        // de sus propios pedazos. Un test lo afirma.
+        //
+        // sendBeacon y no fetch: no hay respuesta que esperar, y si la
+        // persona se va de la página en ese instante el navegador lo
+        // manda igual. Falla en silencio a propósito: que no se pueda
+        // anotar una búsqueda no es motivo para romperle la pantalla a
+        // nadie.
+        try {
+          navigator.sendBeacon?.('/api/busqueda',
+            new Blob([JSON.stringify({ q: query })], { type: 'application/json' }));
+        } catch { /* sin registro, la página sigue igual */ }
+
         wrap.innerHTML = `<div style="padding: var(--s6); text-align: center; color: var(--text-2);">
           <p>No encontramos productos que coincidan con "<strong>${esc(query)}</strong>"</p>
         </div>`;
