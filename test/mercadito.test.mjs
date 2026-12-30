@@ -1116,14 +1116,6 @@ test('las barras flotantes no dibujan un rectángulo', () => {
       `${sel} volvió a tener una línea arriba, que es lo que marca el borde`);
     assert.doesNotMatch(cuerpo, /backdrop-filter:/,
       `${sel} difumina toda la caja, rectángulo incluido: vuelve el escalón`);
-    // Y el aire de abajo, que no es estético: en iOS la página se
-    // dibuja debajo de la barra del navegador (viewport-fit=cover) y
-    // esa barra es translúcida, así que se tiñe con lo que le queda
-    // atrás. Con --s3 quedaban 12px limpios debajo del botón (46 en un
-    // iPhone, contando el área segura) y la barra tapa cerca de 55: le
-    // quedaba botón turquesa abajo y se teñía entera de turquesa.
-    assert.match(cuerpo, /padding-bottom:calc\(var\(--s5\) \+ env\(safe-area-inset-bottom/,
-      `${sel} deja poco aire abajo: el botón se mete abajo de la barra del navegador`);
   }
 });
 

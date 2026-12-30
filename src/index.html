@@ -2,9 +2,25 @@
 <html lang="es-AR">
 <head>
 <meta charset="UTF-8">
-<!-- viewport-fit=cover: sin esto env(safe-area-inset-*) vale 0 y la barra fija
-     de abajo se mete debajo del indicador de inicio del iPhone. -->
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<!-- Sin viewport-fit=cover, a propósito.
+     Lo tuvo, con este razonamiento escrito al lado: que sin cover
+     env(safe-area-inset-*) vale 0 y la barra fija de abajo se mete
+     debajo del indicador de inicio del iPhone. Está al revés. Sin
+     cover el navegador recorta la página él mismo y nada se dibuja
+     abajo del indicador; env() vale 0 justamente porque ya no hace
+     falta corregir nada. Los insets existen para arreglar lo que
+     cover rompe.
+     Y cover rompía algo visible: la barra de abajo de Safari es
+     translúcida, así que mostraba la página que le quedaba atrás y
+     se teñía con ella. Cambiaba de color según dónde estuvieras:
+     turquesa cuando le tocaba el botón de WhatsApp, azul marino
+     cuando le tocaba la franja de servicios. Se veía como un cuadro
+     de color pegado abajo, y se confundía con un error de la página.
+     Sin cover la página termina donde empieza la barra y el
+     navegador pinta esa franja con el theme-color, que son los dos
+     --bg. Los env() que quedan en el CSS devuelven 0 y no estorban:
+     todos tienen su valor de respaldo. -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Librería Neneko</title>
 <meta name="description" content="Librería Neneko: fotocopias, impresiones color y blanco y negro y útiles escolares y de oficina en Peña 3102, CABA. Pedís por WhatsApp y retirás en el local.">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -2061,14 +2077,7 @@ body[data-vista-categoria="Servicios"] .shop-group-footer{ display:none; }
   position:fixed; left:0; right:0; bottom:0; z-index:80;
   display:flex; gap:var(--s2);
   padding:var(--s3) var(--s4);
-  /* El aire de abajo no es estético: es lo que separa al botón de la
-     barra del navegador. En iOS la página se dibuja debajo de esa
-     barra (viewport-fit=cover) y la barra es translúcida, así que se
-     tiñe con lo que le queda atrás. Con --s3 quedaban 12px limpios
-     debajo del botón (46 en un iPhone, contando el área segura) y la
-     barra tapa cerca de 55: le quedaba botón turquesa abajo y se
-     teñía entera de turquesa. Con --s5 el botón no le llega. */
-  padding-bottom:calc(var(--s5) + env(safe-area-inset-bottom, 0px));
+  padding-bottom:calc(var(--s3) + env(safe-area-inset-bottom, 0px));
   /* El plato de la barra se desvanece hacia arriba en vez de ser un
      rectángulo con una línea encima.
      Era --bg al 92% con blur y un borde de --border. Eso funciona
@@ -3011,14 +3020,7 @@ body[data-category-view="true"] section{
 .sticky-cta{
   position:fixed; left:0; right:0; bottom:0; z-index:80;
   padding:var(--s3) var(--s4);
-  /* El aire de abajo no es estético: es lo que separa al botón de la
-     barra del navegador. En iOS la página se dibuja debajo de esa
-     barra (viewport-fit=cover) y la barra es translúcida, así que se
-     tiñe con lo que le queda atrás. Con --s3 quedaban 12px limpios
-     debajo del botón (46 en un iPhone, contando el área segura) y la
-     barra tapa cerca de 55: le quedaba botón turquesa abajo y se
-     teñía entera de turquesa. Con --s5 el botón no le llega. */
-  padding-bottom:calc(var(--s5) + env(safe-area-inset-bottom, 0px));
+  padding-bottom:calc(var(--s3) + env(safe-area-inset-bottom, 0px));
   /* El plato de la barra se desvanece hacia arriba en vez de ser un
      rectángulo con una línea encima.
      Era --bg al 92% con blur y un borde de --border. Eso funciona
@@ -3041,7 +3043,7 @@ body[data-category-view="true"] section{
 .sticky-cta.visible{ transform:none; }
 .sticky-cta .btn{ width:100%; }
 @media (max-width:860px){ .sticky-cta{ display:block; } }
-@media (max-width:860px){ .site-footer{ padding-bottom:calc(var(--s5) + 88px + env(safe-area-inset-bottom, 0px)); } }
+@media (max-width:860px){ .site-footer{ padding-bottom:calc(var(--s5) + 76px + env(safe-area-inset-bottom, 0px)); } }
 </style>
 </head>
 <body>
