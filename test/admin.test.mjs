@@ -1282,12 +1282,23 @@ test('la etiqueta de precio de la lista no agarra la caja del renglón de precio
 });
 
 test('las dos acciones de la lista entran en un solo renglón', () => {
-  // Con padding --s4 los dos botones suman 174 + 180 + 12 de hueco =
-  // 366 px y el renglón de un celular de 390 mide 358: se pasaban por 8
-  // y flex-wrap los mandaba a una línea cada uno, dos cajas sueltas una
-  // abajo de la otra. --s3 los deja en 350.
-  const regla = bloque(/\.btn-orden\{[^}]*\}/);
-  assert.ok(regla, 'no se encontró .btn-orden');
+  // Siguen compartiendo renglón, ahora adentro de .acciones y abajo de
+  // "Agregar un producto". El motivo del padding no cambió: con --s4
+  // los dos sumaban 174 + 180 + 12 de hueco = 366 px contra los 358
+  // que mide el renglón de un celular de 390, y flex-wrap los mandaba
+  // a una línea cada uno. --s3 los deja en 350.
+  //
+  // Medido con los tres juntos: en celular la botonera son dos
+  // renglones y 120 px —el principal arriba a lo ancho, estos dos
+  // abajo—, y de 760 para arriba los tres en un renglón de 52.
+  // \n antes del selector, para agarrar la regla BASE y no la primera
+  // que termine en ".btn-orden{": desde que existe `.acciones
+  // .btn-orden{...}` la expresión vieja matcheaba ésa, que no tiene
+  // padding, y el test se puso rojo con el CSS correcto. Es la trampa
+  // que este repo ya pisó varias veces: una expresión que toma la
+  // primera coincidencia da un resultado que depende del orden.
+  const regla = bloque(/\n\.btn-orden\{[^}]*\}/);
+  assert.ok(regla, 'no se encontró la regla base de .btn-orden');
   const pad = (regla.match(/padding\s*:\s*([^;]+);/) || [])[1] || '';
   assert.match(
     pad, /var\(--s3\)/,
@@ -2152,9 +2163,14 @@ test('el título y la acción principal están en la misma fila', () => {
   // Pedido: título y subtítulo a la izquierda, "Agregar un producto" a
   // la derecha y a la misma altura. Antes el botón iba abajo, centrado
   // y a todo el ancho.
-  const fila = html.match(/<div class="encabezado-fila">([\s\S]*?)<\/div>\s*<!--|<div class="encabezado-fila">([\s\S]*?)\n    <\/div>/);
-  assert.ok(fila, 'no está la fila del encabezado');
-  const dentro = fila[0];
+  // Se corta en la barra de herramientas, que es lo que viene después,
+  // y no en el primer </div>: los botones se agruparon adentro de un
+  // .acciones, así que el primer cierre ya no es el de la fila. Con el
+  // corte viejo el test se puso rojo con el markup correcto.
+  const desde = html.indexOf('<div class="encabezado-fila">');
+  const hasta = html.indexOf('class="herramientas"', desde);
+  assert.ok(desde >= 0 && hasta > desde, 'no está la fila del encabezado');
+  const dentro = html.slice(desde, hasta);
   assert.match(dentro, /id="encabezado"/, 'el título no está en la fila');
   assert.match(dentro, /id="btn-nuevo"/, 'el botón principal no está en la fila');
 
@@ -2219,12 +2235,137 @@ test('el encabezado y la barra de orden siguen el ancho de la lista', () => {
   // Las dos reglas se enganchan a la clase de la fila y no a una
   // bandera del estado, que es lo mismo que mira la grilla para
   // apagarse: así no se pueden desincronizar.
-  assert.match(css, /#pantalla > main:has\(\.grupo > \.fila\) > \.barra-orden\{[^}]*--ancho-grilla/,
-    'la barra de orden no se ensancha con la grilla');
+  // La miga de pan va en el mismo grupo, y se agregó tarde: cuando se
+  // arregló la barra de orden se arregló lo que se estaba mirando y la
+  // miga quedó con el tope de 720. Medido adentro de un grupo a 1920,
+  // el botón de volver arrancaba en x=740 mientras todo lo demás
+  // arrancaba en 458.
+  //
+  // No se busca el selector literal, que es como estaba y se puso rojo
+  // en cuanto la regla pasó a tener dos: se busca la regla que
+  // ensancha y se mira que los dos estén adentro. Así agregar un
+  // tercero no rompe el test, y sacar uno sí.
+  const ensancha = [...css.matchAll(/([^{}]*):has\(\.grupo > \.fila\)([^{]*)\{([^}]*)\}/g)]
+    .filter((m) => m[3].includes('--ancho-grilla'));
+  assert.ok(ensancha.length, 'no hay ninguna regla que ensanche con la grilla');
+  // Partido por coma y comparando el selector entero, no con includes:
+  // escrito con includes, renombrar .miga a .miga-x lo daba por bueno
+  // porque una cadena contiene a la otra. El mutante sobrevivió y por
+  // eso se vio.
+  const selectores = ensancha.flatMap((m) => (m[1] + ':has(.grupo > .fila)' + m[2])
+    .split(',').map((x) => x.trim()));
+  for (const quien of ['.barra-orden', '.miga']) {
+    assert.ok(selectores.some((sel) => sel.endsWith(quien)),
+      `${quien} no se ensancha con la grilla: queda en 720 al lado de una lista de 1284`);
+  }
   for (const modo of ['.fila-orden', '.fila-precio-edicion']) {
     const re = new RegExp(`#pantalla > main:has\\(\\${modo}\\) \\.encabezado-fila`);
     assert.match(css, re, `en ${modo} el encabezado no vuelve al ancho de lectura`);
     assert.match(css, new RegExp(`#pantalla > main:has\\(\\${modo}\\) \\.herramientas`),
       `en ${modo} la barra de herramientas no vuelve al ancho de lectura`);
   }
+});
+
+test('cada paso del tutorial señala algo que existe en el panel', () => {
+  // El tutorial se escribió una vez y el panel siguió cambiando. Un
+  // paso que apunta a un id que ya no está no falla ni avisa: la
+  // tarjeta aparece sin señalar nada, o el paso se saltea solo.
+  // Lo que se afirma es que todo selector del paseo exista en el
+  // archivo, que es lo que no se puede romper en silencio.
+  const pasos = html.match(/const PASOS = \[([\s\S]*?)\n  \];/);
+  assert.ok(pasos, 'no encontré los pasos del tutorial');
+  const sels = [...pasos[1].matchAll(/sel:\s*'([^']+)'/g)].map((m) => m[1]);
+  assert.ok(sels.length >= 5, 'el tutorial se quedó casi sin pasos que señalen algo');
+  for (const sel of sels) {
+    // Un paso puede ofrecer varios candidatos separados por coma; basta
+    // con que exista uno, que es lo que hace querySelector.
+    const alguno = sel.split(',').map((x) => x.trim()).some((uno) => {
+      const id = uno.match(/^#([\w-]+)$/);
+      if (id) return new RegExp(`id="${id[1]}"`).test(html);
+      const cls = uno.match(/^\.([\w-]+)$/);
+      if (cls) return new RegExp(`class="[^"]*\\b${cls[1]}\\b`).test(html)
+        || new RegExp(`'${cls[1]}'`).test(html);
+      return html.includes(uno);
+    });
+    assert.ok(alguno, `el tutorial señala "${sel}", que no existe en el panel`);
+  }
+
+  // Y que nombre las ofertas: es la única función que cambia cómo se
+  // ve el producto sin tocar el nombre ni el precio, y el paseo
+  // estuvo sin mencionarlas desde que se agregaron.
+  assert.ok(sels.includes('#f-oferta'),
+    'el tutorial dejó de mostrar las ofertas, que es la función que nadie descubre sola');
+
+  // El tutorial no puede prometer una cantidad de campos: la ficha ya
+  // pasó de cuatro a diez una vez.
+  //
+  // Sobre `sinNotas` y no sobre el bloque crudo, por la lección que
+  // este archivo ya aprendió: un test que busca texto adentro de un
+  // comentario se cree lo que el comentario cuenta. Acá salió al
+  // revés y por eso se vio: el comentario que explica el arreglo cita
+  // la frase vieja, y el test se puso rojo con el código correcto.
+  const sinNotas = pasos[1].split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
+  assert.doesNotMatch(sinNotas, /pide cuatro cosas/,
+    'el tutorial volvió a prometer que la ficha pide exactamente cuatro cosas');
+});
+
+test('la pestaña del panel dice qué es, y el grupo nuevo no se abre desde Catálogo Completo', () => {
+  // La pestaña decía "Productos · Librería Neneko". El panel no es la
+  // pantalla de productos: es el panel, y tiene además el Resumen, la
+  // ayuda y las tres secciones. Con varias pestañas abiertas, el
+  // rótulo es lo único que las distingue.
+  const t = html.match(/<title>([^<]*)<\/title>/);
+  assert.ok(t, 'el panel se quedó sin <title>');
+  assert.match(t[1], /^Panel\s·\sLibrería Neneko$/,
+    `la pestaña del panel dice "${t[1]}"`);
+
+  // El botón de grupo nuevo no va en Catálogo Completo. Esa solapa no
+  // es una sección de la base —es las otras dos juntas— así que un
+  // grupo abierto desde ahí tiene que caer en alguna, y la única
+  // respuesta posible era "en el menú": una decisión que la pantalla
+  // toma sola y que el que aprieta no pidió. Cada sección tiene su
+  // botón en su propia solapa, que es donde la pregunta no existe.
+  const fn = html.match(/function botonGrupoNuevo\(\) \{([\s\S]*?)\n  \}/);
+  assert.ok(fn, 'no encontré botonGrupoNuevo');
+  assert.match(fn[1], /if \(estado\.seccion === SECCION_TODO\) return '';/,
+    'el botón de grupo nuevo volvió a aparecer en Catálogo Completo');
+  // Y que la guarda esté ANTES de armar el rótulo: puesta después
+  // sigue devolviendo el botón y el test de arriba pasaría igual.
+  const corte = fn[1].indexOf("SECCION_TODO) return '';");
+  assert.ok(corte >= 0 && corte < fn[1].indexOf('btn-grupo-nuevo'),
+    'la guarda quedó después de armar el botón, así que no lo evita');
+});
+
+test('las tres acciones del catálogo viven juntas', () => {
+  // Las tres cambian algo del catálogo: una suma un producto, otra el
+  // orden y otra los precios. Estaban en dos alturas distintas —
+  // "Agregar" en el encabezado y las otras dos en una barra abajo del
+  // buscador— así que la misma clase de acción se buscaba en dos
+  // lugares de la pantalla.
+  const desde = html.indexOf('<div class="acciones">');
+  assert.ok(desde >= 0, 'se fue el grupo de acciones del encabezado');
+  const grupo = html.slice(desde, html.indexOf('class="herramientas"', desde));
+  for (const id of ['btn-nuevo', 'btn-ordenar', 'btn-precios']) {
+    assert.ok(grupo.includes(`id="${id}"`), `${id} no está con las otras acciones`);
+  }
+  // Y que el grupo esté adentro del encabezado, no suelto arriba.
+  assert.ok(html.indexOf('<div class="encabezado-fila">') < desde,
+    'el grupo de acciones se salió del encabezado');
+
+  // La barra de orden se queda sólo con su instrucción, y se muestra
+  // sólo cuando esa instrucción se muestra: atada a
+  // (puedeOrdenar || puedePrecios) quedaba un renglón vacío con su
+  // margen en toda pantalla de grupo, ahora que no tiene botones.
+  const barra = html.match(/<div class="barra-orden"[\s\S]*?<\/div>/);
+  assert.ok(barra, 'no está la barra de orden');
+  assert.doesNotMatch(barra[0], /<button/,
+    'volvió a haber botones en la barra de orden, abajo del buscador');
+  assert.match(html, /\$\('#barra-orden'\)\.hidden = \$\('#orden-texto'\)\.hidden;/,
+    'la barra de orden puede quedar visible y vacía');
+
+  // Misma altura en la fila: sueltos no importaba, juntos un botón de
+  // 44 al lado de uno de 52 se ve como un escalón.
+  const r = css.match(/\.acciones \.btn-orden\{([^}]*)\}/g) || [];
+  assert.ok(r.some((x) => /min-height:52px/.test(x)),
+    'los botones secundarios no igualan la altura del principal en la fila');
 });

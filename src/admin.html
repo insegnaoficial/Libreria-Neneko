@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Productos · Librería Neneko</title>
+<title>Panel · Librería Neneko</title>
 
 <!--
   ============================================================
@@ -240,6 +240,40 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
      pidió. */
   .encabezado-fila .titulo-grande{ padding-bottom:0; }
   .encabezado-fila .accion-principal{ width:auto; margin-bottom:0; flex:none; }
+}
+
+/* Los tres botones de acción. En celular se apilan a ancho completo,
+   que es como estaba "Agregar" solo; de 760 para arriba van en fila.
+   flex-wrap y no nowrap: con los tres visibles y un título largo, en
+   una tablet angosta el tercero se partía por la mitad, y un botón
+   cortado es peor que un botón en el renglón de abajo. */
+.acciones{
+  display:flex; flex-wrap:wrap; gap:var(--s2);
+}
+/* En el celular no van los tres apilados. Medido: tres botones a
+   ancho completo son 156 px de botonera antes de la primera fila de
+   la lista, y antes eran 52 —"Agregar" arriba y los otros dos
+   compartiendo un renglón más abajo—. Así que el principal se queda a
+   lo ancho, que es lo que era, y los dos secundarios comparten el
+   renglón de abajo, que es la densidad que ya tenían. Lo que cambia es
+   que ahora están juntos, que es lo que se pidió, no que ocupen más.
+   Por eso los secundarios van al 50% menos medio hueco: con flex:1 a
+   secas, el día que uno de los dos esté oculto el otro ocuparía el
+   renglón entero, que es lo correcto, y con dos quedan parejos. */
+.acciones .accion-principal{ flex:1 1 100%; }
+.acciones .btn-orden{ flex:1 1 calc(50% - var(--s2) / 2); min-width:0; }
+@media (min-width:760px){
+  .acciones{
+    align-items:center; justify-content:flex-end;
+  }
+  .acciones .accion-principal,
+  .acciones .btn-orden{ flex:none; }
+  /* Misma altura que el principal. Sueltos no importaba —vivían en
+     barras distintas— pero en la misma fila la diferencia de 52 a 44
+     se ve como un escalón. Se iguala el secundario al principal y no
+     al revés: el principal es el que tiene el área de tap holgada.
+     Medido: 52 los tres. */
+  .acciones .btn-orden{ margin-bottom:0; min-height:52px; }
 }
 
 /* --- La barra de herramientas: buscador + filtro --- */
@@ -801,7 +835,19 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
      vuelve con ella. Mismo mecanismo que usa .grupo:has(> .fila) para
      prender y apagar la grilla, para que las dos cosas no se puedan
      desincronizar. */
-  #pantalla > main:has(.grupo > .fila) > .barra-orden{
+  #pantalla > main:has(.grupo > .fila) > .barra-orden,
+  /* Y la miga de pan con ella, que se había quedado atrás. Es el
+     mismo bug que el de la barra de orden, en el mismo lugar, y no se
+     arregló entonces porque se arregló lo que se estaba mirando.
+     Medido adentro de un grupo: a 1920 el título, el buscador, la
+     grilla y las filas arrancan todos en x=458 y la miga arrancaba en
+     740, o sea 282 px metida hacia adentro; a 1440, 188. El botón de
+     volver quedaba flotando en el medio de la pantalla, sin nada con
+     qué alinearse, que es justo lo que el tope de 720 le hace a un
+     control suelto cuando lo que gobierna mide 1284.
+     En los modos ordenar y precios la lista vuelve a 720 y la miga
+     vuelve con ella, por el mismo :has que apaga la grilla. */
+  #pantalla > main:has(.grupo > .fila) > .miga{
     max-width:var(--ancho-grilla);
   }
 
@@ -1733,10 +1779,27 @@ img.mini{ display:block; }
         <h1>Productos</h1>
         <p id="encabezado-sub">Lo que se ve en la página de inicio</p>
       </div>
-      <button class="accion-principal" id="btn-nuevo">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-        Agregar un producto
-      </button>
+      <!-- Los tres juntos, a la derecha del título. Los tres cambian
+           algo del catálogo: uno suma un producto, otro cambia el
+           orden y otro los precios. Estaban en dos alturas distintas
+           —"Agregar" acá arriba y los otros dos abajo del buscador—
+           así que la misma clase de acción se buscaba en dos lugares.
+           "Agregar" sigue siendo el principal y se ve distinto; los
+           otros dos son secundarios y conservan su forma. -->
+      <div class="acciones">
+        <button class="accion-principal" id="btn-nuevo">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Agregar un producto
+        </button>
+        <button class="btn-orden" id="btn-ordenar">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M7 4L4 7M7 4l3 3M17 20V4M17 20l3-3M17 20l-3-3"/></svg>
+          <span class="btn-orden-texto">Cambiar el orden</span>
+        </button>
+        <button class="btn-orden" id="btn-precios">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M16.5 7.5c0-1.7-2-2.5-4.5-2.5s-4.5.8-4.5 2.8c0 3.7 9 2 9 5.9 0 2-2 2.8-4.5 2.8s-4.5-.8-4.5-2.5"/></svg>
+          <span class="btn-orden-texto">Actualizar precios</span>
+        </button>
+      </div>
     </div>
 
     <div class="aviso" data-tipo="dev" id="aviso-dev" role="status" hidden>
@@ -1787,16 +1850,12 @@ img.mini{ display:block; }
 
     <!-- Solo aparece adentro de un grupo y con dos productos o más:
          en la pantalla de grupos no hay nada que ordenar. -->
+    <!-- Los botones se mudaron arriba, con "Agregar un producto". Acá
+         queda sólo la instrucción, que tiene que estar pegada a la
+         lista que explica y no arriba de todo: lo que dice es cómo se
+         mueven las filas que están justo abajo. -->
     <div class="barra-orden" id="barra-orden" hidden>
       <p class="orden-texto" id="orden-texto" hidden>Movelos con las flechas. Se guarda solo.</p>
-      <button class="btn-orden" id="btn-ordenar">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M7 4L4 7M7 4l3 3M17 20V4M17 20l3-3M17 20l-3-3"/></svg>
-        <span class="btn-orden-texto">Cambiar el orden</span>
-      </button>
-      <button class="btn-orden" id="btn-precios">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M16.5 7.5c0-1.7-2-2.5-4.5-2.5s-4.5.8-4.5 2.8c0 3.7 9 2 9 5.9 0 2-2 2.8-4.5 2.8s-4.5-.8-4.5-2.5"/></svg>
-        <span class="btn-orden-texto">Actualizar precios</span>
-      </button>
     </div>
 
     <!-- El aumento llena las casillas pero NO guarda. Ella ve los
@@ -2421,8 +2480,12 @@ img.mini{ display:block; }
     // escribe, y las filas son distintas.
     if (estado.ordenando) estado.precios = false;
 
-    $('#barra-orden').hidden = !(puedeOrdenar || puedePrecios);
+    // La barra ya no tiene los botones, así que su visibilidad sigue
+    // a lo único que le queda adentro. Dejada atada a
+    // (puedeOrdenar || puedePrecios) quedaba un renglón vacío con su
+    // margen abajo del buscador, en toda pantalla de grupo.
     $('#orden-texto').hidden = !estado.ordenando;
+    $('#barra-orden').hidden = $('#orden-texto').hidden;
     $('#btn-ordenar').hidden = !puedeOrdenar;
     // El texto va en su span y no en el botón: con textContent sobre el
     // botón, el ícono que lo distingue de los filtros se borraba en el
@@ -2541,12 +2604,20 @@ img.mini{ display:block; }
   // abre la ficha con el grupo nuevo ya elegido, en vez de crear algo
   // vacío que desaparecería solo al recargar.
   function botonGrupoNuevo() {
-    // Desde Catálogo Completo el grupo nuevo no cae "en Catálogo
-    // Completo", que no es una sección: cae en el menú. El botón dice
-    // dónde va a caer de verdad.
-    const rotulo = estado.seccion === SECCION_TODO
-      ? SECCIONES_ROTULO.menu
-      : (SECCIONES_ROTULO[estado.seccion] || 'esta sección');
+    // En Catálogo Completo no va. Esa solapa no es una sección de la
+    // base: es las otras dos juntas, y existe para ENCONTRAR algo sin
+    // acordarse de dónde se guardó. Un grupo nuevo abierto desde ahí
+    // tiene que caer en alguna sección de verdad, y la única respuesta
+    // posible era "en el menú", que es una decisión que la pantalla
+    // toma sola y el que la aprieta no pidió.
+    //
+    // Estuvo un tiempo con el rótulo diciendo dónde iba a caer
+    // ("Agregar un grupo a Menú Desplegable"), que es honesto pero no
+    // alcanza: el que está parado en Catálogo Completo no está
+    // eligiendo sección, está buscando. Cada sección tiene su botón en
+    // su propia solapa, que es donde la pregunta no existe.
+    if (estado.seccion === SECCION_TODO) return '';
+    const rotulo = SECCIONES_ROTULO[estado.seccion] || 'esta sección';
     return `<button class="btn-grupo-nuevo" id="btn-grupo-nuevo" type="button">
         ${svg('mas', 2.2)} Agregar un grupo a ${esc(rotulo)}
       </button>`;
@@ -3723,6 +3794,19 @@ img.mini{ display:block; }
       necesitaFicha: true,
     },
     {
+      // Las ofertas se agregaron después de que se escribió este paseo
+      // y no estaban en ningún paso: la dueña podía usar el panel
+      // entero sin enterarse de que existen. Es la única función que
+      // cambia cómo se ve el producto en la página sin tocar ni el
+      // nombre ni el precio.
+      sel: '#f-oferta',
+      titulo: 'Si está en oferta',
+      texto: 'Elegí 2x1, 3x2 o rebaja. Si es rebaja, poné abajo cuánto costaba antes y ' +
+             'el cartel con el descuento lo calcula solo. Lo que esté en oferta sale ' +
+             'primero en la página.',
+      necesitaFicha: true,
+    },
+    {
       sel: '.interruptor',
       titulo: 'Sacarlo sin borrarlo',
       texto: 'Si algo se te terminó, destildá esto. El producto queda guardado pero deja ' +
@@ -3739,8 +3823,12 @@ img.mini{ display:block; }
     {
       sel: '#btn-nuevo',
       titulo: 'Sumar algo nuevo',
-      texto: 'Este botón está siempre arriba de todo. Te pide cuatro cosas: qué es, ' +
-             'cuánto sale, en qué grupo va y la foto.',
+      // Decía "te pide cuatro cosas". La ficha tiene diez campos: las
+      // cuatro son las que hacen falta, el resto es opcional, y
+      // decirlo así es lo que evita que alguien se frene creyendo que
+      // le faltan seis.
+      texto: 'Este botón está siempre arriba de todo. Con cuatro cosas ya alcanza: qué es, ' +
+             'cuánto sale, en qué grupo va y la foto. Lo demás es opcional.',
       cerrarFicha: true,
       volverAlInicio: true,
     },
