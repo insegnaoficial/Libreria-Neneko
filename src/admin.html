@@ -217,6 +217,49 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
    miga y, antes, las solapas, cada una con su propio margen. Sumadas
    daban 209 px de "dónde estoy" antes de la primera acción. */
 .titulo-grande{ padding-top:var(--s4); padding-bottom:var(--s3); }
+
+/* --- Encabezado: título a la izquierda, acción a la derecha --- */
+/* En celular se apila y el botón ocupa todo el ancho, que es la forma
+   que sirve con el pulgar. La fila de verdad arranca en 760. */
+.encabezado-fila{
+  display:flex; flex-direction:column; align-items:stretch;
+  /* El aire que antes ponía el padding-bottom del título, ahora que el
+     título lo perdió para alinearse con el botón. */
+  margin-bottom:var(--s3);
+}
+@media (min-width:760px){
+  .encabezado-fila{
+    flex-direction:row; align-items:center; justify-content:space-between;
+    gap:var(--s5); flex-wrap:wrap;
+  }
+  /* center y no flex-end: el bloque de la izquierda son dos renglones
+     de alturas muy distintas —un título de 34px y un subtítulo de 15—,
+     así que apoyando el botón en su base queda colgando abajo del
+     título grande y se lee como si perteneciera al subtítulo. Centrado
+     cruza los dos y queda a la altura del conjunto, que es lo que se
+     pidió. */
+  .encabezado-fila .titulo-grande{ padding-bottom:0; }
+  .encabezado-fila .accion-principal{ width:auto; margin-bottom:0; flex:none; }
+}
+
+/* --- La barra de herramientas: buscador + filtro --- */
+.herramientas{
+  display:flex; flex-wrap:wrap; align-items:center;
+  gap:var(--s3); margin-bottom:var(--s3);
+}
+/* El buscador se estira y el filtro se queda con lo suyo. El 240 es el
+   piso: por debajo de eso el placeholder "Buscar un producto" se corta,
+   y entonces envuelve en vez de encogerse. */
+.herramientas .buscador{ flex:1 1 240px; min-width:0; margin-bottom:0; }
+.herramientas .filtros{ flex:0 1 auto; margin-bottom:0; margin-inline:0; padding-inline:0; }
+/* La barra se apaga sola cuando sus dos controles están apagados, que
+   es lo que pasa en el Resumen y en la pantalla de precios: si no,
+   deja un hueco de 12px sin nada adentro.
+   Con :has y no con una línea en cada rama del JS: el buscador y el
+   filtro se prenden y apagan en cuatro lugares distintos, y una lista
+   escrita a mano se desincroniza —que es lo que este repo ya aprendió
+   con las bandas oscuras—. Así se deriva de lo que hay adentro. */
+.herramientas:not(:has(> :not([hidden]))){ display:none; }
 .titulo-grande h1{
   font-size:2.125rem; font-weight:700; line-height:1.08;
   letter-spacing:-.022em;
@@ -736,14 +779,49 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   #pantalla > main.container,
   #pantalla > .nav .container{ max-width:1560px; }
 
+  /* Acá ya no están .titulo-grande, .buscador, .filtros ni
+     .accion-principal: se mudaron adentro de .encabezado-fila y de
+     .herramientas, así que como hijos directos de main no matcheaban
+     más nada. Dejarlos escritos es peor que borrarlos, porque un
+     selector que no pinta nada no se queja y el que venga después lo
+     lee como si estuviera gobernando algo. Es la misma trampa que
+     explica el comentario de acá abajo. */
   #pantalla > main > .miga,
-  #pantalla > main > .buscador,
-  #pantalla > main > .titulo-grande,
   #pantalla > main > .aviso,
-  #pantalla > main > .filtros,
   #pantalla > main > .barra-orden,
   #pantalla > main > .subir-precios{
     max-width:var(--ancho-lectura); margin-inline:auto;
+  }
+
+  /* La barra de orden sigue a lo que gobierna. Adentro de un grupo la
+     lista es la grilla de tarjetas, que va al ancho de grilla, y la
+     barra quedaba centrada en 720: medido a 1440, empezaba en x=500
+     mientras el encabezado y las tarjetas empezaban en 312. En los
+     modos ordenar y precios la lista sí se pone angosta y la barra
+     vuelve con ella. Mismo mecanismo que usa .grupo:has(> .fila) para
+     prender y apagar la grilla, para que las dos cosas no se puedan
+     desincronizar. */
+  #pantalla > main:has(.grupo > .fila) > .barra-orden{
+    max-width:var(--ancho-grilla);
+  }
+
+  /* Y el encabezado hace el mismo viaje, por el mismo motivo. En los
+     modos ordenar y precios la lista se pone angosta a propósito —son
+     filas de nombre a la izquierda y dato a la derecha— y un
+     encabezado de 1284 arriba de una lista de 720 vuelve a ser dos
+     márgenes distintos, sólo que al revés que antes: el título sobra
+     por los dos lados en vez de quedar metido adentro.
+     Se detectan por la fila, no por una bandera del estado: la clase
+     de la fila es lo mismo que mira la grilla para apagarse. */
+  #pantalla > main:has(.fila-orden) .encabezado-fila,
+  #pantalla > main:has(.fila-orden) .herramientas,
+  #pantalla > main:has(.fila-orden) #aviso-dev,
+  #pantalla > main:has(.fila-orden) #aviso-global,
+  #pantalla > main:has(.fila-precio-edicion) .encabezado-fila,
+  #pantalla > main:has(.fila-precio-edicion) .herramientas,
+  #pantalla > main:has(.fila-precio-edicion) #aviso-dev,
+  #pantalla > main:has(.fila-precio-edicion) #aviso-global{
+    max-width:var(--ancho-lectura);
   }
 
   /* Estos dos van sin el `>` y no es descuido: no cuelgan de main sino
@@ -756,10 +834,10 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   #pantalla main .barra-guardar-precios{
     max-width:var(--ancho-lectura); margin-inline:auto;
   }
-  /* El botón principal mantiene su tope de 380 y sólo se centra. Entrar
-     en la lista de arriba lo habría llevado a 720, que es exactamente la
-     franja que ese tope evita. */
-  #pantalla > main > .accion-principal{ margin-inline:auto; }
+  /* El botón principal ya no se centra: vive en la fila del encabezado,
+     pegado al borde derecho. El tope de 380 que tenía acá existía para
+     que no quedara como una franja ocupando todo el ancho, y en la fila
+     mide lo que mide su texto. */
   /* Centrados de verdad, no sólo la caja: adentro siguen siendo flex y
      sin esto los hijos se apoyan en el borde izquierdo de la caja.
 
@@ -837,6 +915,32 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
      desalineado pesa más que la distancia entre el nombre y el número. */
   .resumen-cifras,
   .resumen-caja{ max-width:var(--ancho-grilla); margin-inline:auto; }
+
+  /* Y el título va con ellas, por el mismo motivo. Se había arreglado
+     el desalineado entre las cifras y las cajas, pero el encabezado
+     quedó en el ancho de lectura: medido a 1440, "Resumen" arrancaba
+     en x=800 y las cifras en x=500, o sea el título metido 300 px a la
+     derecha de lo que encabeza. Un título que no comparte borde con su
+     contenido no se lee como su título.
+
+     Vale igual para las pantallas de productos: ahí lo que viene
+     abajo son las tarjetas de grupo o la grilla, las dos al ancho de
+     grilla, así que el encabezado y la barra de herramientas van con
+     ellas. En los modos ordenar y precios la lista sí es angosta y el
+     encabezado queda más ancho que ella; eso es un título que abarca
+     su contenido, que es lo normal, y no contenido metido adentro del
+     margen del título, que era el problema. */
+  #pantalla > main .encabezado-fila,
+  #pantalla > main .herramientas,
+  #pantalla > main #aviso-dev,
+  #pantalla > main #aviso-global{
+    max-width:var(--ancho-grilla); margin-inline:auto;
+  }
+  /* El tope de 380 era para que el botón no quedara como una franja
+     cuando ocupaba todo el ancho. En la fila ya mide lo que mide su
+     texto, así que el tope sobra y lo único que hace es estorbar si
+     el rótulo crece. */
+  #pantalla > main .encabezado-fila .accion-principal{ max-width:none; }
 }
 
 .barra-orden{
@@ -1605,9 +1709,22 @@ img.mini{ display:block; }
       </button>
     </nav>
 
-    <div class="titulo-grande" id="encabezado">
-      <h1>Productos</h1>
-      <p id="encabezado-sub">Lo que se ve en la página de inicio</p>
+    <!-- Título a la izquierda y la acción principal a la derecha, a la
+         misma altura. Antes el botón iba abajo del título, centrado y a
+         todo el ancho: en el celular está bien, pero en la computadora
+         una franja de 380px centrada abajo de un título alineado a la
+         izquierda no se lee como un encabezado, se lee como dos cosas
+         sueltas. En celular la fila se apila y el botón vuelve a ocupar
+         todo el ancho, que es donde esa forma sí sirve. -->
+    <div class="encabezado-fila">
+      <div class="titulo-grande" id="encabezado">
+        <h1>Productos</h1>
+        <p id="encabezado-sub">Lo que se ve en la página de inicio</p>
+      </div>
+      <button class="accion-principal" id="btn-nuevo">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        Agregar un producto
+      </button>
     </div>
 
     <div class="aviso" data-tipo="dev" id="aviso-dev" role="status" hidden>
@@ -1622,11 +1739,6 @@ img.mini{ display:block; }
          está el aviso de guardado y el de error, iba sin anunciarse. -->
     <div id="aviso-global" aria-live="polite" aria-atomic="true"></div>
 
-    <button class="accion-principal" id="btn-nuevo">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-      Agregar un producto
-    </button>
-
     <!-- Para ver cómo le quedó sin tener que escribir la dirección a
          mano. Es un link discreto a propósito: el botón de arriba sigue
          siendo la única acción principal de la pantalla. -->
@@ -1636,12 +1748,30 @@ img.mini{ display:block; }
     </a>
 
 
-    <div class="buscador" id="buscador" hidden>
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input type="search" id="buscar" placeholder="Buscar un producto" aria-label="Buscar un producto" autocomplete="off">
-    </div>
+    <!-- El buscador y el filtro son una sola barra, lo último del
+         encabezado y lo que está pegado a la lista que gobiernan.
+         Estaban separados, uno arriba del otro, y entre los dos se
+         comían dos renglones para tres chips y un campo.
 
-    <div class="filtros" id="filtros" role="group" aria-label="Filtrar por estado"></div>
+         El orden es buscador primero, filtro después, y no al revés:
+         buscar es escribir —arranca algo— y filtrar es acotar lo que
+         ya está. Puestos al revés, el ojo encuentra primero el control
+         que no usa casi nunca.
+
+         El filtro sigue siendo chips a la vista y no una lista
+         desplegable. Es tentador, porque ocuparía menos: lo que se
+         pierde son los tres números. Hoy se leen los tres de un
+         vistazo, y el que importa —cuántos están sin mostrar— es
+         justamente el que nadie iría a buscar adentro de un menú.
+         Además es un tap en vez de dos, y acá eso pesa. -->
+    <div class="herramientas" id="herramientas">
+      <div class="buscador" id="buscador" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="search" id="buscar" placeholder="Buscar un producto" aria-label="Buscar un producto" autocomplete="off">
+      </div>
+
+      <div class="filtros" id="filtros" role="group" aria-label="Filtrar por estado"></div>
+    </div>
 
     <!-- Solo aparece adentro de un grupo y con dos productos o más:
          en la pantalla de grupos no hay nada que ordenar. -->
@@ -1941,8 +2071,20 @@ img.mini{ display:block; }
   // con un nombre de grupo real, que es lo que el centinela buscaba.
   const esNueva = (sel) => !!(sel.selectedOptions[0] && sel.selectedOptions[0].dataset.nueva);
 
-  // A partir de cuántos productos aparece el buscador.
-  const MINIMO_BUSCADOR = 12;
+  // El buscador aparece siempre en las pantallas de productos.
+  //
+  // Antes salía recién con doce productos en la sección, porque con
+  // menos "no sirve de nada y ocupa un renglón". Lo primero sigue
+  // siendo cierto; lo segundo dejó de serlo: ahora el buscador comparte
+  // renglón con los filtros en la barra de herramientas, así que en la
+  // computadora no cuesta ni un píxel de alto.
+  //
+  // Y el precio de que apareciera y desapareciera solo era peor que el
+  // renglón: Página Principal tiene pocos productos, así que ahí no
+  // estaba nunca, y la dueña aprendía que el panel "no tiene buscador"
+  // justo en la pantalla por la que entra. Un control que está a veces
+  // es un control que no se usa.
+  const BUSCADOR_SIEMPRE = true;
 
   const estado = {
     seccion: 'novedades',
@@ -2240,8 +2382,7 @@ img.mini{ display:block; }
     $('#btn-nuevo').hidden = false;
     $('#filtros').hidden = false;
 
-    const bastantes = deSeccion().length >= MINIMO_BUSCADOR;
-    $('#buscador').hidden = estado.cargando || (!bastantes && !estado.busqueda);
+    $('#buscador').hidden = estado.cargando || (!BUSCADOR_SIEMPRE && !estado.busqueda);
 
     // Ordenar solo tiene sentido adentro de un grupo, con dos productos
     // o más y sin estar buscando: en la lista de resultados el orden lo

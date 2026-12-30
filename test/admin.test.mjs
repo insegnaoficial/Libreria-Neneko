@@ -123,12 +123,26 @@ test('las áreas de tap llegan a 44px', () => {
   const controles = ['.accion-principal', '.segmento', '.fila', '.volver',
                      '.texto-btn', '.btn-chico', '.interruptor', '.buscador input',
                      '.mas > summary'];
+  // No alcanza con mirar la PRIMERA regla que matchea: una regla nueva
+  // escrita más arriba en el archivo se roba el match y el test pasa a
+  // medir otra cosa. Pasó con `.encabezado-fila .accion-principal`, que
+  // no toca la altura y dejó el test en rojo con el botón intacto.
+  //
+  // Lo que hay que afirmar son dos cosas: que ALGUNA regla le dé los
+  // 44px, y que NINGUNA se los baje. Así da igual cuántas reglas tenga
+  // el selector y en qué orden estén.
+  const alto = /(?:min-)?height:\s*(\d+)px/;
   for (const sel of controles) {
     const escapado = sel.replace(/[.>]/g, (c) => `\\${c}`).replace(/\s+/g, '\\s*');
-    const regla = (css.match(new RegExp(`${escapado}\\{[^}]*\\}`)) || [''])[0];
-    assert.ok(regla, `no encontré la regla de ${sel}`);
-    assert.match(regla, /(min-height|height):\s*(4[4-9]|[5-9]\d|\d{3})px/,
-      `${sel} no llega a 44px de alto`);
+    const reglas = [...css.matchAll(new RegExp(`([^{}]*${escapado})\\{([^}]*)\\}`, 'g'))];
+    assert.ok(reglas.length, `no encontré ninguna regla de ${sel}`);
+
+    const medidas = reglas.map((r) => (r[2].match(alto) || [])[1]).filter(Boolean).map(Number);
+    assert.ok(medidas.length, `ninguna regla de ${sel} le da una altura`);
+    assert.ok(medidas.some((m) => m >= 44),
+      `ninguna regla de ${sel} llega a 44px: ${medidas.join(', ')}`);
+    assert.ok(medidas.every((m) => m >= 44),
+      `una regla de ${sel} lo baja de 44px: ${medidas.join(', ')}`);
   }
 });
 
@@ -1954,8 +1968,18 @@ test('el buscador no vive en la barra lateral', () => {
   // abierta.
   assert.doesNotMatch(html, /hueco-buscador/,
     'el buscador volvió a tener casa en la barra lateral');
-  assert.match(css, /#pantalla > main > \.buscador/,
-    'en escritorio el buscador quedó sin tope de ancho y se estira');
+
+  // Y que en escritorio tenga tope de ancho, o se estira los 1560 de
+  // la columna. Antes esto nombraba `#pantalla > main > .buscador`, que
+  // era el mecanismo de entonces: el día que el buscador se mudó
+  // adentro de la barra de herramientas, el selector dejó de existir y
+  // el test se puso en rojo con el ancho perfectamente topado. Ahora el
+  // envoltorio sale del HTML, así que el test sobrevive a la mudanza y
+  // sigue afirmando lo mismo.
+  const envoltorio = html.match(/<div class="([\w-]+)"[^>]*>\s*(?:<!--[\s\S]*?-->\s*)*<div class="buscador"/);
+  assert.ok(envoltorio, 'el buscador no está adentro de ningún contenedor propio');
+  assert.match(css, new RegExp(`#pantalla > main[^,{]*\\.${envoltorio[1]}[,{]`),
+    `en escritorio .${envoltorio[1]}, que es quien lleva el buscador, quedó sin tope de ancho`);
 });
 
 test('las solapas de sección salen de SECCIONES_ROTULO, no del HTML', () => {
@@ -2115,4 +2139,85 @@ test('el campo de la foto sigue conectado', () => {
     'el input de la foto se quedó sin su código: elegir una foto no hace nada');
   assert.match(js, /achicarFoto/,
     'se fue el achicado: la dueña va a subir fotos de 3 MB y el servidor se las va a rechazar');
+});
+
+test('el título y la acción principal están en la misma fila', () => {
+  // Pedido: título y subtítulo a la izquierda, "Agregar un producto" a
+  // la derecha y a la misma altura. Antes el botón iba abajo, centrado
+  // y a todo el ancho.
+  const fila = html.match(/<div class="encabezado-fila">([\s\S]*?)<\/div>\s*<!--|<div class="encabezado-fila">([\s\S]*?)\n    <\/div>/);
+  assert.ok(fila, 'no está la fila del encabezado');
+  const dentro = fila[0];
+  assert.match(dentro, /id="encabezado"/, 'el título no está en la fila');
+  assert.match(dentro, /id="btn-nuevo"/, 'el botón principal no está en la fila');
+
+  // Y que la fila sea fila de verdad en escritorio: sin esto el markup
+  // está bien y el botón sigue apilado abajo.
+  const regla = css.match(/\.encabezado-fila\{[^}]*flex-direction:row[^}]*\}/)
+    || css.match(/@media[^{]*min-width:\s*7[0-9]{2}px[^{]*\{[\s\S]*?\.encabezado-fila\{([^}]*)\}/);
+  assert.ok(regla && /row/.test(regla[0]) && /space-between/.test(regla[0]),
+    'la fila no se pone en horizontal con el título a un lado y el botón al otro');
+});
+
+test('el buscador y el filtro comparten la barra de herramientas', () => {
+  const barra = html.match(/<div class="herramientas"[\s\S]*?<\/div>\s*<\/div>/);
+  assert.ok(barra, 'no está la barra de herramientas');
+  assert.match(barra[0], /id="buscador"/, 'el buscador no está en la barra');
+  assert.match(barra[0], /id="filtros"/, 'el filtro no está en la barra');
+  // El buscador va primero: buscar arranca algo, filtrar acota lo que ya está.
+  assert.ok(barra[0].indexOf('id="buscador"') < barra[0].indexOf('id="filtros"'),
+    'el filtro quedó antes que el buscador');
+  // Y la barra se apaga sola cuando no tiene nada prendido, sin que
+  // ninguna rama del JS se tenga que acordar.
+  assert.match(css, /\.herramientas:not\(:has\(>\s*:not\(\[hidden\]\)\)\)\{[^}]*display:none/,
+    'la barra vacía sigue ocupando lugar en el Resumen');
+});
+
+test('el encabezado comparte el borde izquierdo con el contenido', () => {
+  // Medido a 1440 antes de esto: "Resumen" arrancaba en x=800 y las
+  // cifras que encabeza en x=500, o sea el título metido 300px adentro.
+  // Lo mismo en las pantallas de productos contra las tarjetas de grupo.
+  const anchos = css.match(/#pantalla > main \.encabezado-fila,[\s\S]{0,300}?\}/);
+  assert.ok(anchos, 'el encabezado no tiene tope de ancho propio en escritorio');
+  assert.match(anchos[0], /--ancho-grilla/,
+    'el encabezado no va al ancho de grilla, que es el del contenido');
+  for (const sel of ['.herramientas', '#aviso-dev', '#aviso-global']) {
+    assert.ok(anchos[0].includes(sel),
+      `${sel} quedó con otro ancho que el encabezado: vuelven los dos márgenes`);
+  }
+});
+
+test('el buscador está siempre en las pantallas de productos', () => {
+  // Salía recién con doce productos, así que en Página Principal —que
+  // tiene pocos— no aparecía nunca: la dueña aprendía que el panel no
+  // tiene buscador justo en la pantalla por la que entra.
+  assert.doesNotMatch(js, /MINIMO_BUSCADOR/,
+    'volvió el mínimo de productos para mostrar el buscador');
+  assert.match(js, /\$\('#buscador'\)\.hidden\s*=\s*estado\.cargando/,
+    'el buscador se esconde por algo más que la carga');
+});
+
+test('el encabezado y la barra de orden siguen el ancho de la lista', () => {
+  // La pantalla tiene dos anchos: grilla (1284) cuando abajo hay
+  // tarjetas, y lectura (720) en ordenar y precios, donde la lista es
+  // de nombre a la izquierda y dato a la derecha.
+  //
+  // Lo que no puede pasar es que el encabezado se quede en uno mientras
+  // la lista está en el otro, en cualquiera de las dos direcciones.
+  // Medido a 1440: con la barra de orden fija en lectura empezaba en
+  // x=500 mientras el encabezado y las tarjetas empezaban en 312; y con
+  // el encabezado fijo en grilla, en modo precios sobraba 188px por
+  // cada lado de la lista.
+  //
+  // Las dos reglas se enganchan a la clase de la fila y no a una
+  // bandera del estado, que es lo mismo que mira la grilla para
+  // apagarse: así no se pueden desincronizar.
+  assert.match(css, /#pantalla > main:has\(\.grupo > \.fila\) > \.barra-orden\{[^}]*--ancho-grilla/,
+    'la barra de orden no se ensancha con la grilla');
+  for (const modo of ['.fila-orden', '.fila-precio-edicion']) {
+    const re = new RegExp(`#pantalla > main:has\\(\\${modo}\\) \\.encabezado-fila`);
+    assert.match(css, re, `en ${modo} el encabezado no vuelve al ancho de lectura`);
+    assert.match(css, new RegExp(`#pantalla > main:has\\(\\${modo}\\) \\.herramientas`),
+      `en ${modo} la barra de herramientas no vuelve al ancho de lectura`);
+  }
 });
