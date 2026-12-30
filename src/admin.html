@@ -492,6 +492,19 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   cursor:pointer;
 }
 .miga-volver:hover{ background:var(--surface-2); }
+/* De texto y no con fondo: en esa fila ya está el camino de vuelta, y
+   arriba están las tres acciones del catálogo. Un cuarto botón con
+   cuerpo compite con el principal, que es "Agregar un producto".
+   Área de toque de 44 por el padding vertical, no por un alto fijo,
+   para que siga alineado con la miga si cambia la tipografía. */
+.miga-paseo{
+  margin-left:auto; padding:var(--s3) var(--s2); min-height:44px;
+  background:none; border:0; cursor:pointer;
+  color:var(--brand); font:inherit; font-size:.875rem; font-weight:500;
+  text-decoration:underline; text-underline-offset:3px;
+  border-radius:var(--r-sm);
+}
+.miga-paseo:hover{ background:var(--surface-2); }
 .miga-flecha{ width:16px; height:16px; flex:none; }
 .miga-volver{ gap:var(--s1); }
 
@@ -1765,6 +1778,12 @@ img.mini{ display:block; }
         <svg class="miga-flecha" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
         <span id="miga-seccion-txt"></span>
       </button>
+      <!-- Sólo aparece adentro de Fotocopias e impresiones. Es la única
+           pantalla del panel con reglas propias —el tamaño va en el
+           nombre y el subgrupo parte la pantalla del cliente— y la
+           ayuda tiene que estar donde pasa la cosa, no tres toques
+           atrás en el signo de pregunta. -->
+      <button class="miga-paseo" id="miga-paseo" type="button" hidden>¿Cómo cargo un tamaño?</button>
     </nav>
 
     <!-- Título a la izquierda y la acción principal a la derecha, a la
@@ -1929,6 +1948,16 @@ img.mini{ display:block; }
       <details class="ayuda-item">
         <summary>Borrar un producto</summary>
         <p>Abrí el producto y tocá «Borrar este producto», abajo de todo. Esto no se puede deshacer: casi siempre lo que querés es destildar «Mostrar en la página».</p>
+      </details>
+      <details class="ayuda-item">
+        <summary>Agregar un tamaño de fotocopia o impresión</summary>
+        <p>Tocá «Agregar un producto». En «¿Qué es?» poné el nombre con el tamaño adentro,
+          como «Fotocopia A3» o «Impresión Oficio». En «¿Cuánto sale?» poné el precio de UNA,
+          por ejemplo «$ 180 c/u». En «¿En qué grupo va?» elegí «Servicios», y en el subgrupo
+          elegí «Blanco y negro» o «Color».</p>
+        <p>En la página aparece solo, abajo del título que corresponde, con el contador para
+          que el cliente ponga cuántas quiere y vea el total. El total lo calcula la página
+          con el precio que pongas acá: no hay que cargarlo.</p>
       </details>
       <details class="ayuda-item">
         <summary>Qué es cada sección</summary>
@@ -2408,6 +2437,9 @@ img.mini{ display:block; }
       $('#miga-seccion-txt').textContent = rotulo;
       $('#miga-seccion').setAttribute('aria-label', 'Volver a ' + rotulo);
     }
+    if ($('#miga-paseo')) {
+      $('#miga-paseo').hidden = !enGrupo || estado.categoria !== GRUPO_SERVICIOS;
+    }
     // La miga ya dice dónde estás y cómo volver, con el nombre del
     // lugar al que va. Un segundo "Volver" pelado al lado sobra.
     $('#btn-volver').hidden = true;
@@ -2689,6 +2721,10 @@ img.mini{ display:block; }
   // y 'menu' (hay un CHECK que lo exige). Es una vista que junta las dos,
   // para encontrar un producto sin acordarse de dónde está.
   const SECCION_TODO = 'todo';
+  // El mismo nombre que usa la página para la pantalla de precios.
+  // Escrito en los dos lados, así que si alguna vez cambia hay que
+  // cambiarlo en index.html también: un test lo afirma.
+  const GRUPO_SERVICIOS = 'Servicios';
   const SECCIONES_ROTULO = {
     novedades: 'Página Principal',
     menu: 'Menú Desplegable',
@@ -3100,9 +3136,19 @@ img.mini{ display:block; }
         ? `<option value="${esc(elegida)}" selected>${esc(elegida)}</option>` : '',
       '<option value="" data-nueva="1">➕ Crear un subgrupo nuevo…</option>',
     ].filter(Boolean).join('');
-    $('#ayuda-subgrupo').textContent = subs.length
-      ? 'Una subdivisión adentro del grupo. Podés dejarlo sin elegir.'
-      : 'Este grupo todavía no tiene subdivisiones. Podés dejarlo sin elegir.';
+    // En Servicios el subgrupo no es opcional ni decorativo: es lo que
+    // parte la pantalla de precios en "Blanco y negro" y "Color". Y el
+    // tamaño va en el NOMBRE, no en el subgrupo, porque la pantalla
+    // agrupa por subgrupo y lista los nombres adentro. Sin decirlo acá,
+    // la forma correcta de cargar una fotocopia nueva hay que
+    // adivinarla mirando las dos que ya están.
+    const grupoElegido = categoriaElegida();
+    $('#ayuda-subgrupo').textContent =
+      grupoElegido === GRUPO_SERVICIOS
+        ? 'Acá el subgrupo es «Blanco y negro» o «Color», y el tamaño va en el nombre: «Fotocopia A3».'
+      : subs.length
+        ? 'Una subdivisión adentro del grupo. Podés dejarlo sin elegir.'
+        : 'Este grupo todavía no tiene subdivisiones. Podés dejarlo sin elegir.';
     mostrarCampoSubNuevo();
   }
 
@@ -3840,7 +3886,73 @@ img.mini{ display:block; }
     },
   ];
 
-  const tute = { activo: false, i: 0, foco: null, tarjeta: null, alTocar: null, abrioFicha: false,
+  // pasos: cuál de los dos recorridos está corriendo. Antes la lista
+  // estaba escrita adentro de irAPaso y del resize, así que un segundo
+  // recorrido obligaba a duplicar la máquina entera. Es la misma
+  // máquina con otra lista.
+  // ------------------------------------------------------------
+  // El recorrido propio de Fotocopias e impresiones.
+  //
+  // Esta pantalla es la única del panel donde el nombre, el grupo y el
+  // subgrupo significan algo distinto de lo habitual: el subgrupo parte
+  // la pantalla del cliente en "Blanco y negro" y "Color", y el tamaño
+  // va adentro del nombre, no en el subgrupo. Mirando las filas no se
+  // deduce: hay que contarlo.
+  //
+  // Va aparte y no como un paso más del recorrido general porque los
+  // tamaños se cargan una vez y después sólo cambian los precios. Un
+  // paso sobre fotocopias en el recorrido que hace todo el mundo se lo
+  // come también quien nunca va a tocar esta pantalla.
+  //
+  // Usa la misma máquina: los pasos cuyo elemento no está se saltean
+  // solos, así que si algún día cambia un id, el recorrido se acorta en
+  // vez de romperse.
+  // ------------------------------------------------------------
+  const PASOS_SERVICIOS = [
+    {
+      titulo: 'Las fotocopias se cargan distinto',
+      texto: 'Son tres cosas y después no las tocás más. Te las muestro: dónde va el ' +
+             'tamaño, cómo se elige blanco y negro o color, y cómo se pone el precio.',
+    },
+    {
+      sel: '#btn-nuevo',
+      titulo: 'Un tamaño es un producto',
+      texto: 'Cada tamaño se carga como un producto aparte: una «Fotocopia A4» y una ' +
+             '«Fotocopia A3» son dos. Así el cliente elige el suyo y ve ese precio.',
+      probalo: 'Tocá «Agregar un producto»',
+      tocable: true,
+    },
+    {
+      sel: '#f-nombre',
+      titulo: 'El tamaño va en el nombre',
+      texto: 'Escribilo adentro del nombre: «Fotocopia A3», «Impresión Oficio». No hay ' +
+             'otro lugar donde ponerlo, y es lo que el cliente va a leer.',
+      necesitaFicha: true,
+    },
+    {
+      sel: '#f-precio',
+      titulo: 'El precio es el de UNA',
+      texto: 'Poné cuánto sale una sola, por ejemplo «$ 180 c/u». El cliente elige la ' +
+             'cantidad en la página y el total lo calcula ella sola: vos no lo cargás.',
+      necesitaFicha: true,
+    },
+    {
+      sel: '#f-subcategoria',
+      titulo: 'Blanco y negro, o color',
+      texto: 'Acá elegís uno de los dos. Eso es lo que separa la pantalla del cliente en ' +
+             'dos listas. Arriba, en el grupo, tiene que decir «Servicios».',
+      necesitaFicha: true,
+    },
+    {
+      titulo: 'Listo',
+      texto: 'Cuando cambien los precios no hace falta repetir nada de esto: con ' +
+             '«Actualizar precios» los cambiás todos de una. Esto queda en el signo de ' +
+             'pregunta por si lo querés volver a ver.',
+      cerrarFicha: true,
+    },
+  ];
+
+  const tute = { activo: false, i: 0, pasos: null, foco: null, tarjeta: null, alTocar: null, abrioFicha: false,
                  volverA: null };
 
   const esperarPintado = () => new Promise((r) =>
@@ -3936,15 +4048,16 @@ img.mini{ display:block; }
   }
 
   async function irAPaso(i, direccion = 1) {
-    if (i < 0 || i >= PASOS.length) return cerrarTutorial();
-    const p = PASOS[i];
+    const lista = tute.pasos || PASOS;
+    if (i < 0 || i >= lista.length) return cerrarTutorial();
+    const p = lista[i];
     const sirve = await prepararPaso(p);
     if (!sirve) return irAPaso(i + direccion, direccion);   // se saltea solo
 
     tute.i = i;
-    const ultimo = i === PASOS.length - 1;
+    const ultimo = i === lista.length - 1;
     tute.tarjeta.innerHTML = `
-      <span class="tute-paso">Paso ${i + 1} de ${PASOS.length}</span>
+      <span class="tute-paso">Paso ${i + 1} de ${lista.length}</span>
       <h3>${esc(p.titulo)}</h3>
       <p>${esc(p.texto)}</p>
       ${p.probalo ? `<span class="tute-probalo">👆 ${esc(p.probalo)}</span>` : ''}
@@ -3972,13 +4085,15 @@ img.mini{ display:block; }
       : null;
   }
 
-  function abrirTutorial() {
+  function abrirTutorial(lista) {
     if (tute.activo) return;
     tute.activo = true;
+    tute.pasos = lista || PASOS;
     tute.foco = Object.assign(document.createElement('div'), { className: 'tute-foco' });
     tute.tarjeta = Object.assign(document.createElement('div'), { className: 'tute-tarjeta' });
     tute.tarjeta.setAttribute('role', 'dialog');
-    tute.tarjeta.setAttribute('aria-label', 'Cómo se usa el panel');
+    tute.tarjeta.setAttribute('aria-label',
+      tute.pasos === PASOS_SERVICIOS ? 'Cómo se cargan las fotocopias' : 'Cómo se usa el panel');
     // De dónde salió, para devolverla ahí cuando termine. El tutorial
     // navega sola para mostrar las cosas —varios pasos vuelven al
     // inicio—, así que si lo abría estando adentro de un grupo para
@@ -4000,6 +4115,7 @@ img.mini{ display:block; }
     tute.abrioFicha = false;
     tute.activo = false;
     tute.alTocar = null;
+    tute.pasos = null;
     tute.foco?.remove();
     tute.tarjeta?.remove();
     tute.foco = tute.tarjeta = null;
@@ -4040,7 +4156,7 @@ img.mini{ display:block; }
   });
 
   window.addEventListener('resize', () => {
-    if (tute.activo) ubicar(PASOS[tute.i]);
+    if (tute.activo) ubicar((tute.pasos || PASOS)[tute.i]);
   });
 
   // El signo de pregunta abre la ayuda, no el paseo. Antes iba derecho
@@ -4068,6 +4184,7 @@ img.mini{ display:block; }
     cerrarAyuda();
     abrirTutorial();
   });
+  $('#miga-paseo').addEventListener('click', () => abrirTutorial(PASOS_SERVICIOS));
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') cerrarAyuda();
   });

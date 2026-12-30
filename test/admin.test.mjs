@@ -249,11 +249,21 @@ test('se puede salir del tutorial en cualquier paso', () => {
   // último índice, e irAPaso cierra cuando se pasa.
   assert.match(tarjeta, /ultimo \? 'Listo' : 'Siguiente'/,
     'el último paso no ofrece "Listo"');
+  // Antes acá estaba escrito "PASOS.length" tal cual, y al aparecer el
+  // segundo recorrido —el de las fotocopias— la lista pasó a ser una
+  // variable y el test se puso rojo contra código correcto. Lo que hay
+  // que afirmar es que pasarse del último índice cierra, sea cual sea
+  // la lista que se esté recorriendo.
   assert.match(
-    html, /if \(i < 0 \|\| i >= PASOS\.length\) return cerrarTutorial\(\)/,
+    html, /if \(i < 0 \|\| i >= \w+\.length\) return cerrarTutorial\(\)/,
     'pasarse del último paso tiene que cerrar el tutorial: si no, "Listo" '
     + 'no cierra nada y el último paso queda sin salida.',
   );
+  // Y el largo que se compara es el de la lista que corre, no el de la
+  // general: con "PASOS.length" fijo, el recorrido de fotocopias se
+  // pasaría de largo o se cortaría antes, según cuál fuera más larga.
+  const cuenta = html.match(/const lista = tute\.pasos \|\| PASOS;/);
+  assert.ok(cuenta, 'el recorrido dejó de leer la lista que está corriendo');
 });
 
 test('los pasos que piden tocar algo no muestran "Siguiente"', () => {
@@ -2368,4 +2378,88 @@ test('las tres acciones del catálogo viven juntas', () => {
   const r = css.match(/\.acciones \.btn-orden\{([^}]*)\}/g) || [];
   assert.ok(r.some((x) => /min-height:52px/.test(x)),
     'los botones secundarios no igualan la altura del principal en la fila');
+});
+
+test('el panel explica cómo se carga un servicio, y nombra el mismo grupo que la página', () => {
+  // La pantalla de precios parte los servicios en "Blanco y negro" y
+  // "Color" por el SUBGRUPO, y lista los tamaños por el NOMBRE. Sin
+  // decirlo en el panel, la forma correcta de cargar una fotocopia
+  // nueva hay que adivinarla mirando las dos que ya están.
+  assert.match(html, /grupoElegido === GRUPO_SERVICIOS/,
+    'el panel dejó de dar la ayuda propia de los servicios');
+  assert.match(html, /«Blanco y negro» o «Color»/,
+    'la ayuda dejó de decir cuáles son los dos subgrupos');
+  assert.match(html, /el tamaño va en el nombre/i,
+    'la ayuda dejó de decir dónde va el tamaño');
+
+  // Y el nombre del grupo es el mismo de los dos lados: está escrito
+  // en el panel y en la página, y si se desincronizan la ayuda sale
+  // en el grupo equivocado sin que nada falle.
+  const aca = html.match(/const GRUPO_SERVICIOS = '([^']+)'/);
+  assert.ok(aca, 'el panel no declara el grupo de servicios');
+  const pagina = readFileSync(join(raiz, 'src/index.html'), 'utf8')
+    .match(/const GRUPO_SERVICIOS = '([^']+)'/);
+  assert.ok(pagina, 'la página no declara el grupo de servicios');
+  assert.equal(aca[1], pagina[1],
+    `el panel dice "${aca[1]}" y la página "${pagina[1]}"`);
+});
+
+test('la ayuda explica cómo cargar un tamaño de fotocopia', () => {
+  // La pantalla de precios es la única del sitio donde el nombre, el
+  // grupo y el subgrupo significan algo distinto de lo habitual: el
+  // subgrupo parte la pantalla y el tamaño va adentro del nombre.
+  const ayuda = html.match(/<summary>Agregar un tamaño de fotocopia[\s\S]*?<\/details>/);
+  assert.ok(ayuda, 'la ayuda no explica cómo cargar un tamaño nuevo');
+  for (const pieza of ['Fotocopia A3', 'Servicios', 'Blanco y negro', 'Color', 'c/u']) {
+    assert.ok(ayuda[0].includes(pieza), `la respuesta no dice "${pieza}"`);
+  }
+  // Y que no prometa que hay que cargar el total: lo calcula la página.
+  assert.match(ayuda[0], /no hay que cargarlo/,
+    'la ayuda no aclara que el total sale solo del precio');
+});
+
+test('las fotocopias tienen su propio paseo, y se abre donde se usan', () => {
+  // La pantalla de Servicios es la única del panel con reglas propias:
+  // el tamaño va adentro del nombre y el subgrupo parte la pantalla del
+  // cliente en dos listas. Mirando las filas no se deduce.
+  assert.match(html, /const PASOS_SERVICIOS = \[/, 'se fue el paseo de las fotocopias');
+
+  // Va aparte del general: los tamaños se cargan una vez, y un paso
+  // sobre fotocopias en el paseo que hace todo el mundo se lo come
+  // también quien nunca va a tocar esa pantalla.
+  const general = html.match(/const PASOS = \[[\s\S]*?\n  \];/)[0];
+  assert.doesNotMatch(general, /Fotocopia|fotocopias/i,
+    'el paseo general volvió a hablar de fotocopias: va en el suyo');
+
+  // Mismo motor, no una copia: una máquina duplicada se arregla en un
+  // lado y se queda rota en el otro.
+  assert.equal((html.match(/function irAPaso\(/g) || []).length, 1,
+    'hay dos motores de paseo');
+  assert.match(html, /abrirTutorial\(PASOS_SERVICIOS\)/,
+    'nada abre el paseo de las fotocopias');
+
+  // Y el botón que lo abre vive adentro de ese grupo, no en la ayuda:
+  // la explicación tiene que estar donde pasa la cosa.
+  assert.match(html, /id="miga-paseo"/, 'no está el botón del paseo de fotocopias');
+  assert.match(html, /\$\('#miga-paseo'\)\.hidden = !enGrupo \|\| estado\.categoria !== GRUPO_SERVICIOS;/,
+    'el botón del paseo de fotocopias dejó de limitarse a ese grupo');
+
+  // Cada paso tiene que señalar algo que exista, igual que el general.
+  const pasos = html.match(/const PASOS_SERVICIOS = \[[\s\S]*?\n  \];/)[0];
+  for (const [, sel] of pasos.matchAll(/sel: '([^']+)'/g)) {
+    const id = sel.startsWith('#') ? sel.slice(1) : null;
+    if (id) {
+      assert.ok(html.includes(`id="${id}"`), `el paseo señala "${sel}", que no existe`);
+    }
+  }
+  // Y el precio tiene que decir que es el de una sola: es el error que
+  // deja a la página calculando totales con el precio de un paquete.
+  // La alternación que había acá ("el de UNA" O "cuánto sale una sola")
+  // daba por bueno el título solo: un mutante que vaciaba la
+  // explicación del cuerpo y dejaba el título quedó verde. El título
+  // no explica nada, lo explica el cuerpo.
+  assert.match(pasos, /cuánto sale una sola/,
+    'el paseo dejó de explicar que el precio es el de una sola');
+  assert.match(pasos, /el total lo calcula/,
+    'el paseo dejó de aclarar que el total no se carga a mano');
 });
