@@ -1360,3 +1360,39 @@ test('las texturas salen de tokens y no pisan el contenido', () => {
   assert.ok(fs.existsSync(new URL('../src/grano.svg', import.meta.url)),
     'falta src/grano.svg: la banda oscura se queda sin grano y nadie se entera');
 });
+
+test('el monograma de la barra degrada y se despega de la píldora', () => {
+  // La marca de la barra es el mismo archivo que el favicon, que trae
+  // su propio modo oscuro adentro. Tres cosas que al romperse no se
+  // notan mirando la página en un solo estado.
+  const marca = html.match(/<a class="brand" href="\.\/">([\s\S]*?)<\/a>/);
+  assert.ok(marca, 'no encontré la marca de la barra');
+  const img = marca[1].match(/<img[^>]*>/);
+  assert.ok(img, 'la barra se quedó sin el monograma');
+
+  // 1. Degrada si el archivo no está. Es la regla de la casa desde que
+  //    logo.png se borró y quedaron tres etiquetas apuntándole: la
+  //    página estuvo meses sin favicon y nadie lo vio.
+  assert.match(img[0], /onerror="this\.remove\(\)"/,
+    'el monograma no se borra solo si falta el archivo: queda un icono roto');
+  assert.ok(fs.existsSync(new URL('../src/favicon.svg', import.meta.url)),
+    'falta src/favicon.svg, al que apunta la marca de la barra');
+
+  // 2. alt vacío: el nombre ya está en el <span> del mismo link, así que
+  //    un alt escrito lo haría decir dos veces a un lector de pantalla.
+  assert.match(img[0], /alt=""/,
+    'el monograma tiene alt con texto y el nombre queda duplicado en el link');
+  assert.match(marca[1], /<span>Librería Neneko<\/span>/,
+    'si se va el nombre escrito, el alt vacío deja el link sin nombre accesible');
+
+  // 3. El aro sobre banda oscura. El SVG reacciona al tema del sistema
+  //    y la píldora a la banda que tiene detrás: en modo claro sobre
+  //    oscuro la baldosa queda en 1,92:1 contra la píldora, abajo del
+  //    3:1 de un elemento de interfaz. Con aro da 9,15 y 11,68.
+  const aro = cssPelado.match(/\.navbar\[data-sobre="oscuro"\] \.brand img\{([^}]*)\}/);
+  assert.ok(aro, 'se fue el aro del monograma sobre las bandas oscuras');
+  assert.match(aro[1], /box-shadow:[^;]*var\(--/,
+    'el aro no sale de un token');
+  assert.doesNotMatch(aro[1], /#[0-9a-f]{3,8}\b|\brgba?\(/i,
+    'el aro escribió un color literal');
+});

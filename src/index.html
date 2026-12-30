@@ -1095,6 +1095,21 @@ section{ padding-block:var(--s8); }
   font-weight:700; font-size:1.875rem; letter-spacing:-.03em;
 }
 .brand img{ width:45px; height:45px; aspect-ratio:1; object-fit:contain; flex-shrink:0; }
+/* El monograma trae su propio modo oscuro adentro del SVG, y ese media
+   query mira el tema del SISTEMA. La píldora, en cambio, cambia de piel
+   según la banda que tenga detrás. Son dos señales distintas y se
+   contradicen en un caso: modo claro sobre una banda oscura, donde el
+   turquesa oscuro de la baldosa queda contra el azul de la píldora en
+   1,92:1 —medido— por debajo del 3:1 que pide un elemento de interfaz.
+   En los otros tres casos da 5,18, 8,18 y 6,69.
+   El aro es la misma salida que la chapa de oferta, y por el mismo
+   motivo: adentro de un <img> no se puede pintar desde acá, pero
+   rodearlo sí. El radio no se elige a ojo, sale del archivo: rx=14
+   sobre un viewBox de 64 son 22%. */
+.navbar[data-sobre="oscuro"] .brand img{
+  box-shadow:0 0 0 1.5px var(--text-inv);
+  border-radius:22%;
+}
 
 /* La barra lleva la marca y el menú, nada más. La navegación por secciones
    vive en el footer y en el botón "Ver productos" del hero: en una página de
@@ -3276,6 +3291,19 @@ section[style*="var(--surface-inv-2)"]::before{
          recarga igual, y así el click del medio y "abrir en pestaña nueva"
          siguen funcionando, cosa que con href="#" no pasaba. -->
     <a class="brand" href="./">
+      <!-- El monograma que ya existía como favicon, ahora también en la
+           barra: es lo único que queda en pantalla después del hero, y
+           hasta ahora era sólo texto. El archivo trae su propio
+           @media de modo oscuro, así que cambia con el tema sin que
+           haya que darle una segunda versión.
+           alt vacío a propósito: el nombre está en el <span> de al
+           lado, dentro del mismo link. Con un alt escrito, un lector
+           de pantalla diría el nombre dos veces.
+           Y el onerror, que es la regla de la casa desde que logo.png
+           se borró y quedaron tres etiquetas apuntándole: si el
+           archivo falta, la imagen se va en vez de dejar un icono
+           roto al lado de la marca. -->
+      <img src="favicon.svg" alt="" width="40" height="40" onerror="this.remove()">
       <span>Librería Neneko</span>
     </a>
     <button class="menu-btn" id="menuBtn" type="button" aria-label="Abrir menú de navegación" aria-expanded="false">
