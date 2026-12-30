@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160">
+  <!-- Ruido fractal para la textura de grano de las bandas oscuras.
+       No tiene color propio a propósito: se pinta con mix-blend-mode
+       sobre la banda, así el color lo sigue poniendo el token y el
+       modo oscuro no necesita una segunda versión de este archivo. -->
+  <filter id="grano" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"/>
+    <feColorMatrix type="saturate" values="0"/>
+  </filter>
+  <rect width="160" height="160" filter="url(#grano)"/>
+</svg>

@@ -1302,3 +1302,61 @@ test('las bandas de la página alternan: nunca dos seguidas del mismo color', ()
       `"${bandas[i - 1].id}" y "${bandas[i].id}" quedaron seguidas con el mismo fondo (${bandas[i].fondo})`);
   }
 });
+
+test('las texturas salen de tokens y no pisan el contenido', () => {
+  // Cuatro tramas, una por superficie. Lo que este test protege no es
+  // el dibujo —eso se juzga mirando— sino las tres cosas que al
+  // romperse no se notan.
+  const capas = [
+    ['.hero', 'el hero'],
+    ['section\\[style\\*="var\\(--surface\\)"\\]', 'las bandas claras'],
+    ['section\\[style\\*="var\\(--surface-inv-2\\)"\\]', 'las bandas oscuras'],
+    ['\\.site-footer', 'el pie'],
+  ];
+  // Se exige que cada capa tenga una regla PROPIA con su dibujo, no
+  // sólo que el selector aparezca. Las cuatro comparten una regla
+  // agrupada que las posiciona, y esa agrupada termina justo con
+  // ".site-footer::before{": buscando el selector a secas, borrar la
+  // regla del pie no se notaba. Lo encontró el mutante, no la lectura.
+  const propia = (sel) => [...cssPelado.matchAll(new RegExp(`${sel}::before\\{([^}]*)\\}`, 'g'))]
+    .map((m) => m[1]).filter((cuerpo) => /background-image:/.test(cuerpo));
+  for (const [sel, qué] of capas) {
+    assert.equal(propia(sel).length, 1,
+      `${qué} se quedó sin su propia textura (${sel}::before con background-image)`);
+  }
+
+  // 1. Ningún color literal: las tramas salen de tokens, que es lo que
+  //    hace que el modo oscuro no necesite una segunda versión.
+  const bloque = cssPelado.slice(cssPelado.indexOf('.hero::before'));
+  const trozo = bloque.slice(0, bloque.indexOf('@media'));
+  assert.doesNotMatch(trozo, /#[0-9a-f]{3,8}\b/i,
+    'una textura escribió un color literal en vez de salir de un token');
+  assert.doesNotMatch(trozo, /\brgba?\(/i,
+    'una textura escribió un color literal en vez de salir de un token');
+
+  // 2. Los tokens de trama tienen su par oscuro, como todos.
+  const claro = cssPelado.slice(cssPelado.indexOf(':root{'));
+  const oscuro = cssPelado.slice(cssPelado.indexOf('prefers-color-scheme: dark'));
+  for (const t of ['--trama', '--trama-inv']) {
+    assert.ok(new RegExp(`${t}\\s*:`).test(claro), `falta ${t} en :root`);
+    assert.ok(new RegExp(`${t}\\s*:`).test(oscuro), `${t} no tiene par en el modo oscuro`);
+  }
+
+  // 3. Van en un ::before y nunca se comen un toque. La capa cubre la
+  //    banda entera, así que sin pointer-events:none se tragaría cada
+  //    tap de la sección y nada avisaría: los botones simplemente
+  //    dejarían de responder.
+  for (const [sel, qué] of capas) {
+    const regla = cssPelado.match(new RegExp(`${sel}::before\\{([^}]*)\\}`))[1];
+    const comunes = cssPelado.match(/\.hero::before,[\s\S]*?\{([^}]*)\}/);
+    const todo = regla + (comunes ? comunes[1] : '');
+    assert.match(todo, /pointer-events:none/,
+      `la textura de ${qué} se puede comer los toques de la sección`);
+  }
+
+  // Y el archivo del grano existe de verdad: una url(...) que no está
+  // no rompe nada, sólo deja la banda sin textura.
+  assert.match(cssPelado, /url\(grano\.svg\)/, 'cambió la ruta del grano');
+  assert.ok(fs.existsSync(new URL('../src/grano.svg', import.meta.url)),
+    'falta src/grano.svg: la banda oscura se queda sin grano y nadie se entera');
+});

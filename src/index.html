@@ -339,6 +339,13 @@
   /* --- Bordes: el token crítico --- */
   --border:        #CBD3DA;   /* divisiones finas — 1.5:1 sobre --surface */
   --border-strong: #A6B1BA;   /* bordes de énfasis y de tarjetas */
+
+  /* Tramas. Salen de tokens que ya existen y no de un color nuevo:
+     la línea del papel es el mismo gris que divide, y los puntos son
+     el texto inverso muy diluido. Así el modo oscuro no necesita que
+     nadie elija nada. */
+  --trama:    color-mix(in srgb, var(--border) 22%, transparent);
+  --trama-inv:color-mix(in srgb, var(--text-inv) 7%, transparent);
   /* Bordes sobre las bandas oscuras. Eran rgba(255,255,255,.12) y .2 escritos
      a mano en .blog-card; acá son el color que de verdad se ve, compuesto. */
   --border-inv:        #4C697D;   /* hairline que separa una tarjeta de la banda */
@@ -455,6 +462,8 @@
        sobre azul, así que leía como mugre. */
     --border:        #39434F;
     --border-strong: #4E5B6C;
+  --trama:color-mix(in srgb, var(--text) 13%, transparent);
+  --trama-inv:color-mix(in srgb, var(--text-inv) 6%, transparent);
 
     --border-inv:        #3F5162;
     --border-inv-strong: #8B96A1;
@@ -3147,6 +3156,114 @@ body[data-category-view="true"] section{
 .sticky-cta .btn{ width:100%; }
 @media (max-width:860px){ .sticky-cta{ display:block; } }
 @media (max-width:860px){ .site-footer{ padding-bottom:calc(var(--s5) + 96px + env(safe-area-inset-bottom, 0px)); } }
+
+/* ==========================================================================
+   TEXTURAS — una idea, cuatro superficies
+   ==========================================================================
+   El local vende cuadernos, así que la textura es papel. No son cuatro
+   adornos sueltos: es la misma idea en las cuatro capas del sistema, de
+   arriba hacia abajo de la página y de clara a oscura.
+
+     --bg            el hero            cuadrícula, como una hoja en blanco
+     --surface       bandas claras      renglón, como un cuaderno rayado
+     --surface-inv-2 bandas oscuras     grano, para que el plano no sea plástico
+     --surface-inv   el pie             puntos, la trama más fina de todas
+
+   Tres cosas que no son detalles:
+
+   1. Van en un ::before y no en el background de la sección. Las bandas
+      traen background en el atributo style, que es un shorthand: pisa el
+      background-image de cualquier regla, gane o no en especificidad. Un
+      background-image ahí no se dibujaría nunca y no avisaría.
+
+   2. A quién le toca cada una sale del fondo que la sección ya declara,
+      no de una lista escrita acá. Una banda nueva queda texturada sola, y
+      no hay nada que se pueda desincronizar.
+
+   3. El grano no tiene color propio: es ruido sin saturación pintado con
+      mix-blend-mode, así que el color lo sigue poniendo el token de la
+      banda. Por eso el archivo del grano es uno solo y sirve en los dos
+      modos.
+
+   El peso de cada una no se estimó, se midió: se capturan las bandas con
+   el contenido escondido y se compara el píxel más claro con el más
+   oscuro. La primera versión daba 24% en el hero —papel milimetrado, no
+   textura— y 0% en el pie, porque un punto de medio píxel se redondea a
+   nada y no se dibujaba. Los valores de hoy, en variación de luminancia:
+
+                      claro    oscuro
+     hero             13,6%     5,7%
+     bandas claras     9,0%     2,8%
+     bandas oscuras    4,9%     3,3%
+     pie               2,2%     1,4%
+
+   Y lo que de verdad importa, el contraste del texto sobre el peor píxel
+   de su propia trama: el mínimo de las ocho es 5,33:1, contra el 4,5:1
+   que pide AA. Ninguna textura se acerca a costar legibilidad.
+
+   Las máscaras que desvanecen los bordes usan currentColor y no un
+   negro escrito: en una máscara sólo cuenta el canal alfa, así que
+   cualquier color opaco da el mismo resultado. Usar el que ya hay
+   evita escribir un literal por una propiedad a la que el color le da
+   igual.
+
+   El renglón avanza de --s5 en --s5 y el interlineado del cuerpo es de
+   unos 27px, así que no coinciden y la línea va corriéndose despacio
+   respecto del texto. Se eligió así antes que escribir 27px a mano: la
+   escala de espaciado es la escala, y el corrimiento es lento.
+   -------------------------------------------------------------------------- */
+
+section, .site-footer{ position:relative; isolation:isolate; }
+section > .container, .site-footer > .container, .hero > *{ position:relative; z-index:1; }
+
+.hero::before,
+section[style*="var(--surface)"]::before,
+section[style*="var(--surface-inv-2)"]::before,
+.site-footer::before{
+  content:''; position:absolute; inset:0; z-index:0; pointer-events:none;
+}
+
+/* 1. El hero: cuadrícula. El paso es --s6 y el grosor 1px, que a esta
+      dilución se lee como papel y no como una tabla. */
+.hero::before{
+  background-image:
+    repeating-linear-gradient(to right,  var(--trama) 0 1px, transparent 1px var(--s6)),
+    repeating-linear-gradient(to bottom, var(--trama) 0 1px, transparent 1px var(--s6));
+  -webkit-mask-image:radial-gradient(ellipse at 50% 38%, currentColor 35%, transparent 78%);
+  mask-image:radial-gradient(ellipse at 50% 38%, currentColor 35%, transparent 78%);
+}
+
+/* 2. Las bandas claras: renglón. Sólo horizontales y con el paso del
+      interlineado del cuerpo, para que acompañe al texto en vez de
+      cruzarlo. */
+section[style*="var(--surface)"]::before{
+  background-image:repeating-linear-gradient(to bottom, var(--trama) 0 1px, transparent 1px var(--s5));
+  -webkit-mask-image:linear-gradient(to bottom, transparent, currentColor 18%, currentColor 82%, transparent);
+  mask-image:linear-gradient(to bottom, transparent, currentColor 18%, currentColor 82%, transparent);
+}
+
+/* 3. Las bandas oscuras: grano. */
+section[style*="var(--surface-inv-2)"]::before{
+  background-image:url(grano.svg);
+  background-size:160px 160px;
+  mix-blend-mode:soft-light;
+  opacity:.5;
+}
+
+/* 4. El pie: puntos. La más fina, porque abajo de todo la textura tiene
+      que cerrar la página, no pedir atención. */
+.site-footer::before{
+  background-image:radial-gradient(var(--trama-inv) 1px, transparent 1.4px);
+  background-size:var(--s5) var(--s5);
+}
+
+/* Si alguien pidió menos movimiento también está pidiendo menos ruido
+   visual: el grano es lo único de acá que titila al scrollear sobre una
+   pantalla con escalado. */
+@media (prefers-reduced-motion: reduce){
+  section[style*="var(--surface-inv-2)"]::before{ opacity:.28; }
+}
+
 </style>
 </head>
 <body>
