@@ -22,8 +22,13 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const RAIZ = new URL('..', import.meta.url).pathname;
+// fileURLToPath y no .pathname: .pathname devuelve la ruta percent-
+// encoded, así que una carpeta con acento, eñe o un espacio en el
+// nombre sale rota ("Mi página" -> "Mi%20p%C3%A1gina") y todo lo que
+// cuelgue de acá escribe o lee en un directorio que no existe.
+const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const CONFIG = join(RAIZ, 'wrangler.toml');
 
 const PLANTILLA = `# Generado por tools/panel-local.mjs para probar en esta máquina.

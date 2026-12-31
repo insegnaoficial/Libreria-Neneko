@@ -167,3 +167,26 @@ test('la guía de deploy dice cómo no perder el portón de los tests', () => {
   assert.match(deploy, /seis semanas/,
     'no cuenta el antecedente, que es lo que hace entender por qué importa');
 });
+
+test('las herramientas arman su ruta raíz sin romperse con un acento', () => {
+  // Se encontró armando la copia para la dueña, en una carpeta llamada
+  // "entrega-dueña": `new URL('..', import.meta.url).pathname` devuelve
+  // la ruta PERCENT-ENCODED, así que la eñe salía como %C3%B1 y
+  // panel-local.mjs intentaba escribir wrangler.toml en un directorio
+  // que no existe. Muere con un stack trace de node:fs, que no le dice
+  // nada a nadie.
+  //
+  // No es rebuscado: alcanza con un espacio o un acento en cualquier
+  // carpeta del camino. "C:\Users\María\...", "Mi página", el nombre de
+  // cualquiera que no escriba en ASCII. Y es justo el camino de la
+  // entrega, donde quien clona no tiene con quién preguntar.
+  for (const archivo of ['tools/panel-local.mjs', 'tools/cambiar-dominio.mjs']) {
+    const fuente = readFileSync(join(raiz, archivo), 'utf8');
+    assert.doesNotMatch(fuente, /new URL\([^)]*import\.meta\.url\)\.pathname/,
+      `${archivo} arma la raíz con .pathname: se rompe con un acento o un espacio en la ruta`);
+    if (/import\.meta\.url/.test(fuente)) {
+      assert.match(fuente, /fileURLToPath\(new URL\([^)]*import\.meta\.url\)\)/,
+        `${archivo} tiene que pasar la URL por fileURLToPath`);
+    }
+  }
+});

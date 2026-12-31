@@ -36,3 +36,9 @@ wrangler.toml
 
 # Salida del script de migración: trae los productos y un id por fila.
 migracion.sql
+
+# La copia limpia para la dueña, que arma Claude a pedido. NO se commitea:
+# es el sitio entero duplicado, que es exactamente el problema que tenía
+# para-descargar/ y por el que se borró. Se entrega como zip aparte.
+entrega-dueña/
+neneko-para-la-duena.zip

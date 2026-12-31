@@ -18,6 +18,7 @@
 // ============================================================
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Todo lo que NO es el sitio. Si algún día se suma un servicio nuevo,
 // va acá; si no, el script lo confundiría con la dirección propia.
@@ -31,7 +32,11 @@ const TERCEROS = new Set([
   'insegna.ar',
 ]);
 
-const RAIZ = new URL('..', import.meta.url).pathname;
+// fileURLToPath y no .pathname: .pathname devuelve la ruta percent-
+// encoded, así que una carpeta con acento, eñe o un espacio en el
+// nombre sale rota ("Mi página" -> "Mi%20p%C3%A1gina") y todo lo que
+// cuelgue de acá escribe o lee en un directorio que no existe.
+const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const CARPETAS = ['src', 'docs'];
 const EXTENSIONES = /\.(html|xml|txt|md|json|mjs|js)$/;
 
