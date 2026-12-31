@@ -2257,6 +2257,18 @@ body[data-vista-categoria="Servicios"] .shop-group-footer{ display:none; }
 }
 /* display:flex le gana a [hidden]{display:none} del navegador. */
 .pedido-barra[hidden]{ display:none; }
+/* Con el panel abierto la barra se baja. El body ya traía el atributo
+   —lo escribe abrir() desde que existe el panel— pero NINGUNA regla
+   lo usaba, así que la barra se quedaba abajo del panel con su propio
+   "Pedir N productos" mientras adentro había un "Pedir por WhatsApp".
+   Dos CTA principales al mismo tiempo, que es justo lo que la guía
+   del proyecto prohíbe, y en una pantalla de 390 se veía como un
+   error. No se oculta con display:none para que la transición siga
+   siendo la misma que usa para entrar y salir. */
+body[data-pedido-abierto="true"] .pedido-barra{
+  transform:translateY(120%);
+  pointer-events:none;
+}
 
 .pedido-mandar{
   flex:1; min-width:0;
@@ -2314,8 +2326,15 @@ body[data-pedido-abierto="true"] #stickyCta{ display:none; }
 /* Y tampoco conviven el CTA genérico y la barra del pedido: el
    genérico manda un saludo sin producto, la barra manda el pedido. */
 body[data-pedido-lleno="true"] #stickyCta{ display:none; }
+/* 92vh y no 86: medido a 390x844 con cinco renglones cargados, de
+   726 px de panel la lista se quedaba con 273 —el 38%— y entraban
+   CUATRO renglones en una pantalla cuyo trabajo es cargar veinte. El
+   resto se lo comían la cabeza, la introducción y el pie. Los 50 px
+   que se ganan acá son casi un renglón más, y el canal de arriba
+   sigue alcanzando para ver que hay página atrás y poder tocar
+   afuera para cerrar. */
 .pedido-panel{
-  width:min(520px,100%); max-height:86vh;
+  width:min(520px,100%); max-height:92vh;
   display:flex; flex-direction:column;
   background:var(--surface);
   border-radius:var(--r-lg) var(--r-lg) 0 0;
@@ -2325,9 +2344,13 @@ body[data-pedido-lleno="true"] #stickyCta{ display:none; }
   .pedido-velo{ align-items:center; }
   .pedido-panel{ border-radius:var(--r-lg); }
 }
+/* Aire vertical --s4 y lateral --s5: el canal de los costados tiene
+   que coincidir con el de la lista y el pie, pero 24 arriba y abajo
+   para un renglón de título eran 93 px de alto, y cada píxel de acá
+   es un píxel que no ve la lista. */
 .pedido-cabeza{
   display:flex; align-items:center; justify-content:space-between;
-  gap:var(--s4); padding:var(--s5);
+  gap:var(--s4); padding:var(--s4) var(--s5);
   border-bottom:1px solid var(--border);
 }
 .pedido-cabeza h3{ margin:0; font-size:1.125rem; }
@@ -2345,8 +2368,39 @@ body[data-pedido-lleno="true"] #stickyCta{ display:none; }
    tamaño se queda con la piel del navegador, que de noche es #3B3B3B.
    Es la trampa que este repo ya mordió cuatro veces, y las cuatro se
    encontraron en modo oscuro, nunca en claro. */
+/* El mismo canal lateral que la cabeza, la lista y el pie: --s5.
+   Sin esto la fila colgaba del panel sin ningún padding y quedaba
+   pegada a los dos bordes de la pantalla —medido a 390: el input
+   arrancaba en x=0 y el botón "Agregar" terminaba exactamente en 390,
+   cortado contra el borde— mientras el título de arriba y la lista de
+   abajo respetaban sus 24. Se veía torcido y no se entendía por qué.
+   El padding va acá y no en el panel porque la lista necesita
+   desbordar con su propio scroll. */
 .pedido-agregar{
-  display:flex; gap:var(--s2); margin-bottom:var(--s3);
+  display:flex; gap:var(--s2);
+  padding:0 var(--s5); margin-bottom:var(--s3);
+}
+/* La fila de texto libre y su aviso son de la lista del colegio: en
+   el carrito común no hay nada que escribir a mano, los productos
+   entran con el botón "Sumar". Mostrarlos siempre metía un campo de
+   texto arriba de todo en una pantalla donde no se usa, y encima era
+   lo primero que se leía. */
+/* La instrucción desaparece apenas hay un renglón cargado. Son
+   instrucciones: a la cuarta cosa que sumás ya sabés cómo anda, y
+   mientras tanto se come 46 px de la lista en todas las pantallas.
+   Medido a 360x740, que es donde más duele: con la instrucción
+   entraban tres renglones. */
+.pedido-panel[data-lleno="true"] .pedido-intro,
+.pedido-panel[data-modo="normal"] .pedido-intro,
+.pedido-panel[data-modo="normal"] .pedido-agregar,
+.pedido-panel[data-modo="normal"] .pedido-libre-aviso{ display:none; }
+/* Cuando la instrucción se va, su aire se va con ella y el campo
+   quedaba tocando el borde de la cabeza: el aro de foco se montaba
+   encima de la línea. El aire se lo pone entonces la fila. */
+.pedido-panel[data-lleno="true"] .pedido-agregar{ margin-top:var(--s3); }
+.pedido-intro{
+  margin:0; padding:var(--s3) var(--s5);
+  font-size:.875rem; line-height:1.5; color:var(--text-2);
 }
 .pedido-agregar input{
   flex:1; min-width:0; min-height:44px;
@@ -2385,10 +2439,33 @@ body[data-pedido-lleno="true"] #stickyCta{ display:none; }
    ocupa lugar: sin esto el panel daba un salto de 20px la primera
    vez que se agregaba algo. */
 .pedido-libre-aviso{
-  margin:0 0 var(--s3); font-size:.8125rem; color:var(--text-2);
+  margin:0 0 var(--s3); padding:0 var(--s5);
+  font-size:.8125rem; color:var(--text-2);
   min-height:0;
 }
 .pedido-libre-aviso:empty{ display:none; }
+
+/* El título que separa la lista del colegio del resto del carrito.
+   Es un <li> y no un <h4> adentro de un <li> porque la lista es un
+   <ul> y meter un encabezado suelto ahí rompe la semántica: un <ul>
+   sólo puede tener <li> de hijos. Va con role de presentación
+   implícito —no tiene controles— y el lector de pantalla lo lee en su
+   orden, que es justo lo que hace falta.
+   Mono y versalita: es un rótulo, no un producto, y a simple vista
+   tiene que distinguirse de los renglones que ordena sin gritar. */
+.pedido-grupo{
+  display:flex; align-items:baseline; justify-content:space-between;
+  gap:var(--s3); margin:var(--s4) 0 var(--s2);
+  font-family:'IBM Plex Mono', monospace; font-size:.75rem; font-weight:600;
+  letter-spacing:.08em; text-transform:uppercase;
+  color:var(--text-3);
+}
+/* El primero no lleva aire arriba: ya lo pone la lista. Sin esto el
+   título quedaba despegado del borde de su propia caja. */
+.pedido-grupo:first-child{ margin-top:0; }
+.pedido-grupo-n{
+  font-size:.75rem; font-weight:400; letter-spacing:0; color:var(--text-3);
+}
 
 .pedido-items{
   flex:1; overflow-y:auto; margin:0; padding:var(--s3) var(--s5);
@@ -2419,9 +2496,15 @@ body[data-pedido-lleno="true"] #stickyCta{ display:none; }
   min-width:2ch; text-align:center;
   font-size:.9375rem; font-weight:600; font-variant-numeric:tabular-nums;
 }
+/* El pie mide 207 px fijos en toda pantalla —botón, aviso y "vaciar",
+   apilados— y en un teléfono de 740 de alto eso es el 30% del panel.
+   Bajarle el aire vertical a --s4 y la separación a --s2 recupera 24
+   px sin tocar ninguna de las tres piezas: el aviso se queda entero
+   porque "vos la revisás antes de mandarla" es lo que le dice a quien
+   nunca lo hizo que no se manda nada sin que lo vea. */
 .pedido-pie{
-  padding:var(--s5); border-top:1px solid var(--border);
-  display:grid; gap:var(--s3);
+  padding:var(--s4) var(--s5); border-top:1px solid var(--border);
+  display:grid; gap:var(--s2);
 }
 .pedido-aviso{
   margin:0; font-size:.8125rem; color:var(--text-3); text-align:center;
@@ -5477,7 +5560,13 @@ section[style*="var(--surface-inv-2)"]::before{
 </div>
 
 <div class="pedido-velo" id="pedido-velo" hidden>
-  <div class="pedido-panel" role="dialog" aria-modal="true" aria-labelledby="pedido-titulo">
+  <!-- data-modo: "normal" es el carrito de siempre; "escolar" es la
+       lista del colegio. Es la MISMA lista por debajo —un solo Map, un
+       solo guardado, un solo mensaje— con dos puertas de entrada y dos
+       caras. Dos listas separadas habrían sido dos mecanismos: dos
+       lugares donde se pierde un producto, dos mensajes que mandar. -->
+  <div class="pedido-panel" role="dialog" aria-modal="true" aria-labelledby="pedido-titulo"
+       data-modo="normal">
     <div class="pedido-cabeza">
       <h3 id="pedido-titulo">Mi pedido</h3>
       <button class="pedido-cerrar" id="pedido-cerrar" type="button" aria-label="Cerrar">&times;</button>
@@ -5493,10 +5582,15 @@ section[style*="var(--surface-inv-2)"]::before{
          El <datalist> es el cruce con el catálogo, y es del navegador:
          no hay autocompletado escrito a mano, se maneja con el teclado
          solo y no hay nada que mantener. -->
+    <!-- Sólo en modo escolar. Dice de qué va esta pantalla sin
+         obligar a leer un instructivo: la lista se carga renglón por
+         renglón y después sale entera en un mensaje. -->
+    <p class="pedido-intro" id="pedido-intro">Cargala renglón por renglón.
+      Si lo tenemos, te lo sugiere.</p>
     <form class="pedido-agregar" id="pedido-agregar">
       <label class="sr-only" for="pedido-libre">Agregar algo a la lista</label>
       <input type="text" id="pedido-libre" list="pedido-sugerencias"
-             placeholder="Escribí y agregá a la lista" autocomplete="off"
+             placeholder="Escribí qué te falta" autocomplete="off"
              enterkeyhint="done" maxlength="60">
       <datalist id="pedido-sugerencias"></datalist>
       <button type="submit" class="pedido-agregar-btn">Agregar</button>
@@ -5672,6 +5766,11 @@ section[style*="var(--surface-inv-2)"]::before{
               // pedido antes de que existieran las ofertas no está.
               oferta: typeof i.oferta === 'string' ? i.oferta : '',
               cant: Math.min(99, Math.max(1, parseInt(i.cant, 10) || 1)),
+              // Puede faltar, igual que oferta: en el localStorage de
+              // alguien que armó el pedido antes de que existiera la
+              // lista del colegio no está. Sin marca, va al carrito
+              // común, que es lo que era cuando lo guardó.
+              escolar: i.escolar === true,
             }];
           }));
       } catch(e){ return new Map(); }
@@ -5698,11 +5797,30 @@ section[style*="var(--surface-inv-2)"]::before{
     // link codificado entre, dejando lugar para la última línea que
     // avisa cuántos quedaron afuera.
     function armar(){
-      const todos = [...pedido.values()];
+      // Mismo criterio que la pantalla: los de la lista del colegio
+      // van primero y con un título, y el título sólo aparece si hay
+      // dos grupos. Lo que recibe la dueña es lo que va a preparar:
+      // "Lista del colegio" le dice de una que eso es una lista
+      // entera y no cinco compras sueltas.
+      const crudos = [...pedido.values()];
+      const cole = crudos.filter(function(i){ return i.escolar; });
+      const otros = crudos.filter(function(i){ return !i.escolar; });
+      const todos = cole.concat(otros);
+      // Los títulos sólo si hay dos grupos, igual que en pantalla: con
+      // la lista sola, un título arriba de todo lo que hay no separa
+      // nada. Y no cuentan como renglón para el TOPE —no son
+      // productos— pero SÍ entran en la prueba de largo del link, que
+      // es lo que de verdad limita.
+      const partido = cole.length && otros.length;
       const renglones = [];
       let entraron = 0;
-      for(const i of todos){
+      for(let k = 0; k < todos.length; k++){
+        const i = todos[k];
         if(entraron >= TOPE) break;
+        const encabezado = !partido ? ''
+          : k === 0 ? 'Lista del colegio:'
+          : k === cole.length ? 'Y aparte:'
+          : '';
         // La oferta va en el renglón: si se pierde acá, se pierde
         // justo donde se cierra la venta.
         const r = '• ' + i.cant + ' x ' + i.nombre + (i.oferta ? ' (' + i.oferta + ')' : '');
@@ -5710,9 +5828,10 @@ section[style*="var(--surface-inv-2)"]::before{
         const cola = faltarian > 0
           ? '\n• y ' + faltarian + ' producto' + (faltarian === 1 ? '' : 's') + ' más'
           : '';
-        const prueba = SALUDO + '\n' + renglones.concat([r]).join('\n') + cola;
+        const nuevos = encabezado ? [encabezado, r] : [r];
+        const prueba = SALUDO + '\n' + renglones.concat(nuevos).join('\n') + cola;
         if(linkDe(prueba).length > TOPE_LINK) break;
-        renglones.push(r);
+        renglones.push.apply(renglones, nuevos);
         entraron++;
       }
       const sobran = todos.length - entraron;
@@ -5763,7 +5882,12 @@ section[style*="var(--surface-inv-2)"]::before{
         if(t && t.textContent !== dice) t.textContent = dice;
       }
 
-      lista.innerHTML = [...pedido.values()].map(function(i){
+      // Los renglones de la lista del colegio van juntos y bajo su
+      // propio título. Una lista son quince o veinte renglones:
+      // mezclados con un cuaderno suelto que alguien sumó de la
+      // portada, el carrito es una pared y no se entiende qué es
+      // cada cosa. El título los separa sin que sean otra lista.
+      const renglon = function(i){
         const precio = i.precio ? '<span class="pedido-item-precio">' + esc(i.precio) + '</span>' : '';
         return '<li class="pedido-item">' +
           '<div class="pedido-item-texto">' +
@@ -5774,9 +5898,32 @@ section[style*="var(--surface-inv-2)"]::before{
             '<output>' + i.cant + '</output>' +
             '<button type="button" data-mas="' + esc(i.nombre) + '" aria-label="Uno más de ' + esc(i.nombre) + '">+</button>' +
           '</div></li>';
-      }).join('') || '<li class="pedido-item"><div class="pedido-item-texto">Todavía no sumaste nada.</div></li>';
+      };
+      const todos = [...pedido.values()];
+      const delCole = todos.filter(function(i){ return i.escolar; });
+      const sueltos = todos.filter(function(i){ return !i.escolar; });
+      // El título sólo aparece cuando hay DOS grupos. Con la lista del
+      // colegio sola, un título arriba de todo lo que hay no separa
+      // nada de nada: dice lo que el panel ya dice en su encabezado.
+      const titulo = function(txt, cuantos){
+        return '<li class="pedido-grupo">' + esc(txt) +
+          '<span class="pedido-grupo-n">' + cuantos + '</span></li>';
+      };
+      const partido = delCole.length && sueltos.length;
+      lista.innerHTML = (
+        (partido ? titulo('Pedido escolar', delCole.length) : '') +
+        delCole.map(renglon).join('') +
+        (partido ? titulo('Otros productos', sueltos.length) : '') +
+        sueltos.map(renglon).join('')
+      ) || '<li class="pedido-item"><div class="pedido-item-texto">Todavía no sumaste nada.</div></li>';
 
       pintarContadores();
+
+      // Para que la instrucción de la lista del colegio se vaya en
+      // cuanto hay algo cargado. Va acá y no en abrir() porque el
+      // primer renglón se suma con el panel ya abierto.
+      const panelAhora = velo.querySelector('.pedido-panel');
+      if(panelAhora) panelAhora.dataset.lleno = todos.length ? 'true' : 'false';
 
       const armado = armar();
       enviar.href = armado.link;
@@ -5863,7 +6010,11 @@ section[style*="var(--surface-inv-2)"]::before{
         if(hallado && !pedido.has(hallado.nombre)){
           pedido.set(hallado.nombre, {
             nombre: hallado.nombre, precio: hallado.precio || '',
-            oferta: hallado.oferta || '', cant: 1
+            oferta: hallado.oferta || '', cant: 1,
+            // Marca de dónde vino. No cambia qué es el producto: el
+            // mismo cuaderno sumado con el botón "Sumar" no la lleva.
+            // Sólo decide bajo qué título se dibuja y se escribe.
+            escolar: modoEscolar,
           });
           avisoLibre.textContent = 'Lo encontré en el catálogo: ' + hallado.nombre
             + (hallado.precio ? ' · ' + hallado.precio : '');
@@ -5875,7 +6026,9 @@ section[style*="var(--surface-inv-2)"]::before{
           // Sin precio a propósito: no está en el catálogo, así que no
           // hay precio que poner, y poner uno inventado sería peor que
           // no poner ninguno.
-          pedido.set(txt, { nombre: txt, precio: '', oferta: '', cant: 1 });
+          pedido.set(txt, {
+            nombre: txt, precio: '', oferta: '', cant: 1, escolar: modoEscolar,
+          });
           avisoLibre.textContent = 'Lo agregué a la lista. Te lo confirman por chat.';
         }
         libre.value = '';
@@ -5892,9 +6045,7 @@ section[style*="var(--surface-inv-2)"]::before{
       const t = e.target.closest && e.target.closest('[data-lista-escolar]');
       if(!t) return;
       e.preventDefault();
-      pintarSugerencias();
-      abrir();
-      if(libre) libre.focus();
+      abrir(true);
     });
 
     // ====== El contador de Servicios ======
@@ -5962,11 +6113,29 @@ section[style*="var(--surface-inv-2)"]::before{
       pintar();
     }
 
-    function abrir(){
+    // En qué cara está el panel. No es una segunda lista: la lista es
+    // una sola y esto sólo decide qué se muestra y bajo qué título
+    // entra lo que se sume desde acá.
+    let modoEscolar = false;
+
+    const TITULOS = { normal: 'Mi pedido', escolar: 'Lista del colegio' };
+
+    function abrir(escolar){
+      modoEscolar = !!escolar;
+      const panel = velo.querySelector('.pedido-panel');
+      panel.dataset.modo = modoEscolar ? 'escolar' : 'normal';
+      document.getElementById('pedido-titulo').textContent =
+        modoEscolar ? TITULOS.escolar : TITULOS.normal;
       pintarSugerencias();
+      pintar();
       velo.hidden = false;
       document.body.dataset.pedidoAbierto = 'true';
-      document.getElementById('pedido-cerrar').focus();
+      // En la lista del colegio el foco va al campo y no al cerrar:
+      // se entra ahí para escribir veinte renglones, y que el primero
+      // pida un toque de más es un toque de más por renglón.
+      const campo = document.getElementById('pedido-libre');
+      if(modoEscolar && campo) campo.focus();
+      else document.getElementById('pedido-cerrar').focus();
     }
     function cerrar(){
       velo.hidden = true;
@@ -5986,7 +6155,10 @@ section[style*="var(--surface-inv-2)"]::before{
       if(mas){ mover(mas.dataset.mas, 1); return; }
     });
 
-    pastilla.addEventListener('click', abrir);
+    // La función intermedia no es adorno: addEventListener le pasa el
+    // evento como primer argumento, y un MouseEvent es verdadero, así
+    // que `abrir` pelado abriría siempre en modo escolar.
+    pastilla.addEventListener('click', function(){ abrir(false); });
     document.getElementById('pedido-cerrar').addEventListener('click', cerrar);
     velo.addEventListener('click', function(e){ if(e.target === velo) cerrar(); });
     document.addEventListener('keydown', function(e){

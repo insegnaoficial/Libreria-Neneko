@@ -244,6 +244,56 @@ Las columnas se agregan a una base que ya existe con `db/migracion-ofertas.sql`,
 idempotente**: SQLite no tiene `add column if not exists` y una segunda corrida falla sin
 cambiar nada.
 
+### La lista del colegio
+
+El panel del pedido tiene **dos caras y una sola lista**. `data-modo` en `.pedido-panel`
+decide cuál: `normal` es el carrito de siempre, `escolar` es la lista del colegio, que se
+abre desde la tarjeta de Listas escolares. Por debajo es el mismo `Map`, el mismo guardado
+y el mismo mensaje. **Dos listas separadas serían dos mecanismos**: dos lugares donde se
+pierde un producto y dos mensajes que mandar.
+
+Lo que cambia por modo: el título, la fila de texto libre con su instrucción (sólo en
+escolar: en el carrito común no hay nada que escribir a mano) y adónde va el foco al abrir
+—en la lista, al campo, porque se entra ahí a escribir veinte renglones—.
+
+Lo que se suma desde la lista lleva `escolar: true`, y **se agrupa bajo "Pedido escolar"**
+en pantalla y bajo "Lista del colegio:" en el mensaje. Los títulos aparecen **sólo si hay
+dos grupos**: con la lista sola, un título arriba de todo lo que hay no separa nada y
+repite el encabezado. En el mensaje los títulos no cuentan como producto para el `TOPE`
+pero sí entran en la prueba de largo del link, que es lo que de verdad corta.
+
+**Hay DOS lugares que ponen la marca** —el renglón que cruzó con el catálogo y el que se
+escribió a mano— y el test tiene que exigir los dos: con una sola aserción, un mutante que
+perdía la marca en uno quedó verde y lo del catálogo se iba al grupo equivocado.
+
+Y `abrir` no se pasa pelado a `addEventListener`: le llega el evento como primer argumento
+y un `MouseEvent` es verdadero, así que la pastilla del carrito abriría siempre en modo
+escolar. Un test lo afirma.
+
+#### El reparto vertical del panel
+
+Medido a 390×844 con cinco renglones: de 726 px de panel la lista se quedaba con **273, el
+38%**, y entraban **cuatro renglones** en una pantalla cuyo trabajo es cargar veinte. A
+360×740 entraban tres. Hoy son 56% y seis renglones, con cuatro cambios medidos:
+
+- La hoja usa `92vh` y no `86vh`.
+- La cabeza lleva `--s4` de aire vertical, no `--s5`.
+- El pie lleva `--s4` y separación `--s2`: 24 px menos sin tocar sus tres piezas. **El
+  aviso se queda entero**: "vos la revisás antes de mandarla" es lo que le dice a quien
+  nunca lo hizo que no se manda nada sin que lo vea.
+- La instrucción desaparece apenas hay un renglón cargado, y entonces el aire lo pone la
+  fila del campo (si no, el aro de foco se montaba sobre la línea de la cabeza).
+
+Dos bugs de proporción que se encontraron mirando, no leyendo:
+
+- **La fila de texto libre colgaba del panel sin canal lateral.** La cabeza, la lista y el
+  pie usan `--s5`; ella tenía cero, así que el campo arrancaba en x=0 y "Agregar" terminaba
+  exactamente en 390, cortado contra el borde.
+- **La barra flotante se quedaba abajo del panel abierto**, con su propio "Pedir N
+  productos" mientras adentro había "Pedir por WhatsApp": dos CTA principales a la vez. El
+  `body` ya traía `data-pedido-abierto` desde que existe el panel —lo escribe `abrir()`—
+  pero **ninguna regla lo usaba**.
+
 ### Lo que buscan y no está
 
 Cuando alguien escribe algo en el buscador de la página y no aparece nada, se anota en la

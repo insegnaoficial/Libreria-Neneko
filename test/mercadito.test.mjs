@@ -1603,3 +1603,83 @@ test('la pantalla de servicios cuenta y muestra el total, sin inventarlo', () =>
   assert.doesNotMatch(todoElJs, /const servPedido|servicios\s*=\s*new Map\(\)/,
     'el contador se armó una lista propia en vez de usar la que ya hay');
 });
+
+test('la lista del colegio es otra cara de la misma lista, no una segunda lista', () => {
+  // Es la regla que decide todo lo demás: un solo Map, un solo
+  // guardado, un solo mensaje. Dos listas separadas serían dos
+  // lugares donde se pierde un producto y dos mensajes que mandar.
+  assert.equal((todoElJs.match(/let pedido = leer\(\)|const LLAVE =/g) || []).length, 2,
+    'apareció un segundo almacén de pedido');
+  assert.doesNotMatch(todoElJs, /pedidoEscolar\s*=\s*new Map|listaEscolar\s*=\s*new Map/,
+    'la lista del colegio se armó su propio Map');
+
+  // El modo es una cara, y vive en un atributo del panel.
+  assert.match(todoElJs, /panel\.dataset\.modo = modoEscolar \? 'escolar' : 'normal'/,
+    'el panel dejó de marcar en qué modo está');
+  assert.match(html, /data-modo="normal"/, 'el panel no arranca en modo normal');
+
+  // Las dos puertas de entrada, cada una con su modo.
+  assert.match(todoElJs, /\[data-lista-escolar\]'\)[\s\S]{0,120}abrir\(true\)/,
+    'la tarjeta de listas escolares dejó de abrir el modo escolar');
+  assert.match(todoElJs, /pastilla\.addEventListener\('click', function\(\)\{ abrir\(false\); \}\)/,
+    'la pastilla del carrito tiene que abrir en modo normal. Ojo: '
+    + 'addEventListener le pasa el evento como primer argumento y un '
+    + 'MouseEvent es verdadero, así que `abrir` pelado abre siempre en escolar');
+});
+
+test('lo del colegio se agrupa, en la pantalla y en el mensaje', () => {
+  // Una lista son quince o veinte renglones. Mezclados con un cuaderno
+  // suelto el carrito es una pared y el mensaje que recibe la dueña
+  // también.
+  // DOS lugares marcan, y hay que exigir los dos: el renglón que
+  // cruzó con el catálogo y el que se escribió a mano. Con un solo
+  // /escolar: modoEscolar/ el test daba verde habiendo perdido la
+  // marca en uno de los dos, y lo que cruzaba con el catálogo se iba
+  // al grupo equivocado. El mutante sobrevivió así.
+  assert.equal((todoElJs.match(/escolar: modoEscolar/g) || []).length, 2,
+    'los dos caminos que suman a la lista del colegio —el que cruza con '
+    + 'el catálogo y el de texto libre— tienen que marcar el renglón');
+  assert.match(todoElJs, /escolar: i\.escolar === true/,
+    'la marca no sobrevive a una recarga');
+
+  // En pantalla.
+  assert.match(todoElJs, /const partido = delCole\.length && sueltos\.length;/,
+    'la pantalla dejó de partir la lista en dos grupos');
+  assert.match(todoElJs, /titulo\('Pedido escolar'/, 'se fue el título del grupo escolar');
+
+  // Y en el mensaje, que es lo que la dueña va a preparar.
+  assert.match(todoElJs, /'Lista del colegio:'/, 'el mensaje dejó de separar la lista');
+  assert.match(todoElJs, /'Y aparte:'/, 'el mensaje no separa lo que no es de la lista');
+
+  // Los títulos sólo con DOS grupos: con la lista sola, un título
+  // arriba de todo lo que hay no separa nada y repite el encabezado.
+  assert.match(todoElJs, /const encabezado = !partido \? ''/,
+    'los títulos del mensaje dejaron de depender de que haya dos grupos');
+
+  // Y no cuentan como producto para el TOPE, pero sí entran en la
+  // prueba de largo del link, que es lo que de verdad corta.
+  assert.match(todoElJs, /const nuevos = encabezado \? \[encabezado, r\] : \[r\];/,
+    'el título dejó de entrar en la prueba de largo del link');
+  assert.doesNotMatch(todoElJs, /if\(encabezado\) entraron\+\+/,
+    'un título está contando como producto');
+});
+
+test('con el panel abierto hay un solo CTA, y la fila respeta el canal', () => {
+  // La barra flotante traía su propio "Pedir N productos" y se quedaba
+  // abajo del panel abierto, que adentro tiene "Pedir por WhatsApp".
+  // Dos CTA principales a la vez, que es justo lo que prohíbe la guía
+  // del proyecto. El body ya traía el atributo desde que existe el
+  // panel; lo que faltaba era que alguna regla lo usara.
+  assert.match(css, /body\[data-pedido-abierto="true"\] \.pedido-barra\{[^}]*transform:translateY/,
+    'la barra volvió a quedarse visible abajo del panel abierto');
+  assert.match(todoElJs, /document\.body\.dataset\.pedidoAbierto = 'true'/,
+    'nadie marca que el panel está abierto');
+
+  // Y el canal lateral: la cabeza, la lista y el pie usan --s5, y la
+  // fila de texto colgaba del panel sin ninguno. Medido a 390, el
+  // campo arrancaba en x=0 y "Agregar" terminaba exactamente en 390,
+  // cortado contra el borde de la pantalla.
+  const fila = css.match(/\.pedido-agregar\{[^}]*\}/)[0];
+  assert.match(fila, /padding:0 var\(--s5\)/,
+    'la fila de texto libre volvió a quedarse sin canal lateral');
+});
