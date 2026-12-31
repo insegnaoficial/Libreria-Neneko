@@ -663,24 +663,37 @@ test('los enlaces de Contacto del pie no caen en la regla de área de tap', () =
   }
 });
 
-test('el horario sigue estando en el pie del celular', () => {
-  // El CLAUDE.md le pide tres salidas a HORARIOS: la tabla de Ubicación,
-  // el cartel de "abierto ahora" y la línea del pie. En el celular esa
-  // línea no existía: .footer-bottom entero estaba en display:none, y
-  // con él se iban la firma y el horario. "¿A qué hora abren?" es la
-  // pregunta que más se hace, y el pie terminaba sin contestarla.
-  // Se busca en todo el CSS y no dentro del bloque de ≤480px: hay nueve
-  // bloques con ese mismo encabezado, así que quedarse con uno es elegir
-  // mal y dejar pasar el bug. En modo ancho .footer-bottom es flex, de
-  // modo que una regla que lo apague en cualquier lado sólo puede ser
-  // la del celular.
+test('el pie del celular no se queda vacío, y el horario sigue a un tap', () => {
+  // ESTE TEST AFIRMABA LO CONTRARIO. Exigía el horario en el pie del
+  // celular, porque .footer-bottom entero había estado en display:none
+  // y el pie terminaba sin contestar "¿a qué hora abren?", que es la
+  // pregunta que más se hace en una librería de barrio.
+  //
+  // Se pidió el cambio: ahí va ahora la firma de quien hizo el sitio.
+  // El canje es real y conviene tenerlo escrito, porque el motivo de
+  // antes sigue siendo cierto. Se eligió igual porque el horario no
+  // desaparece de la página: está la tabla de Ubicación, está el cartel
+  // de "abierto ahora", y la navegación del pie tiene "Ubicación" dos
+  // renglones más arriba. Queda a un tap.
+  //
+  // Lo que sí no puede volver a pasar es que el pie del celular se
+  // apague entero, que era el bug original.
   assert.ok(!/\.footer-bottom\{[^}]*display:\s*none/.test(cssPelado),
-    'el pie del celular vuelve a esconder el horario entero');
-  assert.ok(!/#footerHorario\{[^}]*display:\s*none/.test(cssPelado),
-    'el horario del pie quedó oculto en el celular');
-  // Y el span tiene que seguir existiendo, con el id que el script usa.
-  assert.match(html, /<span id="footerHorario">/,
-    'desapareció el span del horario del pie: el script no tiene dónde escribirlo');
+    'el pie del celular vuelve a apagarse entero');
+  assert.ok(!/\.footer-firma\{[^}]*display:\s*none/.test(cssPelado),
+    'la firma quedó oculta en el celular y el pie de abajo se queda sin nada');
+
+  // Y el horario tiene que seguir teniendo sus dos salidas. Si alguien
+  // saca también la tabla o el cartel, la página se queda sin decir el
+  // horario en ningún lado y este test es el que tiene que gritar.
+  assert.match(html, /id="horariosBody"|<tbody[^>]*id=/,
+    'se fue la tabla de horarios de la sección Ubicación');
+  assert.match(html, /id="estadoTexto"/,
+    'se fue el cartel de "abierto ahora"');
+
+  // Nadie puede estar escribiéndole a un id que ya no existe.
+  assert.ok(!todoElJs.includes('footerHorario'),
+    'quedó JS escribiendo en el horario del pie, que ya no está');
 });
 
 test('en el celular va centrado todo el texto, no sólo los títulos', () => {
@@ -1685,22 +1698,46 @@ test('con el panel abierto hay un solo CTA, y la fila respeta el canal', () => {
 });
 
 test('el pie firma quién hizo el sitio, con un link usable', () => {
-  // El crédito de la agencia. Va con link porque un crédito sin link
-  // no sirve de nada, y con area de toque de 44 porque es un link como
-  // cualquier otro.
-  assert.match(html, /class="footer-firma"[\s\S]{0,200}href="https:\/\/insegna\.ar\/"/,
-    'se fue la firma del pie o su link');
-  assert.match(html, /footer-firma[\s\S]{0,200}rel="noopener"/,
+  // Va en el lugar donde antes estaba el horario, y es un link entero
+  // —medallón y texto— para que todo el bloque sea tocable.
+  const firma = html.match(/<a class="footer-firma"[\s\S]*?<\/a>/);
+  assert.ok(firma, 'se fue la firma del pie');
+  assert.match(firma[0], /href="https:\/\/insegna\.ar\/"/, 'la firma perdió su link');
+  assert.match(firma[0], /rel="noopener"/,
     'el link de la firma sale del sitio y necesita rel="noopener"');
+  assert.match(firma[0], /Insegna/, 'la firma no dice de quién es');
 
-  const regla = css.match(/\.footer-firma a\{[^}]*\}/)[0];
-  assert.match(regla, /padding:var\(--s3\)/,
+  // El medallón es decorativo: el nombre accesible del link sale del
+  // texto. Sin el aria-hidden, un lector de pantalla lo anuncia dos veces.
+  assert.match(firma[0], /class="firma-sello"[^>]*aria-hidden="true"/,
+    'el sello tiene que ir aria-hidden: el nombre del link lo da el texto');
+
+  // Inline y no un <img>: son 2,3 KB contra los 26 KB del logo
+  // horizontal, que son los contornos de la palabra.
+  assert.ok(firma[0].includes('<svg'), 'el sello dejó de ser SVG inline');
+  assert.ok(firma[0].length < 6000,
+    'el sello creció demasiado: si entró el logo horizontal, son 26 KB para un crédito');
+
+  // Colores propios declarados, como todo lo que vive sobre la banda
+  // oscura. Un <a> sin color se queda con el azul del navegador.
+  // Anclado a principio de renglón, que es la trampa de siempre en este
+  // repo: `/\.firma-marca\{/` suelto agarra primero
+  // `.footer-firma:hover .firma-marca{...}`, que termina con el mismo
+  // sufijo, y el test afirma el color del hover creyendo que es el de
+  // reposo. Pasó acá mismo escribiendo esto.
+  const regla = (sel) => {
+    const m = css.match(new RegExp(`^\\${sel}\\{[^}]*\\}`, 'm'));
+    assert.ok(m, `no está la regla ${sel}`);
+    return m[0];
+  };
+  assert.match(regla('.firma-marca'), /color:var\(--text-inv\)/,
+    'la marca no declara color y se queda con la piel del navegador');
+  assert.match(regla('.firma-rotulo'), /color:var\(--text-inv-2\)/,
+    'el rótulo de la firma no declara color');
+
+  // Y sigue siendo tocable: el padding entra en el área del link.
+  assert.match(regla('.footer-firma'), /padding:var\(--s2\) var\(--s3\)/,
     'la firma perdió su área de toque');
-  // Color propio declarado: un <a> sin color se queda con el azul del
-  // navegador, que sobre la banda oscura no se lee. Es la trampa que
-  // este repo ya pisó cuatro veces.
-  assert.match(regla, /color:var\(--text-inv\)/,
-    'el link de la firma no declara color y se queda con la piel del navegador');
 });
 
 test('la página dice quién atiende consultas y reclamos', () => {

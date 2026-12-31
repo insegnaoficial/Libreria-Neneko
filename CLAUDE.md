@@ -378,7 +378,12 @@ hay que saber antes de tocar el pie de la página:
   escrito a mano: sale de `HORARIOS` como todo lo demás. Dos tests lo afirman.
 - **El crédito de la agencia** vive en `.footer-firma` y apunta a `insegna.ar`. Ese host
   está en la lista de terceros de `tools/cambiar-dominio.mjs`: el día que Neneko compre su
-  dominio y alguien corra ese script, el crédito no se reescribe.
+  dominio y alguien corra ese script, el crédito no se reescribe. El medallón es el isotipo
+  de Insegna, **inline** como todos los iconos: son 2,3 KB contra los 26 KB del logo
+  horizontal, que son los contornos de la palabra y pesarían el 9% de la página para un
+  crédito. La palabra la pone la tipografía de acá. Un test afirma que el sello no crezca.
+- **El crédito ocupa el lugar donde estaba el horario del pie**, y eso fue un canje, no un
+  descuido: ver más abajo, en HORARIOS.
 
 ## Datos del negocio — consistencia NAP
 
@@ -392,8 +397,18 @@ en el Google Business Profile. Las inconsistencias bajan el posicionamiento loca
 - Lunes a viernes 11:30–20:30 · Sábado 11:30–15:30 · Domingo cerrado
 
 El horario **no se escribe a mano** en la página: sale de la constante `HORARIOS` del
-`<script>`, y de ahí se arman la tabla de la sección Ubicación, el cartel de "abierto
-ahora" y la línea del footer.
+`<script>`, y de ahí se arman **dos** salidas: la tabla de la sección Ubicación y el cartel
+de "abierto ahora".
+
+**Fueron tres.** La tercera era una línea en el pie, y se sacó a pedido para poner ahí el
+crédito de la agencia. El canje está escrito en el test y conviene saberlo: en el celular
+esa línea era lo único que quedaba contestando "¿a qué hora abren?", que es la pregunta que
+más se hace en una librería de barrio —el pie ya había terminado una vez sin contestarla, y
+por eso existía—. Se eligió igual porque el horario sigue en la tabla y en el cartel, y la
+navegación del pie tiene "Ubicación" dos renglones más arriba: queda a un tap. **Si alguna
+vez se nota que la gente pregunta el horario igual, esto es lo primero que hay que volver
+atrás.** El test afirma hoy que las otras dos salidas sigan existiendo y que el pie del
+celular no se apague entero, que era el bug original.
 
 Si cambia el horario del local, el punto de partida es `HORARIOS`, más el
 `openingHoursSpecification` del JSON-LD (vive en el `<head>`, fuera del JS) y el Google

@@ -3180,26 +3180,44 @@ body[data-category-view="true"] section{
   line-height:1.5;
 }
 
-/* La firma de quien hizo el sitio. Va debajo de todo y en el tono más
-   bajo de la banda: es un crédito, no un tercer dato del negocio. El
-   link sí sube a --text-inv, porque un link que no se distingue del
-   texto no es un link. No lleva span: las reglas de .footer-bottom span
-   lo esconderían en celular junto con la dirección. */
+/* La firma de quien hizo el sitio, en el lugar donde iba el horario.
+   Es un link entero —medallón y texto— y no un texto con un link
+   adentro: así todo el bloque es tocable y se lee como una unidad, que
+   es lo que es. El rótulo arriba y chico, la marca abajo y firme: el
+   ojo agarra "Insegna" y el "Sitio hecho por" queda de contexto, no
+   compitiendo. */
 .footer-firma{
-  margin:var(--s4) 0 0; padding-top:var(--s4);
-  border-top:1px solid rgba(255,255,255,.12);
-  font-family:'IBM Plex Sans', sans-serif;
-  font-size:.8125rem; line-height:1.5; text-align:center;
+  display:inline-flex; align-items:center; gap:var(--s3);
+  padding:var(--s2) var(--s3); margin:calc(var(--s2) * -1) calc(var(--s3) * -1);
+  border-radius:var(--r-sm);
+  text-decoration:none; color:inherit;
+  transition:background .2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.footer-firma:hover{ background:rgba(255,255,255,.07); }
+.footer-firma:hover .firma-marca{ color:var(--brand-bright); }
+
+/* El medallón no lleva fondo propio ni aro extra: ya trae su anillo
+   dorado, que es lo que lo despega del navy de la banda. El verde del
+   isotipo contra ese navy es casi el mismo valor, así que sin el aro
+   el sello desaparecería. */
+.firma-sello{
+  width:30px; height:30px; flex:none; display:block;
+  border-radius:var(--r-full);
+}
+
+.firma-txt{ display:flex; flex-direction:column; line-height:1.2; text-align:left; }
+
+.firma-rotulo{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:.625rem; letter-spacing:.1em; text-transform:uppercase;
   color:var(--text-inv-2);
 }
-.footer-firma a{
-  color:var(--text-inv); font-weight:600;
-  text-decoration:underline; text-underline-offset:3px;
-  /* 44px de alto de toque sin empujar el renglón: el padding entra en
-     el área tocable y el inline-block lo hace medible. */
-  display:inline-block; padding:var(--s3) var(--s1); margin:calc(var(--s3) * -1) 0;
+.firma-marca{
+  font-family:'Bricolage Grotesque', system-ui, sans-serif;
+  font-size:1rem; font-weight:600; letter-spacing:-.01em;
+  color:var(--text-inv);
+  transition:color .2s cubic-bezier(0.4, 0, 0.2, 1);
 }
-.footer-firma a:hover{ color:var(--brand-bright); }
 @media (max-width:860px){ .footer-grid{ grid-template-columns:1fr; gap:var(--s6); } }
 @media (max-width:480px){
   .footer-grid{
@@ -3319,19 +3337,18 @@ body[data-category-view="true"] section{
   .footer-col-contacto svg{ width:17px; height:17px; }
   .fc-rotulo{ display:none; }
   .fc-valor{ font-size:.9375rem; color:var(--brand-bright); }
-  /* De la firma queda sólo el horario.
+  /* Del pie de abajo queda sólo la firma.
      La línea de NAP se va porque repetiría la dirección que está justo
-     arriba, pero el horario no estaba en ningún otro lado del pie, y es
-     de las tres salidas que el CLAUDE.md le pide a HORARIOS. "¿A qué
-     hora abren?" es la pregunta que más se hace en una librería de
-     barrio: que el pie termine sin contestarla era la pérdida. */
-  .footer-bottom{ gap:0; padding-top:var(--s4); }
-  .footer-bottom span:first-child{ display:none; }
-  #footerHorario{
-    font-family:'IBM Plex Mono', monospace;
-    font-size:.78rem; letter-spacing:.02em; text-transform:uppercase;
-    color:var(--text-inv-2); text-align:center;
-  }
+     arriba. El horario también se fue, y eso SÍ es un canje: acá era lo
+     único que quedaba contestando "¿a qué hora abren?", la pregunta que
+     más se hace en una librería de barrio. Se eligió igual, porque el
+     horario sigue en la tabla de Ubicación y en el cartel de "abierto
+     ahora", y la navegación del pie tiene "Ubicación" dos renglones más
+     arriba: queda a un tap, no desaparecido. Si alguna vez se nota que
+     la gente pregunta el horario igual, esto es lo primero que hay que
+     volver atrás. */
+  .footer-bottom{ gap:0; padding-top:var(--s4); justify-content:center; }
+  .footer-bottom > span:first-child{ display:none; }
 }
 
 /* ==========================================================================
@@ -4179,11 +4196,22 @@ section[style*="var(--surface-inv-2)"]::before{
     </div>
     <div class="footer-bottom">
       <span>LIBRERÍA NENEKO · PEÑA 3102, CABA</span>
-      <span id="footerHorario">LUN A SÁB</span>
+      <!-- El crédito de quien hizo el sitio, en el lugar donde antes iba el
+           horario. El medallón es el isotipo de Insegna, inline como todos
+           los iconos del proyecto: son 2,3 KB contra los 26 KB del logo
+           horizontal, que son los contornos de la palabra y pesan el 9% de
+           la página para un crédito. La palabra la pone la tipografía de
+           acá, que para eso está. Va aria-hidden: el nombre accesible del
+           link sale del texto, y un marco decorativo repetido sólo
+           ensucia. -->
+      <a class="footer-firma" href="https://insegna.ar/" target="_blank" rel="noopener">
+        <svg class="firma-sello" viewBox="0 0 100 100" aria-hidden="true"><g transform="scale(0.092593)"><circle cx="540" cy="540" r="540" fill="#1F4A3C"/><circle cx="540" cy="540" r="452" fill="none" stroke="#C99A3E" stroke-width="18"/><g transform="translate(0 50)"><path d="M606.3331630365836 381.8139766281865V717.4598893155949Q606.3331630365836 731.6748683148212 609.729149460197 737.9023496257673Q613.1251358838106 744.1298309367133 619.9936545878758 746.8580392468522L635.919930830038 751.2240528376191Q642.7041061608113 754.9470443311463 646.0942622548082 759.4334168532127Q649.4844183488051 763.9197893752793 649.4844183488051 771.1630331570351Q649.4844183488051 780.0783542116942 643.987900573742 785.0391771058471Q638.4913827986788 790.0 628.864328675175 790.0H453.7451498288467Q444.55432744884706 790.0 438.9468394344609 785.0391771058471Q433.3393514200747 780.0783542116942 433.3393514200747 771.1630331570351Q433.3393514200747 764.0422468650238 436.72950751407154 759.5864887153934Q440.11966360806844 755.1307305657631 446.78138144909724 751.3465103273635L463.25869771072007 746.8580392468522Q470.16548934320434 744.1298309367133 473.588256190165 737.9023496257673Q477.0110230371257 731.6748683148212 477.0110230371257 717.5823468053393V464.61710519599666Q477.0110230371257 453.8535881074103 474.0627807135842 449.04767464399924Q471.1145383900427 444.2417611805881 464.5752091420761 442.18705271386676L443.5711255187085 441.0162114910477Q436.72194588135534 437.98580200531046 433.61876376627515 433.84952933008157Q430.515581651195 429.71325665485267 430.515581651195 423.51842579986203Q430.515581651195 416.4205766399142 435.00388165710694 411.4042706698719Q439.49218166301887 406.3879646998296 449.78116255177895 402.31677048251333L551.8077625483038 369.2673787461389Q564.821176185495 364.3811555405891 572.6632564800334 362.19057777029457Q580.5053367745717 360.0 586.673407057711 360.0Q596.365534384477 360.0 601.3493487105303 366.03414422736296Q606.3331630365836 372.068288454726 606.3331630365836 381.8139766281865Z" fill="#F5EFE2"/><g transform="translate(-5 0)"><path d="M541.00 370.00C529.80 337.60 481.20 306.64 481.20 254.80A64.80 64.80 0 1 1 610.80 254.80C610.80 306.64 562.20 337.60 541.00 370.00Z" fill="#C99A3E"/><circle cx="541" cy="254.80" r="24.62" fill="#1F4A3C"/></g></g></g></svg>
+        <span class="firma-txt">
+          <span class="firma-rotulo">Sitio hecho por</span>
+          <span class="firma-marca">Insegna</span>
+        </span>
+      </a>
     </div>
-    <p class="footer-firma">
-      Sitio hecho por <a href="https://insegna.ar/" target="_blank" rel="noopener">Insegna</a>
-    </p>
   </div>
 </footer>
 
@@ -5106,11 +5134,6 @@ section[style*="var(--surface-inv-2)"]::before{
         txt.innerHTML = texto.replace(/^(Abierto ahora|Cerrado)/, '<b>$1</b>');
       });
 
-    const pie = document.getElementById('footerHorario');
-    if(pie){
-      const laboral = filasDeHorario().find(f => f.bloques.length);
-      if(laboral) pie.textContent = `${laboral.etiqueta.toUpperCase()} · ${hhmm(laboral.bloques[0][0])}–${hhmm(laboral.bloques[laboral.bloques.length - 1][1])}`;
-    }
   }
 
   pintarHorarios();
