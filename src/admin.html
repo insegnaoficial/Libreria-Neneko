@@ -210,7 +210,6 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 }
 .volver svg{ width:20px; height:20px; }
 /* Mismo ancho que el botón de volver, para que el título quede centrado. */
-.nav .equilibrio{ width:52px; flex-shrink:0; }
 
 /* --- Título grande --- */
 /* El aire de arriba es --s4 y no --s5: encima del título ya vienen la
@@ -508,21 +507,6 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 .miga-flecha{ width:16px; height:16px; flex:none; }
 .miga-volver{ gap:var(--s1); }
 
-.atajos{ display:flex; margin-bottom:var(--s3); }
-.atajos .segmento{
-  flex:none; display:inline-flex; align-items:center; gap:var(--s2);
-  min-height:44px; padding:0 var(--s4);
-  border:1px solid var(--border); border-radius:var(--r-full);
-  background:var(--surface); color:var(--brand);
-  font-size:.9375rem; font-weight:500;
-}
-.atajos .segmento:hover{ background:var(--surface-2); }
-.atajos .segmento[aria-selected="true"]{
-  background:var(--brand); border-color:var(--brand); color:var(--surface);
-}
-/* El hueco del celular se vacía cuando el botón sube a la barra: sin
-   esto queda un renglón de margen en blanco en la computadora. */
-.atajos:empty{ display:none; }
 
 .resumen-cifras{
   /* 150 y no 170: son cuatro cifras, y con 170 pedían 728 px para
@@ -714,12 +698,6 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   #pantalla > .nav h2{ font-size:.9375rem; color:var(--text-2); font-weight:500; }
 
   .lateral-nav{ display:flex; flex-direction:column; }
-  .lateral-rotulo{
-    margin:var(--s4) 0 var(--s2); padding:0 var(--s4);
-    font-family:'IBM Plex Mono', ui-monospace, monospace;
-    font-size:.75rem; font-weight:600; letter-spacing:.08em;
-    text-transform:uppercase; color:var(--text-3);
-  }
   /* Las solapas son los mismos botones que en el celular, pero acá se
      leen como una lista de navegación, que es lo que son: en columna y
      sin la cápsula del control segmentado, que a lo ancho de la barra
@@ -1758,7 +1736,7 @@ img.mini{ display:block; }
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
         Productos
       </button>
-      <h2 id="nav-titulo">Panel Web<small>Librería Neneko</small></h2>
+      <h2>Panel Web<small>Librería Neneko</small></h2>
       <button class="ayuda-btn" id="btn-tutorial" aria-label="Ayuda: cómo se usa esto">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9a2.9 2.9 0 0 1 5.6 1c0 2-2.8 2.4-2.8 4"/><path d="M12 17.5v.01"/></svg>
         <span class="ayuda-txt">Ayuda</span>

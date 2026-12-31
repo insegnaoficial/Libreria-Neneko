@@ -122,14 +122,13 @@ test('ningún archivo vivo trae la maquinaria del Sheet', () => {
     `volvió la planilla al código vivo:\n  ${sospechosos.join('\n  ')}`);
 });
 
-test('la copia congelada avisa que no se publica', () => {
-  // Es un sitio entero que anda y que lee la planilla jubilada. Sin el
-  // aviso, alguien la sube pensando que es el sitio y revierte todo.
-  const readme = readFileSync(join(raiz, 'para-descargar', 'README.md'), 'utf8');
-  assert.match(readme.slice(0, 900), /No publicar/i,
-    'el aviso tiene que estar arriba de todo, no al final');
-  assert.match(readme, /jubilada/i, 'no dice que la planilla está jubilada');
-});
+// Acá vivía un test que exigía el aviso "no publicar" en el README de
+// para-descargar/, la copia congelada de septiembre. La carpeta se
+// borró: era un sitio entero de 412 KB que nadie referenciaba, con las
+// URLs de la planilla jubilada adentro, y el riesgo de que alguien la
+// publicara y volviera el catálogo atrás. Git la tiene si hace falta.
+// El invariante que importaba —que la planilla no vuelva al código
+// vivo— lo afirma el test de acá arriba, que mira src/ y functions/.
 
 test('todos los archivos que nombran los scripts de package.json existen', () => {
   // Borrando el importador de CSV me lleve puestas `panel-local.mjs` y

@@ -362,6 +362,24 @@ Dos cosas que parecen detalles y son errores de datos silenciosos:
   lugar en el estante de origen. Es el mismo criterio que usa la página: Ofertas es un
   cruce, no un estante.
 
+## Lo que la ley argentina exige, y lo que no
+
+El detalle está en `docs/legal-argentina.md`, verificado contra el texto oficial. Lo que
+hay que saber antes de tocar el pie de la página:
+
+- **El botón de arrepentimiento NO aplica.** La norma vigente es la Disposición 954/2025
+  (la 424/2020 que cita todo internet está derogada desde septiembre de 2025), y su
+  Artículo 1º alcanza a quien *comercializa a distancia a través de la página*. Acá la
+  página no vende: muestra y abre un WhatsApp. **El día que cobre, aplica.**
+- **El Artículo 6º SÍ aplica**, y alcanza a cualquiera que atienda por medios informáticos,
+  venda online o no: la página tiene que informar el canal para consultas y reclamos y el
+  **área responsable** de la atención. Es la línea del pie "Consultas y reclamos: escribinos
+  por WhatsApp. Te responde la librería". **Esa línea no se borra**, y no lleva el horario
+  escrito a mano: sale de `HORARIOS` como todo lo demás. Dos tests lo afirman.
+- **El crédito de la agencia** vive en `.footer-firma` y apunta a `insegna.ar`. Ese host
+  está en la lista de terceros de `tools/cambiar-dominio.mjs`: el día que Neneko compre su
+  dominio y alguien corra ese script, el crédito no se reescribe.
+
 ## Datos del negocio — consistencia NAP
 
 Estos valores aparecen en varios lugares del HTML (navbar, hero, badges, sección ubicación,

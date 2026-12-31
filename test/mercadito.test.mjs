@@ -1683,3 +1683,45 @@ test('con el panel abierto hay un solo CTA, y la fila respeta el canal', () => {
   assert.match(fila, /padding:0 var\(--s5\)/,
     'la fila de texto libre volvió a quedarse sin canal lateral');
 });
+
+test('el pie firma quién hizo el sitio, con un link usable', () => {
+  // El crédito de la agencia. Va con link porque un crédito sin link
+  // no sirve de nada, y con area de toque de 44 porque es un link como
+  // cualquier otro.
+  assert.match(html, /class="footer-firma"[\s\S]{0,200}href="https:\/\/insegna\.ar\/"/,
+    'se fue la firma del pie o su link');
+  assert.match(html, /footer-firma[\s\S]{0,200}rel="noopener"/,
+    'el link de la firma sale del sitio y necesita rel="noopener"');
+
+  const regla = css.match(/\.footer-firma a\{[^}]*\}/)[0];
+  assert.match(regla, /padding:var\(--s3\)/,
+    'la firma perdió su área de toque');
+  // Color propio declarado: un <a> sin color se queda con el azul del
+  // navegador, que sobre la banda oscura no se lee. Es la trampa que
+  // este repo ya pisó cuatro veces.
+  assert.match(regla, /color:var\(--text-inv\)/,
+    'el link de la firma no declara color y se queda con la piel del navegador');
+});
+
+test('la página dice quién atiende consultas y reclamos', () => {
+  // Artículo 6 de la Disposición 954/2025: la página tiene que informar
+  // el canal para consultas y reclamos y el área responsable de la
+  // atención. Acá el área es la librería, que es la verdad.
+  const linea = html.match(/<li class="fc-atencion">([\s\S]*?)<\/li>/);
+  assert.ok(linea, 'se fue la línea de consultas y reclamos');
+  const texto = linea[1].replace(/\s+/g, ' ').trim();
+  assert.match(texto, /[Cc]onsultas y reclamos/, 'no nombra las consultas y los reclamos');
+  assert.match(texto, /WhatsApp/, 'no dice por dónde se reclama');
+  assert.match(texto, /librería/, 'no dice quién responde');
+
+  // Y NO escribe el horario: sale de HORARIOS como todo lo demás. Una
+  // hora escrita a mano acá sería la quinta vez que la página se
+  // contradice sola.
+  assert.doesNotMatch(texto, /\d{1,2}[:.]\d{2}/,
+    'la línea de atención tiene un horario escrito a mano: tiene que salir de HORARIOS');
+
+  // Renglón entero: en celular la lista de contacto va en fila y sin
+  // esto la frase entra como una columna más, estrangulada.
+  assert.match(css.match(/\.fc-atencion\{[^}]*\}/)[0], /flex-basis:100%/,
+    'la línea de atención volvió a entrar como columna en la fila de contacto');
+});

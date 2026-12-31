@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://nenekolibreria.github.io/libreria-neneko-web/sitemap.xml

@@ -1067,9 +1067,11 @@ test('arriba dice qué es esto', () => {
   // "Panel Web" para saber de un vistazo en qué estás parada; el
   // nombre del local va debajo, chico. El título NO cambia con la
   // navegación: de dónde estás se encargan la miga y el título grande.
-  assert.match(html, /<h2 id="nav-titulo">Panel Web<small>Librería Neneko<\/small><\/h2>/,
+  // Sin el id: no lo usaba nadie, ni el CSS ni el script ni un
+  // aria-labelledby. Lo que importa es el texto y que nada lo pise.
+  assert.match(html, /<h2>Panel Web<small>Librería Neneko<\/small><\/h2>/,
     'falta el título "Panel Web" arriba');
-  assert.ok(!script.includes("$('#nav-titulo').textContent"),
+  assert.ok(!/nav-titulo'\)\.textContent|querySelector\('\.nav h2'\)\.textContent/.test(script),
     'el script le pisa el título de arriba');
 });
 

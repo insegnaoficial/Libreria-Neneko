@@ -25,6 +25,10 @@ const TERCEROS = new Set([
   'fonts.googleapis.com', 'fonts.gstatic.com', 'schema.org', 'wa.me',
   'www.google.com', 'www.googletagmanager.com', 'www.sitemaps.org',
   'i.postimg.cc',
+  // La agencia que hizo el sitio, firmado en el pie. No es una
+  // dirección de la librería: el día que Neneko compre su dominio y
+  // alguien corra este script, el crédito NO se reescribe.
+  'insegna.ar',
 ]);
 
 const RAIZ = new URL('..', import.meta.url).pathname;
