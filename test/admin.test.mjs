@@ -2465,3 +2465,39 @@ test('las fotocopias tienen su propio paseo, y se abre donde se usan', () => {
   assert.match(pasos, /el total lo calcula/,
     'el paseo dejó de aclarar que el total no se carga a mano');
 });
+
+test('las solapas de sección no se meten bajo la barra de arriba', () => {
+  // La barra está bien arriba (z-index 20) y es vidrio esmerilado a
+  // propósito. El problema no era el z-index: esta fila envuelve en dos
+  // renglones —canje ya documentado en .segmentos, un bloque desparejo
+  // antes que "Catálogo Completo" cortado— así que al scrollear el primer
+  // renglón se metía bajo el vidrio y el subrayado de la solapa elegida
+  // quedaba abajo, solo, sin la palabra al lado. Un subrayado huérfano se
+  // lee como algo roto.
+  const m = css.match(/@media \(max-width:1023px\)\{\s*#segmentos\{[^}]*\}/);
+  assert.ok(m, 'se fue la regla que pega las solapas debajo de la barra');
+  assert.match(m[0], /position:sticky/, 'las solapas volvieron a pasar por atrás');
+
+  // El top sale del alto de la barra, no de un número escrito a mano:
+  // dos copias del mismo valor se desincronizan en cuanto una cambia.
+  assert.match(m[0], /top:var\(--nav-alto\)/,
+    'el top de las solapas no sale del alto de la barra');
+
+  // Y la variable vive en :root, NO adentro de .nav: #segmentos no es
+  // hija de la barra, así que declarada ahí no la heredaría y el `top`
+  // quedaría inválido, o sea sin pegarse. Pasó escribiendo esto.
+  const raiz = css.match(/^:root\{[\s\S]*?\n\}/m);
+  assert.ok(raiz, 'no está el bloque :root');
+  assert.match(raiz[0], /--nav-alto:/,
+    '--nav-alto tiene que vivir en :root o #segmentos no la hereda');
+  assert.match(raiz[0], /--nav-fila:/, 'falta --nav-fila, de donde sale el alto');
+
+  // Fondo propio y opaco, o las filas se le transparentan encima al pasar.
+  assert.match(m[0], /background:var\(--bg\)/,
+    'las solapas pegadas sin fondo propio dejan pasar el contenido');
+
+  // De 1024 para arriba estas solapas viven en la barra lateral: pegarlas
+  // ahí no tiene sentido. Por eso la regla está dentro del max-width.
+  assert.ok(!/^#segmentos\{[^}]*position:sticky/m.test(css),
+    'las solapas quedaron pegadas también en escritorio, donde van en la lateral');
+});

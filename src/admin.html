@@ -57,6 +57,13 @@
    que lo usa lo tiene, y los tests lo verifican.
    ============================================================ */
 :root{
+  /* Alto de la barra de arriba. Vive acá y no adentro de .nav porque
+     las solapas de sección, que se pegan justo debajo, NO son hijas de
+     la barra: declarada ahí no la heredarían y el `top` quedaría
+     inválido. Escrita dos veces se desincroniza. */
+  --nav-fila:52px;
+  --nav-alto:calc(var(--nav-fila) + var(--s2) * 2);
+
   --bg:#F8F9FA; --surface:#FFFFFF; --surface-2:#E9ECEF;
   --surface-inv:#243C54; --surface-inv-2:#34556B;
   --border:#CBD3DA; --border-strong:#A6B1BA;
@@ -175,7 +182,7 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   border-bottom:1px solid var(--border);
   padding-block:var(--s2);
 }
-.nav .container{ display:flex; align-items:center; gap:var(--s2); min-height:52px; }
+.nav .container{ display:flex; align-items:center; gap:var(--s2); min-height:var(--nav-fila); }
 /* El contenido no arranca pegado al borde de la barra.
    La barra es sticky y tiene un borde abajo, y lo primero que viene es
    el riel segmentado: una cápsula gris con las esquinas redondeadas.
@@ -356,6 +363,27 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 #segmentos{
   gap:var(--s5); padding:0; border-radius:0;
   background:none; border-bottom:1px solid var(--border);
+}
+/* Esta fila se quedaba quieta y la barra le pasaba por encima. No era un
+   problema de z-index —la barra está bien arriba, en 20— sino de que la
+   fila envuelve en dos renglones a propósito (ver el comentario de
+   .segmentos): al scrollear, el primer renglón se metía bajo el vidrio
+   esmerilado y el subrayado de la solapa elegida quedaba abajo, solo, sin
+   la palabra al lado. Un subrayado huérfano se lee como algo roto.
+   Pegada debajo de la barra no pasa nunca por atrás, y de paso ella ve
+   siempre qué sección está editando mientras recorre una lista larga.
+   Fondo propio y opaco: sin declararlo, las filas se le transparentan
+   encima al pasar. De 1024 para arriba no aplica, porque ahí estas
+   solapas viven en la barra lateral. */
+@media (max-width:1023px){
+  #segmentos{
+    position:sticky; top:var(--nav-alto); z-index:19;
+    background:var(--bg); padding-top:var(--s2);
+    /* El margen de abajo se mantiene (.segmentos ya lo trae). Sin él, el
+       título de la pantalla se trepa sobre la línea divisoria: sticky
+       reserva su lugar en el flujo, margen incluido, así que sacarlo
+       pega el contenido contra la fila. */
+  }
 }
 #segmentos .segmento{
   position:relative; flex:0 0 auto;
