@@ -838,7 +838,7 @@ test('el aumento conserva el sufijo del precio', () => {
     'el aumento tira el sufijo del precio');
 });
 
-test('la barra lateral mueve los elementos, no los copia', () => {
+test('la barra lateral es una sola, y el cajón es ella misma', () => {
   // Con dos juegos habría dos buscadores con estados distintos y dos
   // solapas que se contradicen, y todo el código que los busca por id
   // dejaría de saber a cuál le habla.
@@ -847,14 +847,76 @@ test('la barra lateral mueve los elementos, no los copia', () => {
   // estuviera duplicado.
   for (const id of ['id="buscador"', 'id="segmentos"', 'id="nivel1"', 'id="ver-pagina"']) {
     assert.equal(html.split(id).length - 1, 1,
-      `${id} aparece más de una vez: la barra lateral lo duplicó`);
+      `${id} aparece más de una vez: se duplicó la navegación`);
   }
-  assert.match(script, /appendChild/,
-    'la barra lateral no mueve nada');
-  // Y tiene que saber volver: si el ancho se achica, los elementos
-  // vuelven a su lugar o el panel del celular queda sin buscador.
-  assert.match(script, /insertBefore/,
-    'los elementos no vuelven a su lugar al achicar la ventana');
+  assert.match(script, /appendChild/, 'la barra lateral no acomoda nada');
+
+  // Este test afirmaba lo contrario: que los elementos supieran VOLVER
+  // a la columna del celular (un insertBefore) cuando la ventana se
+  // achicaba. Eso era el diseño de dos casas, y es justo lo que se
+  // sacó: en el celular bajaban y se apilaban en tres filas de
+  // solapas, que es lo que no se entendía. Hoy los botones no se mudan
+  // nunca; la que cambia de forma es la barra, que de 1024 para arriba
+  // va al costado y más abajo sube como cajón. Si alguien vuelve a
+  // poner una casa angosta, este test se pone rojo y tiene que leer
+  // esto antes de darlo vuelta.
+  const cajon = css.slice(css.indexOf('@media (max-width:1023px)'));
+  // Atado al display:flex y no al selector suelto: el mismo selector
+  // aparece dos veces, y la segunda es el `animation:none` de
+  // prefers-reduced-motion. Renombrando la regla de verdad, la
+  // aserción suelta seguía matcheando la otra y daba verde. Lo mostró
+  // el mutante; es la misma trampa del sufijo que ya pasó tres veces
+  // en este repo.
+  assert.match(cajon, /body\[data-cajon="abierto"\] \.lateral\{[^}]*display:flex/,
+    'el cajón no muestra la barra lateral: si es otro menú, son dos')
+});
+
+test('el cajón se abre desde abajo y se puede cerrar', () => {
+  // La barra del pulgar va abajo y no arriba porque la dueña usa esto
+  // parada en el local, con el teléfono en una mano: arriba a la
+  // izquierda es el punto más lejos del pulgar que hay en la pantalla.
+  const cajon = css.slice(css.indexOf('@media (max-width:1023px)'));
+  assert.match(cajon, /\.pulgar\{[^}]*position:fixed/,
+    'la barra del pulgar no está fija');
+  assert.match(cajon, /\.pulgar\{[^}]*bottom:0/,
+    'la barra del pulgar no está abajo: arriba no llega el pulgar');
+  assert.match(cajon, /\.pulgar\{[^}]*padding-bottom:calc\(var\(--s3\) \+ env\(safe-area-inset-bottom\)\)/,
+    'sin safe-area el botón queda debajo de la barra del iPhone');
+
+  // El botón tiene que decir que abre algo y si está abierto, o un
+  // lector de pantalla anuncia "Menú" y nada más.
+  assert.match(html, /id="btn-cajon"[^>]*aria-controls="lateral"/,
+    'el botón no dice qué abre');
+  assert.match(html, /id="btn-cajon"[^>]*aria-expanded="false"/,
+    'el botón no dice si está abierto');
+  assert.match(script, /aria-expanded', 'true'/, 'aria-expanded no se actualiza al abrir');
+
+  // Tres salidas: el velo, Escape, y elegir un destino. Sin la
+  // tercera, elegir "Resumen" dejaría el cajón tapando el Resumen.
+  assert.match(script, /velo\.addEventListener\('click', cerrarCajon\)/,
+    'tocar afuera no cierra el cajón');
+  // Atado a cerrarCajon y no al `=== 'Escape'` suelto: el panel ya
+  // tiene otro manejador de Escape (el de la ficha), así que la
+  // aserción suelta daba verde con esta línea borrada. Lo mostró el mutante.
+  assert.match(script, /e\.key === 'Escape'\) cerrarCajon\(\)/,
+    'Escape no cierra el cajón');
+  assert.match(script, /closest\('\.segmento, \.lateral-salir, \.ver-pagina'\)/,
+    'elegir un destino no cierra el cajón: quedaría tapando la pantalla a la que fuiste');
+
+  // Por delegación y no botón por botón: las secciones las dibuja el
+  // JS desde SECCIONES_ROTULO, así que una lista escrita a mano se
+  // quedaría corta el día que haya una sección más.
+  assert.match(script, /lateral\.addEventListener\('click'/,
+    'los destinos se escuchan uno por uno y no por delegación');
+
+  // El foco tiene que volver al botón ANTES de esconder la barra: si
+  // se esconde un elemento con el foco adentro, el foco se va al body
+  // y con el teclado se arranca de cero desde arriba de la página.
+  const cerrar = script.slice(script.indexOf('function cerrarCajon()'));
+  const iFoco = cerrar.indexOf('btn.focus()');
+  const iOcultar = cerrar.indexOf('lateral.hidden = true');
+  assert.ok(iFoco > -1 && iOcultar > iFoco,
+    'el foco no vuelve al botón antes de esconder el cajón');
 });
 
 test('la barra lateral no existe en el celular', () => {
@@ -924,23 +986,23 @@ test('el color de aviso del resumen es un token', () => {
     'el punto de aviso no usa el token');
 });
 
-test('el Resumen y Productos existen en los dos tamaños, y son los mismos botones', () => {
-  // Un solo #btn-resumen: en la computadora sube a la barra lateral y
-  // en el celular baja a un atajo arriba de las solapas. Dos botones
-  // distintos significarían dos estados de "activo" que se
-  // contradicen.
+test('el Resumen y Productos son un solo par de botones, y viven en la barra', () => {
+  // Un solo #btn-resumen. Dos botones distintos significarían dos
+  // estados de "activo" que se contradicen.
   assert.equal(html.split('id="btn-resumen"').length - 1, 1,
     'hay más de un botón de Resumen');
   assert.equal(html.split('id="btn-productos"').length - 1, 1,
     'hay más de un botón de Productos');
-  for (const hueco of ['hueco-nivel1-ancho', 'hueco-nivel1-angosto']) {
-    assert.ok(html.includes(`id="${hueco}"`), `falta el hueco ${hueco}`);
-  }
-  // Su casa angosta NO puede estar adentro de la barra lateral, que en
-  // el celular está apagada.
+
+  // Y ahora su casa ES la barra lateral, en los dos tamaños: antes
+  // tenían una casa ancha y una angosta y se mudaban al cruzar los
+  // 1024 px. En el celular la barra no está apagada, está adentro del
+  // cajón, así que escribirlos ahí no los esconde.
   const lateral = html.slice(html.indexOf('<aside class="lateral"'), html.indexOf('</aside>'));
-  assert.ok(!lateral.includes('hueco-nivel1-angosto'),
-    'la fila del celular quedó adentro de la barra lateral, que ahí no se muestra');
+  assert.ok(lateral.includes('id="nivel1"'),
+    'el par Resumen|Productos no está en la barra: en el celular el cajón queda sin su primer nivel');
+  assert.ok(!html.includes('hueco-nivel1-angosto'),
+    'volvió la casa angosta: eso son otra vez dos filas de solapas apiladas en el celular');
 });
 
 test('el handler de las solapas no agarra al botón de Resumen', () => {
@@ -1050,13 +1112,14 @@ test('la navegación va antes que las acciones y que el título', () => {
   // primero de la pantalla era un botón y no el menú. Primero dónde
   // podés ir, después dónde estás, y recién ahí las acciones.
   const pos = (id) => html.indexOf(`id="${id}"`);
-  for (const id of ['hueco-nivel1-angosto', 'segmentos', 'miga', 'encabezado', 'btn-nuevo']) {
+  for (const id of ['nivel1', 'segmentos', 'miga', 'encabezado', 'btn-nuevo']) {
     assert.ok(pos(id) > -1, `falta ${id}`);
   }
-  assert.ok(pos('hueco-nivel1-angosto') < pos('segmentos'),
+  // El par Resumen|Productos y las secciones viven los dos en la barra
+  // lateral, y ahí el orden es el de la lista: primero el nivel 1,
+  // anidadas debajo las secciones.
+  assert.ok(pos('nivel1') < pos('segmentos'),
     'el nivel 1 no va antes que las secciones');
-  assert.ok(pos('segmentos') < pos('encabezado'),
-    'las secciones no van antes que el título');
   assert.ok(pos('miga') < pos('encabezado'),
     'la miga no va antes que el título');
   assert.ok(pos('encabezado') < pos('btn-nuevo'),

@@ -634,10 +634,182 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
 }
 .resumen-lista .olvidar:hover{ background:var(--surface-2); color:var(--text); }
 
-/* ============ Barra lateral de escritorio ============
-   Mobile-first: acá no hay nada. Todo lo de la barra vive en el bloque
-   de 1024px de más abajo. */
+/* ============ La barra lateral, en sus dos caras ============
+   De 1024 para arriba es una barra fija al costado. Más abajo es un
+   cajón que sube desde abajo. Es el MISMO elemento con los mismos
+   botones: las piezas no se mueven de lugar según el tamaño, se mueve
+   la forma de mostrarlas.
+
+   Por qué un cajón y no las tres filas de solapas que había: en la
+   computadora el panel se entiende, y se entiende porque la barra
+   muestra los diez destinos a la vez, planos, sin anidar. En el celular
+   esa misma barra se convertía en tres filas apiladas —nivel 1, las
+   secciones, los filtros—, y ahí el camino a cada cosa se pierde: la
+   primera fila se iba bajo el vidrio de la cabecera al scrollear y
+   "Catálogo Completo" caía sola a un segundo renglón sin su subrayado.
+   El cajón le da al celular la misma cualidad de "todo a la vista" que
+   ya tiene la barra, sin inventar una estructura nueva que ella tendría
+   que volver a aprender.
+
+   Y el botón que lo abre va ABAJO, no arriba: lo usa parada en el
+   local, con el teléfono en una mano. Arriba a la izquierda es el punto
+   más lejos del pulgar que hay en una pantalla. */
 .lateral{ display:none; }
+/* Escondida en la base y encendida en el bloque de celular, en vez de
+   apagada en otro @media de 1024: un segundo bloque de 1024 rompe el
+   test que corta el CSS desde el primero que encuentra. */
+.pulgar{ display:none; }
+
+@media (max-width:1023px){
+  /* El cajón. Se muestra sólo cuando el body lo dice; cerrado, el
+     elemento va con [hidden] desde el JS y además display:none acá, así
+     que no queda en el orden de tabulación ni lo lee un lector de
+     pantalla. Con uno solo de los dos alcanzaría; están los dos porque
+     el [hidden] es lo que lo saca del foco aunque alguien toque el CSS. */
+  body[data-cajon="abierto"] .lateral{
+    display:flex; flex-direction:column; gap:var(--s5);
+    position:fixed; left:50%; transform:translateX(-50%); bottom:0;
+    z-index:61; width:100%; max-width:560px;
+    max-height:86vh; overflow-y:auto;
+    padding:var(--s5) var(--s5) calc(var(--s5) + env(safe-area-inset-bottom));
+    background:var(--surface);
+    border-radius:var(--r-lg) var(--r-lg) 0 0;
+    box-shadow:var(--shadow-md);
+    animation:cajon-sube .26s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  body[data-cajon="abierto"] .cajon-velo{
+    position:fixed; inset:0; z-index:60; background:var(--velo);
+  }
+  @media (prefers-reduced-motion:reduce){
+    body[data-cajon="abierto"] .lateral{ animation:none; }
+  }
+
+  /* La barra del pulgar. Fija abajo, del ancho de la columna. */
+  .pulgar{
+    display:block; position:fixed; left:0; right:0; bottom:0; z-index:40;
+    background:var(--surface); border-top:1px solid var(--border);
+    padding:var(--s3) var(--s4);
+    padding-bottom:calc(var(--s3) + env(safe-area-inset-bottom));
+  }
+  .pulgar-btn{
+    display:flex; align-items:center; justify-content:center; gap:var(--s2);
+    width:100%; max-width:560px; margin:0 auto; min-height:52px;
+    background:var(--surface-2); color:var(--text);
+    border:1px solid var(--border); border-radius:var(--r-sm);
+    font:inherit; font-weight:600; font-size:1rem; cursor:pointer;
+  }
+  .pulgar-btn:hover{ background:var(--border); }
+  .pulgar-donde{ color:var(--text-2); font-weight:400; }
+  /* Sitio para que la barra no tape el final de la lista. */
+  #pantalla > main.container{ padding-bottom:var(--s9); }
+}
+@keyframes cajon-sube{ from{ transform:translate(-50%, 100%); } }
+
+/* ---- Las tripas de la barra lateral ----
+   Viven FUERA del media query a propósito. De 1024 para arriba son la
+   barra al costado; más abajo son el cajón que se abre desde el pulgar,
+   y en los dos casos es el MISMO elemento con los mismos botones
+   adentro, no una copia. Escritas dos veces se desincronizan, que es lo
+   que este panel ya aprendió con los rótulos de las secciones.
+   Lo que es sólo de escritorio —la grilla, el sticky, el borde de la
+   derecha— se quedó en el bloque de 1024. */
+.lateral-marca{
+  display:flex; align-items:center; gap:var(--s3);
+  padding-bottom:var(--s4); border-bottom:1px solid var(--border);
+}
+.lateral-marca img{ border-radius:var(--r-sm); flex:none; }
+.lateral-nombre{
+  display:flex; flex-direction:column; min-width:0;
+  font-family:'Bricolage Grotesque', sans-serif;
+  font-size:1.0625rem; font-weight:600; letter-spacing:-.01em;
+  line-height:1.2;
+}
+.lateral-nombre small{
+  font-family:'IBM Plex Sans', system-ui, sans-serif;
+  font-size:.75rem; font-weight:400; color:var(--text-3);
+  letter-spacing:0;
+}
+
+/* El item activo se marca con fondo, no solo con color: en una lista
+   vertical el color solo se lee como "este link es distinto", no
+   como "estás acá". */
+/* En la barra los segmentos son una lista vertical, no una
+   pastilla partida en dos. */
+.lateral #nivel1{
+  display:flex; flex-direction:column; gap:var(--s1);
+  background:none; border:none; padding:0;
+}
+.lateral .segmento{ justify-content:flex-start; text-align:left; }
+.lateral .segmento[aria-selected="true"]{
+  background:var(--surface-2); color:var(--text);
+}
+/* Las secciones, anidadas bajo "Productos". La guía a la izquierda
+   dice de un vistazo que cuelgan de ahí y no son otro nivel 1. */
+.lateral-sub{
+  display:block; margin:var(--s1) 0 0 var(--s4);
+  padding-left:var(--s3); border-left:2px solid var(--border);
+}
+.lateral-sub #segmentos{
+  display:flex; flex-direction:column; gap:var(--s1);
+  background:none; border:none; padding:0;
+}
+.lateral-sub #segmentos .segmento{
+  flex:1 1 auto; padding-inline:var(--s3); border-radius:var(--r-sm);
+}
+.lateral-sub #segmentos .segmento[aria-selected="true"]{
+  background:var(--surface-2);
+}
+.lateral-sub #segmentos .segmento[aria-selected="true"]::after{
+  display:none;
+}
+.lateral-sub .segmento{ font-size:.9375rem; }
+.lateral .segmento:hover{ background:var(--surface-2); }
+
+
+.lateral-nav{ display:flex; flex-direction:column; }
+/* Las solapas son los mismos botones que en el celular, pero acá se
+   leen como una lista de navegación, que es lo que son: en columna y
+   sin la cápsula del control segmentado, que a lo ancho de la barra
+   quedaba partida en dos renglones. */
+.lateral .segmentos{
+  flex-direction:column; gap:var(--s1);
+  padding:0; margin:0; background:none; border-radius:0;
+}
+.lateral .segmento{
+  flex:none; width:100%; text-align:left;
+  min-height:44px; padding:0 var(--s4); border-radius:var(--r-sm);
+  font-weight:500;
+}
+
+/* gap:0 y no --s3. El gap separa cajas, pero acá las cajas no se ven:
+   se ve la tinta. "Ver mi página" y "Salir" son áreas de toque de 44px
+   con 19px de letra adentro, así que cada una aporta 12,5px de aire
+   propio arriba y abajo; el mail es un párrafo de 20px sin aire.
+   Con 12 de gap eso daba 25px de tinta a tinta entre el mail y el
+   link, y 37 entre los dos links. Dos huecos distintos donde se
+   declaró uno solo: eso es lo que se lee como desprolijo, más que el
+   tamaño.
+   Con gap 0 los 44px alcanzan para separarlos y quedan 25 y 25; el
+   mail recupera a mano el aire que no tiene, para no quedar pegado.
+   25 es el piso mientras el área de toque sea de 44: menos que eso
+   habría que achicar el botón, y eso no se toca. */
+.lateral-pie{
+  margin-top:auto; padding-top:var(--s4);
+  border-top:1px solid var(--border);
+  display:flex; flex-direction:column; gap:0; align-items:flex-start;
+}
+.lateral-mail{
+  margin:0 0 var(--s3); font-size:.8125rem; color:var(--text-3);
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  max-width:100%;
+}
+.lateral .ver-pagina{ margin:0; }
+.lateral-salir{
+  min-height:44px; min-width:44px; display:inline-flex; align-items:center;
+  color:var(--brand); font-size:.9375rem; font-weight:500;
+  text-decoration:none;
+}
+.lateral-salir:hover{ text-decoration:underline; }
 
 @media (min-width:1024px){
   #pantalla{
@@ -669,106 +841,9 @@ h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; letter-spacing:-.02em; 
   }
   .lateral[hidden]{ display:none; }
 
-  .lateral-marca{
-    display:flex; align-items:center; gap:var(--s3);
-    padding-bottom:var(--s4); border-bottom:1px solid var(--border);
-  }
-  .lateral-marca img{ border-radius:var(--r-sm); flex:none; }
-  .lateral-nombre{
-    display:flex; flex-direction:column; min-width:0;
-    font-family:'Bricolage Grotesque', sans-serif;
-    font-size:1.0625rem; font-weight:600; letter-spacing:-.01em;
-    line-height:1.2;
-  }
-  .lateral-nombre small{
-    font-family:'IBM Plex Sans', system-ui, sans-serif;
-    font-size:.75rem; font-weight:400; color:var(--text-3);
-    letter-spacing:0;
-  }
-
-  /* El item activo se marca con fondo, no solo con color: en una lista
-     vertical el color solo se lee como "este link es distinto", no
-     como "estás acá". */
-  /* En la barra los segmentos son una lista vertical, no una
-     pastilla partida en dos. */
-  .lateral #nivel1{
-    display:flex; flex-direction:column; gap:var(--s1);
-    background:none; border:none; padding:0;
-  }
-  .lateral .segmento{ justify-content:flex-start; text-align:left; }
-  .lateral .segmento[aria-selected="true"]{
-    background:var(--surface-2); color:var(--text);
-  }
-  /* Las secciones, anidadas bajo "Productos". La guía a la izquierda
-     dice de un vistazo que cuelgan de ahí y no son otro nivel 1. */
-  .lateral-sub{
-    display:block; margin:var(--s1) 0 0 var(--s4);
-    padding-left:var(--s3); border-left:2px solid var(--border);
-  }
-  .lateral-sub #segmentos{
-    display:flex; flex-direction:column; gap:var(--s1);
-    background:none; border:none; padding:0;
-  }
-  .lateral-sub #segmentos .segmento{
-    flex:1 1 auto; padding-inline:var(--s3); border-radius:var(--r-sm);
-  }
-  .lateral-sub #segmentos .segmento[aria-selected="true"]{
-    background:var(--surface-2);
-  }
-  .lateral-sub #segmentos .segmento[aria-selected="true"]::after{
-    display:none;
-  }
-  .lateral-sub .segmento{ font-size:.9375rem; }
-  .lateral .segmento:hover{ background:var(--surface-2); }
-
   /* En escritorio el nombre de la librería ya está en la barra. En la
      cabecera solo tiene sentido cuando dice dónde estás parada. */
   #pantalla > .nav h2{ font-size:.9375rem; color:var(--text-2); font-weight:500; }
-
-  .lateral-nav{ display:flex; flex-direction:column; }
-  /* Las solapas son los mismos botones que en el celular, pero acá se
-     leen como una lista de navegación, que es lo que son: en columna y
-     sin la cápsula del control segmentado, que a lo ancho de la barra
-     quedaba partida en dos renglones. */
-  .lateral .segmentos{
-    flex-direction:column; gap:var(--s1);
-    padding:0; margin:0; background:none; border-radius:0;
-  }
-  .lateral .segmento{
-    flex:none; width:100%; text-align:left;
-    min-height:44px; padding:0 var(--s4); border-radius:var(--r-sm);
-    font-weight:500;
-  }
-
-  /* gap:0 y no --s3. El gap separa cajas, pero acá las cajas no se ven:
-     se ve la tinta. "Ver mi página" y "Salir" son áreas de toque de 44px
-     con 19px de letra adentro, así que cada una aporta 12,5px de aire
-     propio arriba y abajo; el mail es un párrafo de 20px sin aire.
-     Con 12 de gap eso daba 25px de tinta a tinta entre el mail y el
-     link, y 37 entre los dos links. Dos huecos distintos donde se
-     declaró uno solo: eso es lo que se lee como desprolijo, más que el
-     tamaño.
-     Con gap 0 los 44px alcanzan para separarlos y quedan 25 y 25; el
-     mail recupera a mano el aire que no tiene, para no quedar pegado.
-     25 es el piso mientras el área de toque sea de 44: menos que eso
-     habría que achicar el botón, y eso no se toca. */
-  .lateral-pie{
-    margin-top:auto; padding-top:var(--s4);
-    border-top:1px solid var(--border);
-    display:flex; flex-direction:column; gap:0; align-items:flex-start;
-  }
-  .lateral-mail{
-    margin:0 0 var(--s3); font-size:.8125rem; color:var(--text-3);
-    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-    max-width:100%;
-  }
-  .lateral .ver-pagina{ margin:0; }
-  .lateral-salir{
-    min-height:44px; min-width:44px; display:inline-flex; align-items:center;
-    color:var(--brand); font-size:.9375rem; font-weight:500;
-    text-decoration:none;
-  }
-  .lateral-salir:hover{ text-decoration:underline; }
 
   /* Con la barra al costado el contenido ya no va centrado y angosto:
      tiene un tope y se centra en el espacio que queda.
@@ -1735,6 +1810,10 @@ img.mini{ display:block; }
        El buscador, las solapas y el link a la página NO se duplican:
        son los mismos elementos, movidos acá por JS cuando hay lugar.
        Duplicarlos querría decir dos buscadores con estados distintos. -->
+  <!-- El velo del cajón. Cerrado no se dibuja (la regla cuelga de
+       body[data-cajon]), así que acá no hace falta ningún hidden. -->
+  <div class="cajon-velo" id="cajon-velo" hidden></div>
+
   <aside class="lateral" id="lateral" hidden>
     <div class="lateral-marca">
       <!-- El onerror lo hacía desaparecer sin dejar icono roto, que es
@@ -1744,7 +1823,10 @@ img.mini{ display:block; }
       <span class="lateral-nombre">Librería Neneko<small>Panel Web</small></span>
     </div>
     <nav class="lateral-nav" aria-label="Secciones del panel">
-      <span id="hueco-nivel1-ancho"></span>
+      <div class="segmentos" id="nivel1" role="tablist" aria-label="Panel">
+        <button class="segmento" id="btn-resumen" role="tab" type="button" aria-selected="false">Resumen</button>
+        <button class="segmento" id="btn-productos" role="tab" type="button" aria-selected="true">Productos</button>
+      </div>
       <!-- Las secciones van anidadas debajo de "Productos" y no se
            apagan nunca mientras estés en Productos, ni adentro de un
            grupo ni editando precios. Perder de vista en qué sección
@@ -1772,17 +1854,27 @@ img.mini{ display:block; }
     </div>
   </nav>
 
+  <!-- La barra del pulgar. Abre la misma barra lateral de escritorio,
+       como cajón. El rótulo dice dónde estás: el botón no es sólo una
+       puerta, también es el cartel de en qué pantalla estás parada,
+       que es justo lo que las tres filas de solapas dejaban de decir
+       en cuanto una se iba bajo la cabecera. No lleva un "+" al lado:
+       cada pantalla ya tiene su propio botón de nuevo, y un segundo
+       control que hace lo mismo son dos lugares donde arreglar lo
+       mismo. -->
+  <div class="pulgar" id="pulgar">
+    <button class="pulgar-btn" id="btn-cajon" type="button"
+            aria-controls="lateral" aria-expanded="false">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      Menú <span class="pulgar-donde" id="pulgar-donde"></span>
+    </button>
+  </div>
+
   <main class="container">
     <!-- Nivel 1. Está siempre, en los dos tamaños y en todos los
          estados: la pantalla nunca se queda sin salida. En la
          computadora sube a la barra lateral; es el mismo par de
          botones, movido, no otro. -->
-    <div class="nivel1" id="hueco-nivel1-angosto">
-      <div class="segmentos" id="nivel1" role="tablist" aria-label="Panel">
-        <button class="segmento" id="btn-resumen" role="tab" type="button" aria-selected="false">Resumen</button>
-        <button class="segmento" id="btn-productos" role="tab" type="button" aria-selected="true">Productos</button>
-      </div>
-    </div>
 
     <!-- Nivel 2: qué parte de la página. Solo dentro de Productos.
          Los botones los dibuja el JS a partir de SECCIONES_ROTULO. No es
@@ -2480,16 +2572,21 @@ img.mini{ display:block; }
     // porque Resumen vivía en la barra. El mismo estado navegaba
     // distinto según el aparato.
     const enResumen = estado.vista === 'resumen' && !estado.cargando;
-    const esAncha = window.matchMedia('(min-width:1024px)').matches;
 
     $('#btn-resumen').setAttribute('aria-selected', String(enResumen));
     $('#btn-productos').setAttribute('aria-selected', String(!enResumen));
 
-    // Nivel 2: las secciones. En la computadora viven en la barra y se
-    // quedan siempre que estés en Productos, también adentro de un
-    // grupo. En el celular, adentro de un grupo, la miga ocupa su
-    // lugar: una fila en vez de dos, sin perder de vista dónde estás.
-    $('#segmentos').hidden = enResumen || (!esAncha && !!estado.categoria);
+    // Nivel 2: las secciones. Viven en la barra lateral en los dos
+    // tamaños —de 1024 para arriba al costado, más abajo adentro del
+    // cajón— y se quedan siempre que estés en Productos, también
+    // adentro de un grupo.
+    //
+    // En el celular se escondían adentro de un grupo, para ganar una
+    // fila en una pantalla que tenía tres apiladas. Ahora no hay
+    // ninguna apilada: están en el cajón, que no le saca alto a nada.
+    // Esconderlas ahí sólo le sacaría destinos al menú, y perder de
+    // vista en qué sección estás era de lo que más desorientaba.
+    $('#segmentos').hidden = enResumen;
 
     const enGrupo = !!estado.categoria && !enResumen;
     $('#miga').hidden = !enGrupo;
@@ -3714,49 +3811,93 @@ img.mini{ display:block; }
     // distintos y dos solapas que se contradicen, y todo el código que
     // los busca por id dejaría de saber a cuál le habla. Los listeners
     // sobreviven a appendChild, así que moverlos no rompe nada.
+    // Cada pieza tiene UNA casa: su hueco en la barra lateral. Antes
+    // tenían dos, una en la barra y otra en la columna del celular, y
+    // se mudaban al cruzar los 1024 px. Hoy la que se mueve es la barra
+    // entera —al costado o como cajón—, así que los botones se quedan
+    // quietos. Siguen siendo un solo juego de elementos: con dos habría
+    // dos buscadores con estados distintos y dos solapas que se
+    // contradicen, y todo el código que los busca por id dejaría de
+    // saber a cuál le habla.
+    //
+    // El buscador NO está acá: se queda en la columna de contenido en
+    // los dos tamaños. En la barra quedaba arriba de todo, incluso de
+    // "Resumen", o sea leído como un buscador del panel entero cuando
+    // lo que busca son los productos de la sección abierta.
     const piezas = [
-      // El buscador NO está acá: se queda en la columna de contenido en
-      // los dos tamaños. En la barra lateral quedaba arriba de todo,
-      // incluso de "Resumen", o sea leído como un buscador del panel
-      // entero cuando lo que busca son los productos de la sección
-      // abierta. Ahora vive adentro de la sección, debajo del título.
       ['#segmentos',  '#hueco-secciones'],
       ['#ver-pagina', '#hueco-ver'],
-      // El resumen va al revés que el resto: su casa en el celular es
-      // un atajo arriba de las solapas, y en la computadora sube a ser
-      // el primer item de la barra.
-      // El par Resumen|Productos entero, no solo un botón: en el
-      // celular es una fila arriba de todo y en la computadora son los
-      // dos primeros ítems de la barra.
-      ['#nivel1', '#hueco-nivel1-ancho', '#hueco-nivel1-angosto'],
-    ].map(([sel, ancho, angosto]) => {
+    ].map(([sel, ancho]) => {
       const el = document.querySelector(sel);
-      if (!el) return null;
-      return {
-        el,
-        ancho,
-        // Sin casa angosta declarada, vuelve a donde estaba en el HTML.
-        padre: angosto ? null : el.parentNode,
-        antes: angosto ? null : el.nextSibling,
-        angosto: angosto || null,
-      };
+      return el ? { el, ancho } : null;
     }).filter(Boolean);
 
+    // Las piezas se quedan SIEMPRE en la barra, en los dos tamaños.
+    // Antes bajaban a la columna del celular y ahí se apilaban en tres
+    // filas; hoy la barra misma baja, como cajón. Lo que cambia con el
+    // ancho es cómo se muestra la barra, no dónde viven los botones.
     function acomodar() {
-      lateral.hidden = !ancha.matches;
       for (const p of piezas) {
-        const destino = ancha.matches ? $(p.ancho) : (p.angosto ? $(p.angosto) : p.padre);
-        if (!destino || p.el.parentNode === destino) continue;
-        if (!ancha.matches && !p.angosto) {
-          // insertBefore con un `antes` que ya no está en ese padre
-          // tiraría; por eso se comprueba antes de usarlo.
-          const ref = p.antes && p.antes.parentNode === p.padre ? p.antes : null;
-          p.padre.insertBefore(p.el, ref);
-        } else {
-          destino.appendChild(p.el);
-        }
+        const destino = $(p.ancho);
+        if (destino && p.el.parentNode !== destino) destino.appendChild(p.el);
       }
+      // De 1024 para arriba la barra está siempre; más abajo sólo
+      // cuando el cajón está abierto. El [hidden] es lo que la saca
+      // del orden de tabulación, así que no alcanza con el CSS.
+      if (ancha.matches) { cerrarCajon(); lateral.hidden = false; }
+      else if (!abierto()) lateral.hidden = true;
     }
+
+    // ---- El cajón ----
+    const velo = $('#cajon-velo');
+    const btn = $('#btn-cajon');
+    const abierto = () => document.body.dataset.cajon === 'abierto';
+
+    function abrirCajon() {
+      if (ancha.matches) return;
+      lateral.hidden = false;
+      if (velo) velo.hidden = false;
+      document.body.dataset.cajon = 'abierto';
+      if (btn) btn.setAttribute('aria-expanded', 'true');
+      // Al primer destino, no a la marca: se abre para elegir adónde ir.
+      const primero = lateral.querySelector('.segmento, a, button');
+      if (primero) primero.focus();
+    }
+    function cerrarCajon() {
+      if (!abierto()) return;
+      // El foco tiene que volver ANTES de esconder: si se esconde un
+      // elemento que tiene el foco adentro, el foco se va al body y el
+      // teclado arranca de cero desde arriba de la página.
+      if (btn && lateral.contains(document.activeElement)) btn.focus();
+      delete document.body.dataset.cajon;
+      if (velo) velo.hidden = true;
+      if (!ancha.matches) lateral.hidden = true;
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
+    $('#btn-cajon').addEventListener('click', () => abierto() ? cerrarCajon() : abrirCajon());
+    if (velo) velo.addEventListener('click', cerrarCajon);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarCajon(); });
+    // Por delegación y no botón por botón: los destinos los dibuja el
+    // JS a partir de SECCIONES_ROTULO, así que una lista de listeners
+    // escrita acá se quedaría corta el día que haya una sección más.
+    lateral.addEventListener('click', (e) => {
+      if (e.target.closest('.segmento, .lateral-salir, .ver-pagina')) cerrarCajon();
+    });
+
+    // El rótulo del botón dice dónde estás. Sale de la solapa elegida,
+    // no de una lista escrita acá, que se desincronizaría.
+    const donde = $('#pulgar-donde');
+    function rotularPulgar() {
+      if (!donde) return;
+      const sel = lateral.querySelector('#segmentos .segmento[aria-selected="true"]')
+               || lateral.querySelector('#nivel1 .segmento[aria-selected="true"]');
+      donde.textContent = sel ? '· ' + sel.textContent.trim() : '';
+    }
+    new MutationObserver(rotularPulgar).observe(lateral,
+      { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-selected'] });
+    rotularPulgar();
+
     acomodar();
     ancha.addEventListener('change', acomodar);
   })();
