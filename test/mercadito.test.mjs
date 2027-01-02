@@ -1699,45 +1699,68 @@ test('con el panel abierto hay un solo CTA, y la fila respeta el canal', () => {
 
 test('el pie firma quién hizo el sitio, con un link usable', () => {
   // Va en el lugar donde antes estaba el horario, y es un link entero
-  // —medallón y texto— para que todo el bloque sea tocable.
+  // —rótulo y logo— para que todo el bloque sea tocable.
   const firma = html.match(/<a class="footer-firma"[\s\S]*?<\/a>/);
   assert.ok(firma, 'se fue la firma del pie');
   assert.match(firma[0], /href="https:\/\/insegna\.ar\/"/, 'la firma perdió su link');
   assert.match(firma[0], /rel="noopener"/,
     'el link de la firma sale del sitio y necesita rel="noopener"');
-  assert.match(firma[0], /Insegna/, 'la firma no dice de quién es');
+  assert.match(firma[0], /Sitio hecho por/, 'se fue el rótulo de la firma');
 
-  // El medallón es decorativo: el nombre accesible del link sale del
-  // texto. Sin el aria-hidden, un lector de pantalla lo anuncia dos veces.
-  assert.match(firma[0], /class="firma-sello"[^>]*aria-hidden="true"/,
-    'el sello tiene que ir aria-hidden: el nombre del link lo da el texto');
+  // La palabra "Insegna" la pone el logo, no el texto, así que el nombre
+  // accesible del link tiene que salir del aria-label del SVG. Sin él, un
+  // lector de pantalla anuncia "Sitio hecho por" y nada más: el crédito
+  // deja de decir de quién es.
+  assert.match(firma[0], /class="firma-wm"[^>]*aria-label="Insegna"/,
+    'el logo perdió su aria-label y el link ya no dice de quién es');
+  assert.match(firma[0], /class="firma-wm"[^>]*role="img"/,
+    'el logo necesita role="img" para que el aria-label cuente');
 
-  // Inline y no un <img>: son 2,3 KB contra los 26 KB del logo
-  // horizontal, que son los contornos de la palabra.
-  assert.ok(firma[0].includes('<svg'), 'el sello dejó de ser SVG inline');
-  assert.ok(firma[0].length < 6000,
-    'el sello creció demasiado: si entró el logo horizontal, son 26 KB para un crédito');
+  // Inline y no un <img>: el archivo no se cachea aparte, pero tampoco
+  // pide una conexión más para 8 KB. Lo que sí importa es que no vuelva
+  // a entrar el original de 26 KB, que son los mismos contornos con
+  // quince decimales de precisión que a 108 px no se ven.
+  assert.ok(firma[0].includes('<svg'), 'el logo dejó de ser SVG inline');
+  assert.ok(firma[0].length < 12000,
+    'el logo creció: volvió el archivo sin redondear, 26 KB para un crédito');
 
-  // Colores propios declarados, como todo lo que vive sobre la banda
-  // oscura. Un <a> sin color se queda con el azul del navegador.
-  // Anclado a principio de renglón, que es la trampa de siempre en este
-  // repo: `/\.firma-marca\{/` suelto agarra primero
-  // `.footer-firma:hover .firma-marca{...}`, que termina con el mismo
-  // sufijo, y el test afirma el color del hover creyendo que es el de
-  // reposo. Pasó acá mismo escribiendo esto.
   const regla = (sel) => {
+    // Anclado a principio de renglón: `/\.firma-marca\{/` suelto agarraba
+    // primero `.footer-firma:hover .firma-marca{`, que termina con el mismo
+    // sufijo. Pasó dos veces en este archivo y una en el script que armaba
+    // las variantes para elegir esta firma.
     const m = css.match(new RegExp(`^\\${sel}\\{[^}]*\\}`, 'm'));
     assert.ok(m, `no está la regla ${sel}`);
     return m[0];
   };
-  assert.match(regla('.firma-marca'), /color:var\(--text-inv\)/,
-    'la marca no declara color y se queda con la piel del navegador');
   assert.match(regla('.firma-rotulo'), /color:var\(--text-inv-2\)/,
-    'el rótulo de la firma no declara color');
-
-  // Y sigue siendo tocable: el padding entra en el área del link.
+    'el rótulo no declara color y se queda con la piel del navegador');
   assert.match(regla('.footer-firma'), /padding:var\(--s2\) var\(--s3\)/,
     'la firma perdió su área de toque');
+});
+
+test('la cursiva de la firma es de verdad, no inclinada a la fuerza', () => {
+  // Dos mitades que se tienen que mover juntas: la regla pide cursiva y el
+  // pedido de Google Fonts la trae. Si se separan, el navegador fabrica una
+  // inclinando la redonda, y en pantalla eso se ve torcido.
+  const r = css.match(/^\.firma-rotulo\{[^}]*\}/m);
+  assert.ok(r, 'no está la regla del rótulo');
+  assert.match(r[0], /font-style:\s*italic/, 'el rótulo dejó de ser cursiva');
+  assert.match(r[0], /font-family:'IBM Plex Sans'/,
+    'Bricolage no tiene cursiva: Google Fonts rechaza el pedido, así que acá no va');
+
+  // La red de seguridad: con synthesis en none, una cursiva que no existe
+  // sale derecha en vez de salir torcida. El problema se ve.
+  assert.match(r[0], /font-synthesis:\s*none/,
+    'sin font-synthesis:none, una cursiva que falte se fabrica y se ve torcida');
+
+  // Y la familia tiene que pedirse CON el eje ital, o no hay qué usar.
+  const fuentes = html.match(/fonts\.googleapis\.com\/css2\?[^"']+/g) || [];
+  assert.ok(fuentes.length >= 2, 'faltan los pedidos de fuentes (link y noscript)');
+  for(const u of fuentes){
+    assert.match(u, /IBM\+Plex\+Sans:ital,wght@[^&]*1,400/,
+      'el pedido de Plex Sans perdió la cursiva: ' + u);
+  }
 });
 
 test('la página dice quién atiende consultas y reclamos', () => {

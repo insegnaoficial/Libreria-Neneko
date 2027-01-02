@@ -378,10 +378,19 @@ hay que saber antes de tocar el pie de la página:
   escrito a mano: sale de `HORARIOS` como todo lo demás. Dos tests lo afirman.
 - **El crédito de la agencia** vive en `.footer-firma` y apunta a `insegna.ar`. Ese host
   está en la lista de terceros de `tools/cambiar-dominio.mjs`: el día que Neneko compre su
-  dominio y alguien corra ese script, el crédito no se reescribe. El medallón es el isotipo
-  de Insegna, **inline** como todos los iconos: son 2,3 KB contra los 26 KB del logo
-  horizontal, que son los contornos de la palabra y pesarían el 9% de la página para un
-  crédito. La palabra la pone la tipografía de acá. Un test afirma que el sello no crezca.
+  dominio y alguien corra ese script, el crédito no se reescribe. La palabra "Insegna" no la
+  pone la tipografía de acá: la pone el **logo de Insegna, inline** como todos los iconos.
+  El archivo original son 26 KB porque los contornos vienen con quince decimales
+  (`606.3331630365836`); redondeados a uno queda en **7,9 KB** y a 108 px no se nota
+  ninguna diferencia. Un test afirma que no vuelva a entrar el archivo sin redondear.
+- **El rótulo "Sitio hecho por" va en cursiva**, y no es un adorno: todo el pie es palo seco
+  derecho, así que lo único inclinado de la banda se lee como una firma. Lleva
+  `font-synthesis:none`, que es la parte importante. **Bricolage no tiene cursiva** —Google
+  Fonts rechaza el pedido— así que la tipografía de los títulos no se puede usar acá; si
+  alguien lo intenta, o si se saca el `ital` del pedido de Plex Sans, sin esa propiedad el
+  navegador **fabrica** una cursiva inclinando la redonda y se ve torcida. Con synthesis en
+  none sale derecha y el problema se ve. Un test exige las dos mitades: la regla y el pedido
+  de fuentes.
 - **El crédito ocupa el lugar donde estaba el horario del pie**, y eso fue un canje, no un
   descuido: ver más abajo, en HORARIOS.
 
